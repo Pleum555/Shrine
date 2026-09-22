@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เปรียบเทียบระบบเก่า vs ใหม่ — ระบบทะเบียนศาลเจ้า</title>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primary:#5E35B1; --secondary:#EDE7F6; --bg:#F5F5F7;
+    --old:#C62828; --old-bg:#FDECEA; --old-line:#F1B0AB;
+    --new:#2E7D32; --new-bg:#E8F5E9; --new-line:#A5D6A7;
+    --grey:#757575; --line:#E0E0E0; --radius:10px;
+  }
+  *{box-sizing:border-box;font-family:"Bai Jamjuree",sans-serif;}
+  body{margin:0;background:var(--bg);color:#1a1a1a;}
+  header{background:var(--primary);color:#fff;padding:20px 26px;position:sticky;top:0;z-index:20;}
+  header h1{margin:0;font-size:20px;}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9;}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px 22px 60px;}
+  .switcher{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0 22px;position:sticky;top:78px;z-index:15;
+    background:var(--bg);padding:8px 0;}
+  .switcher button{border:1px solid var(--primary);background:#fff;color:var(--primary);
+    padding:7px 15px;border-radius:20px;font-size:13px;cursor:pointer;}
+  .switcher button.on{background:var(--primary);color:#fff;}
+  .screen{display:none;animation:fade .2s;}
+  .screen.show{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;}}
+  h2.sec{font-size:19px;display:flex;align-items:center;gap:9px;margin:6px 0 4px;}
+  h2.sec::before{content:"";width:5px;height:22px;background:var(--primary);border-radius:3px;}
+  .lead{color:var(--grey);font-size:13.5px;margin:0 0 20px;}
+  /* legend chips */
+  .legend{display:flex;gap:14px;margin:0 0 18px;font-size:12.5px;flex-wrap:wrap;}
+  .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:16px;font-weight:600;}
+  .tag.old{background:var(--old-bg);color:var(--old);}
+  .tag.new{background:var(--new-bg);color:var(--new);}
+  /* two-column compare */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .col{border-radius:var(--radius);padding:16px 16px 6px;border:1px solid var(--line);background:#fff;}
+  .col.old{border-top:4px solid var(--old);}
+  .col.new{border-top:4px solid var(--new);}
+  .col h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  .col.old h3{color:var(--old);} .col.new h3{color:var(--new);}
+  .col .meta{font-size:11.5px;color:var(--grey);margin-bottom:12px;}
+  /* endpoint rows */
+  .ep{font-size:12.5px;padding:7px 9px;border-radius:7px;margin-bottom:6px;line-height:1.5;
+    border:1px solid transparent;background:#fafafa;}
+  .col.old .ep{background:var(--old-bg);}
+  .col.new .ep{background:var(--new-bg);}
+  .m{display:inline-block;min-width:52px;text-align:center;font-weight:700;font-size:10.5px;
+    padding:2px 6px;border-radius:5px;color:#fff;margin-right:7px;vertical-align:middle;}
+  .m.get{background:#1565C0;} .m.post{background:#2E7D32;} .m.put{background:#EF6C00;}
+  .m.patch{background:#6A1B9A;} .m.del{background:#C62828;}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#fff;
+    padding:1px 5px;border-radius:4px;border:1px solid var(--line);}
+  .col.old .ep code{background:#fff6f5;border-color:var(--old-line);}
+  .col.new .ep code{background:#f4fbf4;border-color:var(--new-line);}
+  .warnflag{color:var(--old);font-weight:600;}
+  .goodflag{color:var(--new);font-weight:600;}
+  .apino{display:inline-block;background:var(--new);color:#fff;font-size:10px;font-weight:700;
+    padding:1px 6px;border-radius:9px;margin-left:5px;vertical-align:middle;font-family:"Bai Jamjuree",sans-serif;}
+  .modblock{margin-bottom:26px;}
+  .modtitle{font-size:14px;font-weight:700;color:var(--primary);margin:0 0 8px;padding:6px 12px;
+    background:var(--secondary);border-radius:7px;display:inline-block;}
+  /* flow */
+  .flowrow{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;}
+  .flow{display:flex;flex-direction:column;gap:0;}
+  .step{border-radius:8px;padding:9px 12px;font-size:12.5px;position:relative;margin:0 4px;}
+  .flow.old .step{background:var(--old-bg);border:1px solid var(--old-line);}
+  .flow.new .step{background:var(--new-bg);border:1px solid var(--new-line);}
+  .step b{display:block;font-size:12px;margin-bottom:2px;}
+  .arrow{height:20px;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:15px;}
+  .gate{background:#FFF8E1 !important;border:1px dashed #F9A825 !important;color:#8d6e00;}
+  .gate b{color:#F57F17;}
+  /* arch */
+  .arch{display:flex;flex-direction:column;gap:0;align-items:center;}
+  .box{border-radius:9px;padding:11px 14px;font-size:13px;text-align:center;width:100%;max-width:340px;}
+  .box small{display:block;color:var(--grey);font-size:11px;margin-top:2px;font-weight:400;}
+  .box.web{background:#E3F2FD;border:1px solid #90CAF9;}
+  .box.gw{background:var(--secondary);border:1px solid #B39DDB;}
+  .box.svc{background:#FFF3E0;border:1px solid #FFCC80;}
+  .box.db{background:#ECEFF1;border:1px solid #B0BEC5;}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:8px;overflow:hidden;}
+  th{background:var(--primary);color:#fff;text-align:left;padding:9px 12px;font-weight:600;font-size:12.5px;}
+  td{padding:9px 12px;border-bottom:1px solid #eee;vertical-align:top;}
+  td.old{color:var(--old);} td.new{color:var(--new);}
+  .note{font-size:12px;color:var(--grey);margin-top:10px;}
+  @media(max-width:860px){.cols,.flowrow{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header>
+  <h1>เปรียบเทียบระบบเก่า vs ระบบใหม่ — ระบบทะเบียนศาลเจ้า (BORA)</h1>
+  <p>Flow &amp; API-Spec แบบ side-by-side · ระบบเก่า MOI3 (Vue2 + Java Spring, ~6 ปี) เทียบ ระบบใหม่ (Nuxt4 + Express/Bun, REST 63 เส้น)</p>
+</header>
+
+<div class="wrap">
+  <div class="legend">
+    <span class="tag old">● ระบบเก่า</span>
+    <span class="tag new">● ระบบใหม่</span>
+    <span class="apino" style="background:var(--new)">2.1.1</span><span style="color:var(--grey);font-size:12.5px">= เลขที่ API ในเอกสาร ../01-spec/API-Spec_SHRINE_v1.xlsx · กดปุ่มเพื่อสลับหัวข้อ</span>
+  </div>
+
+  <div class="switcher" id="switcher">
+    <button class="on" data-s="arch">สถาปัตยกรรม</button>
+    <button data-s="overview">หลักการที่เปลี่ยน</button>
+    <button data-s="api">API เทียบรายโมดูล</button>
+    <button data-s="flow1">Flow: คำขอ → จดทะเบียน</button>
+    <button data-s="flow2">Flow: การเช่าทรัพย์สิน</button>
+  </div>
+
+  <!-- ============ ARCH ============ -->
+  <div class="screen show" id="arch">
+    <h2 class="sec">สถาปัตยกรรมระบบ</h2>
+    <p class="lead">ระบบเก่าเป็น web ยิงตรงเข้า API monolith · ระบบใหม่แยก gateway (api-app) กับ business/DB (api-internal)</p>
+    <div class="cols">
+      <div class="col old">
+        <h3>◀ ระบบเก่า</h3>
+        <div class="meta">4 web app แยกกัน (Vue 2) + API เดียว (Java/Spring Boot)</div>
+        <div class="arch">
+          <div class="box web">4 Web App (Vue 2)<small>REQ · CHECK · REPORT · REWARD</small></div>
+          <div class="arrow">↓ เรียก API ตรง</div>
+          <div class="box svc">API-GEN-SHRINE (Spring Boot)<small>controller + service + repository + mapper</small></div>
+          <div class="arrow">↓ JDBC</div>
+          <div class="box db">Oracle DB</div>
+        </div>
+        <p class="note">• web เห็น/เรียก API ธุรกิจได้ตรง ๆ · route ตั้งชื่อไม่สม่ำเสมอ · auth/permission ปนใน controller</p>
+      </div>
+      <div class="col new">
+        <h3>▶ ระบบใหม่</h3>
+        <div class="meta">1 web (Nuxt 4 SPA) → api-app (gateway) → api-internal (ภายใน)</div>
+        <div class="arch">
+          <div class="box web">Web (Nuxt 4 SPA)<small>โมดูลรวมใน app เดียว · เรียก /api/... (relative)</small></div>
+          <div class="arrow">↓ /api/shrine/v1</div>
+          <div class="box gw">api-app — Gateway<small>JWT · redis session · permission · (user-agent) · forward</small></div>
+          <div class="arrow">↓ axios (ภายใน)</div>
+          <div class="box svc">api-internal — Business<small>controller→service→repository · Zod · OTel span</small></div>
+          <div class="arrow">↓ oracledb</div>
+          <div class="box db">Oracle DB</div>
+        </div>
+        <p class="note">• web <b>ห้าม</b>เรียก api-internal ตรง · auth/permission รวมที่ gateway · healthcheck <code>/health/live</code></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OVERVIEW ============ -->
+  <div class="screen" id="overview">
+    <h2 class="sec">หลักการที่เปลี่ยน (สรุป)</h2>
+    <p class="lead">แก่นของการ refactor: จาก route แบบ overload <code>?action=</code> สู่ REST ที่อ่าน/ดูแลง่าย</p>
+    <table>
+      <thead><tr><th style="width:22%">ประเด็น</th><th style="width:39%">ระบบเก่า</th><th style="width:39%">ระบบใหม่</th></tr></thead>
+      <tbody>
+        <tr><td>รูปแบบ route</td><td class="old">กริยา/ผสม เช่น <code>/insert_rate</code>, <code>/reqshr</code>, <code>/shrimg</code></td><td class="new">คำนาม resource พหูพจน์ เช่น <code>/rental-rates</code>, <code>/requests</code> <span class="apino">2.1.1</span>, <code>/shrines/{id}/images</code> <span class="apino">2.2.5</span></td></tr>
+        <tr><td>การกระทำหลายอย่าง</td><td class="old">อัดบน route เดียวด้วย <code>?action=1,2,3,90,99</code></td><td class="new">แยกเป็น sub-resource/method ชัด เช่น <code>PATCH .../submission</code>, <code>.../result</code>, <code>.../cancellation</code></td></tr>
+        <tr><td>HTTP method</td><td class="old">ใช้ GET/POST/PUT เป็นหลัก, PUT ทำได้ทุกอย่าง</td><td class="new">GET อ่าน · POST สร้าง · PUT แทนที่ · PATCH เปลี่ยนสถานะ · DELETE ลบ</td></tr>
+        <tr><td>ความสัมพันธ์ข้อมูล</td><td class="old">แบน ส่ง shrineId/assetId ผสมใน query/param</td><td class="new">nested ตามเจ้าของ <code>/shrines/{id}/assets/{id}/…</code> <span class="apino">2.2.5</span></td></tr>
+        <tr><td>Key</td><td class="old">composite <code>(rqRcode, rqId)</code>, <code>(shrineId, fileId)</code> โผล่ใน URL</td><td class="new">surrogate <code>id</code> เดียวใน URL (ซ่อน composite ที่ service)</td></tr>
+        <tr><td>Error / Response</td><td class="old">ปนรูปแบบ, exception เฉพาะกิจ</td><td class="new">มาตรฐาน <code>{ errorMessage }</code> + status code (400/401/403/404/409/500)</td></tr>
+        <tr><td>Validate</td><td class="old">เช็คในโค้ด controller/service กระจาย</td><td class="new">Zod schema + validate middleware → 400 อัตโนมัติ</td></tr>
+        <tr><td>Auth/Permission</td><td class="old">แทรกใน controller (LoginEmployee attribute)</td><td class="new">middleware กลางที่ gateway (jwt→redis→permission)</td></tr>
+        <tr><td>ผู้ทำรายการ</td><td class="old">ส่ง <code>employeePid/addEmp</code> มากับ body</td><td class="new">server เติมจาก JWT — ไม่รับจาก body</td></tr>
+        <tr><td>Business rule การเช่า</td><td class="old">สร้างสัญญาได้โดยไม่บังคับตรวจ rate/purpose/site</td><td class="new">บังคับ: asset ต้องตั้ง purpose+rate+site ก่อน มิฉะนั้น <code>409</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ API BY MODULE ============ -->
+  <div class="screen" id="api">
+    <h2 class="sec">API เทียบรายโมดูล</h2>
+    <p class="lead">เก่า (ซ้าย) ↔ ใหม่ (ขวา) จับคู่การทำงานเดียวกัน · <span class="warnflag">แดง</span> = action overload, <span class="goodflag">เขียว</span> = REST</p>
+
+    <!-- Requests -->
+    <div class="modblock">
+      <div class="modtitle">1 · คำขอจดทะเบียน (Request)</div>
+      <div class="cols">
+        <div class="col old"><h3>◀ /reqshr</h3><div class="meta">ShrineController</div>
+          <div class="ep"><span class="m get">GET</span><code>/reqshr/{rqRcode}/{rqId}?action=1</code></div>
+          <div class="ep"><span class="m post">POST</span><code>/reqshr/</code></div>
+          <div class="ep"><span class="m put">PUT</span><code>/reqshr/{..}?action=1</code> แก้ไข</div>
+          <div class="ep"><span class="m put">PUT</span><code>/reqshr/{..}?action=2</code> <span class="warnflag">ส่งพิจารณา</span></div>
+          <div class="ep"><span class="m put">PUT</span><code>/reqshr/{..}?action=3</code> <span class="warnflag">ผลพิจารณา</span></div>
+          <div class="ep"><span class="m put">PUT</span><code>/reqshr/{..}?action=90/99</code> <span class="warnflag">จำหน่าย</span></div>
+          <div class="ep"><span class="m get">GET</span><code>/reqshr/list/{rqRcode}?action=1&amp;recordStatus=</code></div>
+        </div>
+        <div class="col new"><h3>▶ /requests</h3><div class="meta">RESTful</div>
+          <div class="ep"><span class="m get">GET</span><code>/requests/{id}</code> <span class="apino">2.1.4</span></div>
+          <div class="ep"><span class="m post">POST</span><code>/requests</code> <span class="apino">2.1.1</span></div>
+          <div class="ep"><span class="m put">PUT</span><code>/requests/{id}</code> <span class="apino">2.1.4</span></div>
+          <div class="ep"><span class="m patch">PATCH</span><code>/requests/{id}/submission</code> <span class="apino">2.1.5</span></div>
+          <div class="ep"><span class="m patch">PATCH</span><code>/requests/{id}/result</code> <span class="apino">2.1.6</span></div>
+          <div class="ep"><span class="m patch">PATCH</span><code>/requests/{id}/cancellation</code> <span class="apino">2.1.7</span></div>
+          <div class="ep"><span class="m get">GET</span><code>/requests?officeCode=&amp;status=</code> <span class="apino">2.1.3</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shrines -->
+    <div class="modblock">
+      <div class="modtitle">2 · ทะเบียนศาลเจ้า (Shrine)</div>
+      <div class="cols">
+        <div class="col old"><h3>◀ ShrineReg</h3><div class="meta">ShrineRegController</div>
+          <div class="ep"><span class="m get">GET</span><code>/newShrineId?rqRcode=</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/{shrineId}?action=</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/list?action=1&amp;shrineCC=&amp;shrineAA=</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/list?shrineName=</code></div>
+          <div class="ep"><span class="m post">POST</span><code>/</code></div>
+          <div class="ep"><span class="m put">PUT</span><code>/{shrineId}?action=1</code> แก้ไข</div>
+          <div class="ep"><span class="m put">PUT</span><code>/{shrineId}?action=90/99</code> <span class="warnflag">ยกเลิก</span></div>
+        </div>
+        <div class="col new"><h3>▶ /shrines</h3><div class="meta">RESTful</div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines/next-id?provinceCode=</code> <span class="apino">2.2.3</span></div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines/{id}</code> <span class="apino">2.2.5</span></div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines?provinceCode=&amp;amphurCode=</code> <span class="apino">2.2.1</span></div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines?name=</code> <span class="apino">2.2.1</span></div>
+          <div class="ep"><span class="m post">POST</span><code>/shrines</code> <span class="apino">2.2.4</span></div>
+          <div class="ep"><span class="m put">PUT</span><code>/shrines/{id}</code> <span class="apino">2.2.5</span></div>
+          <div class="ep"><span class="m patch">PATCH</span><code>/shrines/{id}/cancellation</code> <span class="apino">2.2.9</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Officer / Asset / Image -->
+    <div class="modblock">
+      <div class="modtitle">3 · กรรมการ · ทรัพย์สิน · รูปภาพ</div>
+      <div class="cols">
+        <div class="col old"><h3>◀ เก่า</h3><div class="meta">Officer/Asset/ShrineImg Controller</div>
+          <div class="ep"><span class="m get">GET</span><code>/officer/{shrineId}</code> · <span class="m post">POST</span> · <span class="m put">PUT</span><code>/officer/{shrineId}/{officerId}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/asset/{shrineId}</code> · <code>?action=2&amp;rqRcode&amp;rqId</code></div>
+          <div class="ep"><span class="m post">POST</span><code>/asset/{shrineId}</code> · <span class="m put">PUT</span><code>/asset/{shrineId}/{assetId}</code></div>
+          <div class="ep"><span class="m post">POST</span><code>/shrimg</code> · <span class="m put">PUT</span>/<span class="m del">DEL</span><code>/shrimg/{shrineId}/{fileId}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/shrimg/list?action=1&amp;shrineId=</code></div>
+        </div>
+        <div class="col new"><h3>▶ ใหม่ (nested)</h3><div class="meta">nested ใต้ /shrines</div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines/{id}/officers</code> <span class="apino">2.2.5</span> · <span class="m post">POST</span> · <span class="m put">PUT</span> · <span class="m del">DEL</span><code>/{officerId}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines/{id}/assets?requestId=</code> <span class="apino">2.2.5</span></div>
+          <div class="ep"><span class="m post">POST</span><code>/shrines/{id}/assets</code> <span class="apino">2.2.5</span> · <span class="m put">PUT</span><code>/{assetId}</code> · <span class="m patch">PATCH</span><code>/cancellation</code></div>
+          <div class="ep"><span class="m post">POST</span><code>/shrines/{id}/images</code> <span class="apino">2.2.5</span> · <span class="m put">PUT</span>/<span class="m del">DEL</span><code>/{fileId}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines/{id}/images?imageType=</code> <span class="apino">2.2.5</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rental master + rental -->
+    <div class="modblock">
+      <div class="modtitle">4 · ตั้งค่าการเช่า + สัญญาเช่า (Rental)</div>
+      <div class="cols">
+        <div class="col old"><h3>◀ เก่า</h3><div class="meta">RentalController (รวมทุกอย่าง)</div>
+          <div class="ep"><span class="m get">GET</span><code>/purpose?groudType=</code> · <span class="m post">POST</span><code>/insert_purpose</code> · <span class="m put">PUT</span><code>/update_purpose/{id}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/rate?purposeId=</code> · <span class="m post">POST</span><code>/insert_rate</code> · <span class="m put">PUT</span><code>/update_rate/{id}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/site?rateId=</code> · <span class="m post">POST</span><code>/insert_site</code> · <span class="m put">PUT</span><code>/update_site/{id}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/rental-age</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/rental/{assetId}</code> · <code>/rental/{shrineId}?action=2</code></div>
+          <div class="ep"><span class="m post">POST</span><code>/rental/{assetId}</code> · <span class="m put">PUT</span><code>/rental/{assetId}/{rentalId}?action=</code></div>
+        </div>
+        <div class="col new"><h3>▶ ใหม่ (แยก resource)</h3><div class="meta">master แยกจากสัญญา</div>
+          <div class="ep"><span class="m get">GET</span>/<span class="m post">POST</span><code>/rental-purposes</code> · <span class="m put">PUT</span><code>/{id}</code></div>
+          <div class="ep"><span class="m get">GET</span>/<span class="m post">POST</span><code>/rental-rates?purposeId=</code> · <span class="m put">PUT</span><code>/{id}</code></div>
+          <div class="ep"><span class="m get">GET</span>/<span class="m post">POST</span><code>/rental-sites?rateId=</code> · <span class="m put">PUT</span><code>/{id}</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/rental-ages</code></div>
+          <div class="ep"><span class="m get">GET</span><code>/assets/{assetId}/rentals</code> · <code>/shrines/{id}/rentals</code> <span class="apino">2.2.5</span></div>
+          <div class="ep"><span class="m post">POST</span><code>/assets/{assetId}/rentals</code> <span class="goodflag">(409 ถ้ายังไม่ตั้งค่า)</span> · <span class="m patch">PATCH</span><code>/cancellation</code></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account / Reward -->
+    <div class="modblock">
+      <div class="modtitle">5 · บัญชี + รางวัล</div>
+      <div class="cols">
+        <div class="col old"><h3>◀ เก่า</h3><div class="meta">AccountDetail / Reward Controller</div>
+          <div class="ep"><span class="m get">GET</span><code>/accountDetail/{shrineId}?action=</code></div>
+          <div class="ep"><span class="m post">POST</span><code>/accountDetail/{shrineId}</code></div>
+          <div class="ep"><span class="m put">PUT</span><code>/accountDetail/{submitId}?action=</code> <span class="warnflag">(อนุมัติ/ยกเลิกปนกัน)</span></div>
+          <div class="ep"><span class="m get">GET</span><code>/reward/{announceYear}</code> · <span class="m post">POST</span><code>/reward/{announceYear}</code></div>
+        </div>
+        <div class="col new"><h3>▶ ใหม่</h3><div class="meta">แยกสถานะเป็น sub-resource</div>
+          <div class="ep"><span class="m get">GET</span><code>/shrines/{id}/account-entries?year=&amp;month=</code> <span class="apino">2.2.5</span></div>
+          <div class="ep"><span class="m post">POST</span><code>/shrines/{id}/account-entries</code> <span class="apino">2.2.5</span> · <span class="m put">PUT</span><code>/{entryId}</code></div>
+          <div class="ep"><span class="m patch">PATCH</span><code>/{entryId}/approval</code> · <span class="m patch">PATCH</span><code>/{entryId}/cancellation</code></div>
+          <div class="ep"><span class="m get">GET</span>/<span class="m post">POST</span><code>/rewards?announceYear=</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FLOW 1 ============ -->
+  <div class="screen" id="flow1">
+    <h2 class="sec">Flow: ยื่นคำขอ → พิจารณา → จดทะเบียนศาลเจ้า</h2>
+    <p class="lead">workflow เดียวกัน แต่ระบบใหม่แทน <code>?action=</code> ด้วย PATCH sub-resource ที่สื่อความหมาย</p>
+    <div class="flowrow">
+      <div class="flow old">
+        <div class="step"><b>1. สร้างคำขอ</b><span class="m post">POST</span><code>/reqshr/</code></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>2. แก้ไขรายละเอียด</b><span class="m put">PUT</span><code>/reqshr/{..}?action=1</code></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>3. ส่งพิจารณา</b><span class="m put">PUT</span><code>?action=2</code> <span class="warnflag">(updateRecStatus)</span></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>4. บันทึกผลพิจารณา</b><span class="m put">PUT</span><code>?action=3</code> อนุมัติ/ปฏิเสธ</div>
+        <div class="arrow">↓ ถ้าอนุมัติ</div>
+        <div class="step"><b>5. ออกเลข + สร้างศาลเจ้า</b><span class="m get">GET</span><code>/newShrineId</code> → <span class="m post">POST</span><code>/</code> → <span class="m put">PUT</span><code>/{shrineId}?action=4</code></div>
+        <div class="arrow">↓ (ถ้ายกเลิก)</div>
+        <div class="step"><b>จำหน่าย</b><span class="m put">PUT</span><code>?action=90/99</code></div>
+      </div>
+      <div class="flow new">
+        <div class="step"><b>1. สร้างคำขอ</b><span class="m post">POST</span><code>/requests</code> <span class="apino">2.1.1</span></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>2. แก้ไขรายละเอียด</b><span class="m put">PUT</span><code>/requests/{id}</code> <span class="apino">2.1.4</span></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>3. ส่งพิจารณา</b><span class="m patch">PATCH</span><code>/requests/{id}/submission</code> <span class="apino">2.1.5</span></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>4. บันทึกผลพิจารณา</b><span class="m patch">PATCH</span><code>/requests/{id}/result</code> <span class="apino">2.1.6</span> <span class="goodflag">{decision}</span></div>
+        <div class="arrow">↓ ถ้าอนุมัติ</div>
+        <div class="step"><b>5. ออกเลข + สร้างศาลเจ้า</b><span class="m get">GET</span><code>/shrines/next-id</code> <span class="apino">2.2.3</span> → <span class="m post">POST</span><code>/shrines</code> <span class="apino">2.2.4</span></div>
+        <div class="arrow">↓ (ถ้ายกเลิก)</div>
+        <div class="step"><b>จำหน่าย</b><span class="m patch">PATCH</span><code>/requests/{id}/cancellation</code> <span class="apino">2.1.7</span> {source}</div>
+      </div>
+    </div>
+    <p class="note">สถานะคำขอใหม่: <code>draft → submitted → approved / rejected / cancelled</code> (ชัดเจน แทน recordStatus ตัวเลข)</p>
+  </div>
+
+  <!-- ============ FLOW 2 ============ -->
+  <div class="screen" id="flow2">
+    <h2 class="sec">Flow: การเช่าทรัพย์สิน (เจ้าหน้าที่ตั้งราคาก่อน)</h2>
+    <p class="lead">กฎธุรกิจหลัก: ต้องตั้ง วัตถุประสงค์ + อัตรา + ทำเล ให้ทรัพย์สินก่อน จึงจะทำสัญญาเช่าได้ — ระบบใหม่บังคับด้วย <code>409</code></p>
+    <div class="flowrow">
+      <div class="flow old">
+        <div class="step"><b>1. ตั้งวัตถุประสงค์</b><span class="m post">POST</span><code>/insert_purpose</code></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>2. ตั้งอัตรา</b><span class="m post">POST</span><code>/insert_rate</code></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>3. ตั้งทำเล</b><span class="m post">POST</span><code>/insert_site</code></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>4. ทำสัญญาเช่า</b><span class="m post">POST</span><code>/rental/{assetId}</code></div>
+        <div class="arrow">↓</div>
+        <div class="step gate"><b>⚠ ไม่มีการบังคับตรวจ</b>สร้างสัญญาได้แม้ยังตั้งค่าไม่ครบ (เสี่ยงข้อมูลไม่สมบูรณ์)</div>
+      </div>
+      <div class="flow new">
+        <div class="step"><b>1. ตั้งวัตถุประสงค์</b><span class="m post">POST</span><code>/rental-purposes</code></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>2. ตั้งอัตรา (ผูก purpose)</b><span class="m post">POST</span><code>/rental-rates</code></div>
+        <div class="arrow">↓</div>
+        <div class="step"><b>3. ตั้งทำเล (ผูก rate)</b><span class="m post">POST</span><code>/rental-sites</code></div>
+        <div class="arrow">↓</div>
+        <div class="step gate"><b>✔ Gate ตรวจอัตโนมัติ</b>asset ต้องมี purpose+rate+site ครบ (<code>asset.rentable = true</code>)</div>
+        <div class="arrow">↓ ผ่าน</div>
+        <div class="step"><b>4. ทำสัญญาเช่า</b><span class="m post">POST</span><code>/assets/{assetId}/rentals</code> → ไม่ครบ = <span class="goodflag">409</span></div>
+      </div>
+    </div>
+    <p class="note">ฝั่ง UI: ปุ่ม "ทำสัญญาเช่า" จะ disable + tooltip เมื่อ <code>rentable=false</code> (ดู UI-DESIGN §7.3)</p>
+  </div>
+
+  <p class="note" style="border-top:1px dashed var(--line);padding-top:12px;margin-top:26px">
+    เอกสารประกอบ: <code>../01-spec/API-Spec_SHRINE_v1.xlsx</code> (API 63 เส้น) · <code>../01-spec/Program-Spec_SHRINE_v1.docx</code> (42 หน้าจอ) · <code>../01-spec/WORKFLOW.md</code> (ลำดับการทำงาน) · <code>../02-plan/TASK-BACKLOG_SHRINE_v1.xlsx</code> (ลำดับงาน) · <code>../01-spec/openapi.yaml</code> (Swagger) · <code>../01-spec/FIGMA-SCREENS.md</code> (ลิงก์ภาพหน้าจอ 42 เฟรมใน Figma) · อ้างอิงระบบเก่าจาก <code>SourceCode_MOI3/</code>
+  </p>
+</div>
+
+<script>
+  const sw=document.getElementById('switcher');
+  const screens=document.querySelectorAll('.screen');
+  sw.addEventListener('click',e=>{
+    const id=e.target.dataset.s; if(!id)return;
+    screens.forEach(s=>s.classList.toggle('show',s.id===id));
+    document.querySelectorAll('#switcher button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+</script>
+</body>
+</html>

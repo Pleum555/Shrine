@@ -1,0 +1,268 @@
+# API-SPEC — ระบบทะเบียนศาลเจ้า (สรุป)
+
+> **เอกสารฉบับเต็มคือ `API-Spec_SHRINE_v1.xlsx`** — ไฟล์นี้เป็นสรุปสำหรับอ่านเร็วและ diff ใน git
+> `openapi.yaml` สร้างจากแหล่งเดียวกัน (import เข้า Swagger / Postman ได้)
+> อัปเดตล่าสุด: 2026-08-24 · เจ้าของเอกสาร: ทีม SA (Pleum)
+
+---
+
+## 1. ภาพรวม
+
+| หัวข้อ | ค่า |
+|---|---|
+| จำนวน API ทั้งหมด | 63 เส้น |
+| กลุ่มที่ 1 API ที่มีอยู่แล้ว | 8 เส้น |
+| กลุ่มที่ 2 API เดิมที่ปรับปรุง | 47 เส้น |
+| กลุ่มที่ 3 API พัฒนาใหม่ | 8 เส้น |
+| Base URL (ผ่าน gateway) | `https://{{URL}}/api/civil-relational/shrine/v1` (production: `https://e-service4.bora.dopa.go.th/api/civil-relational/shrine/v1`) |
+| Base URL เดิม (MOI3) | `https://iservices-ng.bora.dopa.go.th/api/gen/shrine/v1` |
+| LAYOUT DATABASE | `Database/shrinedb.xlsx` (18 ตาราง / 396 คอลัมน์) |
+
+**สถาปัตยกรรม**
+
+```
+[Browser] → web (Nuxt 4 SPA) → api-app (gateway: JWT/redis/permission/user-agent)
+                                    └→ api-internal (business logic) → Oracle (SHRINEDB)
+```
+- web เรียก `/api/civil-relational/shrine/v1/...` แบบ relative · **ห้ามเรียก api-internal ตรง**
+- ข้อมูลผู้ทำรายการ (`employeePid`, `officerPid`) ระบบเติมจาก JWT — ไม่รับจาก body
+- Health check `GET /health/live` (204) และ `GET /health/ready` ไม่ต้องผ่าน authentication
+
+---
+
+## 2. รหัสผลลัพธ์มาตรฐาน
+
+| Code | ความหมาย | รูปแบบ Response |
+|:--:|---|---|
+| 200 | ค้นหา / ปรับปรุงสำเร็จ | ข้อมูลตามที่ระบุในแต่ละ API |
+| 201 | เพิ่มข้อมูลสำเร็จ | รหัสของรายการที่สร้าง เช่น `{ "shrineId": 7704005 }` |
+| 204 | ลบสำเร็จ | ไม่มี body (ระบบเดิมตอบ 202) |
+| 400 | ข้อมูลไม่ถูกต้อง / ไม่ครบ | `{ "errorMessage": "ข้อมูลไม่ถูกต้อง" }` — ตรวจด้วย Zod |
+| 401 | ไม่ผ่านการเข้าสู่ระบบ | `{ "errorMessage": "ไม่มีสิทธิ์เข้าถึง" }` |
+| 403 | ไม่มีสิทธิ์ใช้บริการ | `{ "errorMessage": "ถูกปฏิเสธการเข้าถึง" }` |
+| 404 | ไม่พบข้อมูล | `{ "errorMessage": "ไม่พบข้อมูล" }` |
+| 409 | ข้อมูลขัดแย้งกัน | เช่น `{ "errorMessage": "ทรัพย์สินยังไม่ได้กำหนดอัตราค่าเช่า" }` |
+| 500 | ข้อผิดพลาดภายใน | `{ "errorMessage": "ข้อผิดพลาดภายในเซิร์ฟเวอร์" }` |
+
+---
+
+## 3. รายการ API ทั้งหมด
+
+### กลุ่มที่ 1 — API ที่มีอยู่แล้ว (ใช้งานต่อได้)
+
+> เป็น API ส่วนกลางของ BORA (`iservices-ng`) ที่มีอยู่แล้วและพร้อมใช้งานทันที — เอกสารนี้ระบุ URL ตามสัญญา
+> ภายนอกที่มีอยู่ แต่ **`1.1.2`, `1.1.3`, `1.1.6`, `1.1.8` (tabdb/ORS/idcard) และครึ่งหนึ่งของ `1.1.7`
+> (gendocctl) ให้ web เรียกตรงเองเป็นหลัก ไม่ผ่าน api-shrine เลย** เพราะ web + API ทั้งหมดอยู่หลัง gateway
+> โดเมนเดียวกัน (ยืนยันจาก `web-request-family/app/api/{tabdb,docctl,population}.ts`) — มีแค่การ "ยืนยัน/
+> persist เลขที่ docctl" ตอนบันทึกคำขอสำเร็จเท่านั้นที่ต้องทำฝั่ง `api-shrine-internal` (ในโมดูล `2.1` คำขอ)
+> ดูรายละเอียดที่ REMARK ของแต่ละเส้นใน `API-Spec_SHRINE_v1.xlsx` และหัวข้อ 8 ใน
+> `skills/scaffold-shrine-api-module/SKILL.md` ก่อนเขียนโค้ด (ดู `docs/02-plan/API-BUILD-HANDOFF.md` §1)
+
+| เส้นที่ | ชื่อ API | Method | URL | หน้าจอที่ใช้ |
+|---|---|:--:|---|---|
+| `1.1.1` | ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info) | GET | `/api/sso/login/v1/info` | PS-01, PS-15, PS-37 |
+| `1.1.2`🌐 | ค้นหาสำนักทะเบียน (Rcode) | GET | `/api/tabdb/v1/rcode/` | PS-01, PS-04, PS-07, PS-21 |
+| `1.1.3`🌐 | ค้นหาจังหวัด/อำเภอ/ตำบล (CATM) | GET | `/api/tabdb-desc/v1/catm/list/cc/{cc}` | PS-04, PS-07, PS-09, PS-16, PS-18, PS-20, PS-21, PS-25, PS-28, PS-38, PS-39, PS-40, PS-41, PS-42 |
+| `1.1.4`🌐 | ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS) | GET | `/api/civil/cer-population/v1/population/{personalId}` | PS-04, PS-10, PS-25, PS-31 |
+| `1.1.5`🌐 | ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS) | GET | `/api/ors/house/v1/{hid}` | PS-04, PS-07, PS-10, PS-21, PS-25 |
+| `1.1.6`🌐 | ค้นหารหัสอาชีพ | GET | `/api/tabdb-desc/v1/occu/` | PS-04, PS-10, PS-25 |
+| `1.1.7`🌐⚙️ | ขอเลขที่ใบคำร้อง (Document Control) | GET | `/api/gen/gendocctl/v1/{rcode}/5/0/0/` | PS-03, PS-19, PS-20 |
+| `1.1.8`🌐 | ตรวจสอบบัตรประจำตัวประชาชน (Smart Card) | POST | `/api/idcard/ccs/v1/checkcard/checkcardbylaser/` | PS-04 |
+
+> URL ในตารางคือสัญญาภายนอก (สำหรับอ้างอิง/mapping) — ของจริงต่างออกไปตามนี้:
+>
+> 🌐 = **web เรียกตรงเอง ไม่ผ่าน api-shrine** เพราะ web + API ทั้งหมดอยู่หลัง gateway โดเมนเดียวกัน
+> (production คือ `e-service4.bora.dopa.go.th`) — ยืนยันจาก `web-request-family/app/api/{tabdb,docctl,population}.ts`
+> เรียก `/api/...` แบบ relative ตรง ๆ · `1.1.2`/`1.1.3`/`1.1.6` เรียกที่ prefix กลาง `/api/tabdb/tabdb/v1/...`
+> (ไม่ต้อง build repository ฝั่ง api-shrine-internal สำหรับ dropdown/lookup — Oracle JOIN ไปยัง schema
+> `TABDB` ที่พบใน `api-request-family-internal` เป็นคนละกรณี ใช้เฉพาะตอน enrich ข้อมูลที่บันทึกไว้แล้ว) ·
+> `1.1.4` แก้ไข 15/9/2026 เป็น endpoint จริงที่ยืนยันจาก `web-request-family/app/api/population.ts`
+> (`getPop()`) แล้ว (endpoint เดิม `/api/ors/pop/v1/{pid}` ไม่ตรงกับที่เรียกจริง) · `1.1.5`/`1.1.8` ยังไม่มี
+> ตัวอย่างโค้ดยืนยันที่ไหนเลย (ดูรายละเอียดที่ `docs/01-spec/SHARED-APIS-REFERENCE.md`)
+>
+> ⚙️ = `1.1.7` (gendocctl) มี **2 จังหวะเรียกคนละที่**: (1) ขอเลข preview — web เรียกตรงเองที่
+> `GET https://{{URL}}/api/civil-relational/docctl/v1/next/{docPlace}/{docReg}/{docType}/{docTypeSub}`
+> (แนะนำใช้แทนการ find-then-add/update เอง) (2) ยืนยัน/persist เลขจริงตอนบันทึกคำขอสำเร็จ — ต้องทำฝั่ง
+> `api-shrine-internal` ในโมดูล `2.1` คำขอ (`POST /`, `PUT /{docPlace}/{docReg}/{docType}/{docTypeSub}`)
+> — PK จริงคือ `(DOC_PLACE, DOC_REG, DOC_TYPE, DOC_TYPE_SUB)` ตรงกับลำดับ path segment · ยังต้องขอ SA/DBA
+> ยืนยัน `docReg` ของศาลเจ้า (เอกสารเดิมระบุ 5) และรูปแบบเลขที่ `DOC_LASTDOCID` เพราะไฟล์อ้างอิงที่มี
+> คำอธิบายภาษาไทยเสียหาย (เป็น `?` ทั้งหมด) อ่านไม่ได้ครบ
+
+### กลุ่มที่ 2 — API เดิมที่ปรับปรุงเป็น RESTful
+
+| เส้นที่ | ชื่อ API | Method | URL | หน้าจอที่ใช้ |
+|---|---|:--:|---|---|
+| `2.1.1` | เพิ่มข้อมูลคำขอ | POST | `/requests` | PS-03 |
+| `2.1.2` | ค้นหารายละเอียดคำขอ | GET | `/requests/{requestRcode}/{requestId}` | PS-01, PS-02 |
+| `2.1.3` | ค้นหารายการคำขอ (ตามสถานะ) | GET | `/requests` | PS-02 |
+| `2.1.4` | ปรับปรุงข้อมูลคำขอ | PUT | `/requests/{requestRcode}/{requestId}` | PS-03 |
+| `2.1.5` | ส่งคำขอเพื่อพิจารณา | PATCH | `/requests/{requestRcode}/{requestId}/submission` | PS-03, PS-14 |
+| `2.1.6` | บันทึกผลการพิจารณาคำขอ | PATCH | `/requests/{requestRcode}/{requestId}/result` | PS-14 |
+| `2.1.7` | จำหน่าย/ยกเลิกคำขอ | PATCH | `/requests/{requestRcode}/{requestId}/cancellation` | PS-03 |
+| `2.2.1` | ค้นหารายการศาลเจ้า | GET | `/shrines` | PS-05, PS-16, PS-17, PS-39, PS-42 |
+| `2.2.2` | ค้นหารายละเอียดศาลเจ้า | GET | `/shrines/{shrineId}` | PS-05, PS-16, PS-17 |
+| `2.2.3` | ขอเลขทะเบียนศาลเจ้าใหม่ | GET | `/shrines/next-id` | PS-03, PS-19, PS-20 |
+| `2.2.4`★ | เพิ่มข้อมูลทะเบียนศาลเจ้า | POST | `/shrines` | PS-19, PS-20 |
+| `2.2.5` | ปรับปรุงข้อมูลทะเบียนศาลเจ้า | PUT | `/shrines/{shrineId}` | PS-20 |
+| `2.2.6` | ปรับปรุงสถานะศาลเจ้า | PATCH | `/shrines/{shrineId}/status` | PS-20 |
+| `2.2.7` | ปรับปรุงยอดเงินยกมา | PATCH | `/shrines/{shrineId}/beginning-balance` | PS-18 |
+| `2.2.8` | ปรับปรุงเลขทะเบียนศาลเจ้า | PATCH | `/shrines/{shrineId}/registration-number` | PS-18 |
+| `2.2.9` | จำหน่ายทะเบียนศาลเจ้า | PATCH | `/shrines/{shrineId}/cancellation` | PS-20 |
+| `2.3.1` | ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง | GET | `/shrines/{shrineId}/officers` | PS-05, PS-11, PS-23, PS-24 |
+| `2.3.2` | เพิ่มข้อมูลผู้จัดการปกครอง | POST | `/shrines/{shrineId}/officers` | PS-25 |
+| `2.3.3` | ปรับปรุงข้อมูลผู้จัดการปกครอง | PUT | `/shrines/{shrineId}/officers/{officerId}` | PS-25 |
+| `2.4.1` | ค้นหารายการทรัพย์สินของศาลเจ้า | GET | `/shrines/{shrineId}/assets` | PS-05, PS-12, PS-26, PS-27 |
+| `2.4.2` | ค้นหารายละเอียดทรัพย์สิน | GET | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
+| `2.4.3` | เพิ่มข้อมูลทรัพย์สิน | POST | `/shrines/{shrineId}/assets` | PS-28 |
+| `2.4.4` | ปรับปรุงข้อมูลทรัพย์สิน | PUT | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
+| `2.5.1` | ค้นหารายการรูปภาพ | GET | `/shrines/{shrineId}/images` | PS-27, PS-33 |
+| `2.5.2` | เพิ่มรูปภาพ | POST | `/shrines/{shrineId}/images` | PS-33 |
+| `2.5.3` | ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ | PUT | `/shrines/{shrineId}/images/{fileId}` | PS-33 |
+| `2.5.4` | ลบรูปภาพ | DELETE | `/shrines/{shrineId}/images/{fileId}` | PS-33 |
+| `2.6.1` | ค้นหารายการเช่าของทรัพย์สิน | GET | `/assets/{assetId}/rentals` | PS-30 |
+| `2.6.2` | ค้นหารายการเช่าทั้งหมดของศาลเจ้า | GET | `/shrines/{shrineId}/rentals` | PS-29, PS-30 |
+| `2.6.3` | เพิ่มข้อมูลการเช่า | POST | `/assets/{assetId}/rentals` | PS-31 |
+| `2.6.4` | ปรับปรุงข้อมูลการเช่า | PUT | `/assets/{assetId}/rentals/{rentalId}` | PS-31 |
+| `2.6.5` | จำหน่ายข้อมูลการเช่า | PATCH | `/assets/{assetId}/rentals/{rentalId}/cancellation` | PS-31 |
+| `2.7.1` | ค้นหาวัตถุประสงค์การเช่า | GET | `/rental-purposes` | PS-28, PS-34, PS-35, PS-36 |
+| `2.7.2` | เพิ่มวัตถุประสงค์การเช่า | POST | `/rental-purposes` | PS-34 |
+| `2.7.3` | ปรับปรุงวัตถุประสงค์การเช่า | PUT | `/rental-purposes/{purposeId}` | PS-34 |
+| `2.7.4` | ค้นหาอัตราค่าเช่า | GET | `/rental-rates` | PS-35, PS-36 |
+| `2.7.5` | เพิ่มอัตราค่าเช่า | POST | `/rental-rates` | PS-35 |
+| `2.7.6` | ปรับปรุงอัตราค่าเช่า | PUT | `/rental-rates/{rateId}` | PS-35 |
+| `2.7.7` | ค้นหาอัตราตามทำเล | GET | `/rental-sites` | PS-36 |
+| `2.7.8` | เพิ่มทำเล | POST | `/rental-sites` | PS-36 |
+| `2.7.9` | ปรับปรุงทำเล | PUT | `/rental-sites/{siteId}` | PS-36 |
+| `2.7.10` | ค้นหาอายุสัญญาเช่า | GET | `/rental-ages` | PS-31 |
+| `2.8.1` | ค้นหารายการบัญชีรายรับ-รายจ่าย | GET | `/shrines/{shrineId}/account-entries` | PS-13, PS-32 |
+| `2.8.2` | เพิ่มรายการบัญชีรายรับ-รายจ่าย | POST | `/shrines/{shrineId}/account-entries` | PS-32 |
+| `2.8.3` | ปรับปรุงรายการบัญชีรายรับ-รายจ่าย | PUT | `/shrines/{shrineId}/account-entries/{submitId}` | PS-32 |
+| `2.9.1` | ค้นหารายการศาลเจ้าดีเด่น | GET | `/rewards` | PS-42 |
+| `2.9.2` | บันทึกรายการศาลเจ้าดีเด่น | POST | `/rewards` | PS-42 |
+
+> ★ = **`2.2.4` แก้ไข 2026-09-10 — รองรับ "สร้างศาลเจ้าใหม่แบบส่งทีเดียว"** ตามคำขอ SA เพื่อลดความเสี่ยง
+> ข้อมูลหายจากพฤติกรรมเดิม (ระบบเก่า GEN-CHECK-SHRINE ต้องกดบันทึกแยกทีละแท็บ — ศาลเจ้า/ผู้จัดการปกครอง/
+> ทรัพย์สิน/สัญญาเช่า — ถ้าไม่กดบันทึกครบทุกแท็บ ข้อมูลแท็บที่ยังไม่กดหายไปเลย ไม่มี guard ป้องกัน) —
+> **เฉพาะตอนสร้างศาลเจ้าใหม่ครั้งแรกที่ PS-19 เท่านั้น** (ไม่กระทบการแก้ไขศาลเจ้าที่มีอยู่แล้ว ซึ่งยังคง
+> บันทึกแยกทีละรายการเหมือนเดิมผ่าน `2.2.5`/`2.3.2`/`2.4.3`/`2.6.3`):
+>
+> - payload ของ `POST /shrines` ขยายให้แนบ `officers[]` (0..n) และ `assets[]` (0..n, แต่ละชิ้นซ้อน
+>   `rentals[]` ได้อีกชั้น 0..n) เข้ามาพร้อมกันได้ — ทั้งหมด optional หากไม่แนบมาก็ทำงานเหมือนเดิม (สร้าง
+>   เฉพาะศาลเจ้า)
+> - ฝั่ง service insert ต่อเนื่องกันตามลำดับ (ศาลเจ้า → ผู้จัดการปกครองแต่ละคน → ทรัพย์สินแต่ละชิ้น →
+>   สัญญาเช่าใต้ทรัพย์สินนั้น) ทั้งหมดอยู่ใน **ทรานแซกชันเดียว แบบ all-or-nothing** (รูปแบบเดียวกับ `2.1.1`
+>   ที่ทำอยู่แล้วสำหรับฝั่งคำขอ) — พังจุดใดจุดหนึ่ง (เช่น เลขทะเบียนซ้ำ, หรือทรัพย์สินอ้าง `purposeId`/`rate`/
+>   `siteId` ที่ไม่มีจริง) จะ **rollback ทั้งหมด ไม่มีข้อมูลค้างครึ่งเดียว**
+> - response เมื่อพังจะระบุ `failedStep` เป็น path บอกตำแหน่งที่พัง เช่น `"assets[1].rentals[0]"` พร้อม
+>   `errorMessage`/`failedField` เพื่อให้ frontend สลับไปแท็บ/เลื่อนไปแถวที่ผิดให้ผู้ใช้แก้ได้ทันที แม้ข้อมูล
+>   จะถูก rollback ไปแล้วก็ตาม (ดูตัวอย่าง payload ทั้งสำเร็จ/ผิดพลาดใน `API-Spec_SHRINE_v1.xlsx` เส้น `2.2.4`)
+> - `rentals[]` ที่แนบมาต้องอ้างอิง `purposeId`/`rate`/`siteId` ที่ **มีอยู่แล้ว** เท่านั้น (มาจาก `3.1.3` ที่
+>   หน้าจอโหลดมาก่อนแล้ว) — ห้ามสร้างวัตถุประสงค์/อัตรา/ทำเลใหม่ผ่านเส้นนี้ (ยังต้องไปที่ `2.7.x`/PS-34…36
+>   ตามเดิม เพราะเป็น master data ใช้ร่วมกันทุกศาลเจ้า)
+> - เอกสารหน้าจอที่เกี่ยวข้อง: `Program-Spec_SHRINE_v1.docx` PS-19 (ปุ่มบันทึกเดียวท้ายสุดแทนปุ่มแยกทีละแท็บ
+>   เฉพาะโหมดสร้างใหม่) และ `WORKFLOW.md` Flow 5
+
+### กลุ่มที่ 3 — API พัฒนาใหม่
+
+| เส้นที่ | ชื่อ API | Method | URL | หน้าจอที่ใช้ |
+|---|---|:--:|---|---|
+| `3.1.1` | ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary) | GET | `/shrines/{shrineId}/summary` | PS-16, PS-19 |
+| `3.1.2` | ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน | GET | `/assets/{assetId}/rental-eligibility` | PS-29, PS-30, PS-31 |
+| `3.1.3` | ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade) | GET | `/rental-config` | PS-30, PS-31, PS-36 |
+| `3.2.1` | รายงานสารบัญศาลเจ้า | GET | `/reports/shrine-index` | PS-38 |
+| `3.2.2` | รายงานทะเบียนทรัพย์สิน | GET | `/reports/asset-register` | PS-39 |
+| `3.2.3` | รายงานรายการส่งเก็บกรม | GET | `/reports/acc-submission` | PS-40 |
+| `3.2.4` | รายงานบัญชีรายรับ-รายจ่าย | GET | `/reports/acc-detail` | PS-41 |
+| `3.3.1` | ตรวจสอบสถานะระบบ (Health Check) | GET | `/health/live` | - |
+
+---
+
+## 4. ตารางเทียบ API เดิม → API ใหม่
+
+เฉพาะกลุ่มที่ 2 และ 3 ที่มีการเปลี่ยนแปลงจากระบบเดิม
+
+| เส้นที่ | API เดิม (MOI3) | API ใหม่ | สิ่งที่ปรับปรุง |
+|---|---|---|---|
+| `2.1.1` | `POST /reqshr/` | `POST /requests` | เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก body) |
+| `2.1.2` | `GET /reqshr/{rqRcode}/{rqId}?action=1` | `GET /requests/{requestRcode}/{requestId}` | ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action) |
+| `2.1.3` | `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}` | `GET /requests` | รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/size) ป้องกันดึงข้อมูลทั้งหมด |
+| `2.1.4` | `PUT /reqshr/{rqRcode}/{rqId}?action=1` | `PUT /requests/{requestRcode}/{requestId}` | ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว |
+| `2.1.5` | `PUT /reqshr/{rqRcode}/{rqId}?action=2` | `PATCH /requests/{requestRcode}/{requestId}/submission` | แยกเป็น sub-resource /submission แทน ?action=2 → อ่านโค้ดรู้เจตนาทันที และตรวจสิทธิ์แยกได้ |
+| `2.1.6` | `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)` | `PATCH /requests/{requestRcode}/{requestId}/result` | รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข status |
+| `2.1.7` | `PUT /reqshr/{rqRcode}/{rqId}?action=99 (สนท.) · ?action=90 (ส่วนกลาง)` | `PATCH /requests/{requestRcode}/{requestId}/cancellation` | รวม action=90/99 เป็นเส้นเดียว ใช้ field source แยกผู้จำหน่าย + ตรวจสิทธิ์ที่ middleware (source=center ต้องมีสิทธิ์ส่วนกลาง) |
+| `2.2.1` | `GET /list?action=1&shrineCC={cc}&shrineAA={aa} · GET /list?shrineName={name}` | `GET /shrines` | รวม 3 เส้นค้นหาเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) เป็นเส้นเดียวด้วย query filter + เพิ่ม paginate |
+| `2.2.2` | `GET /{shrineId}?action=1` | `GET /shrines/{shrineId}` | ตัด ?action=1 |
+| `2.2.3` | `GET /newShrineId?rqRcode={rqRcode}` | `GET /shrines/next-id` | ย้ายเป็น sub-resource ของ /shrines และเปลี่ยนชื่อให้สื่อความหมาย · **รูปแบบเลขทะเบียนคงเดิม: `requestRcode` (4 หลัก) + running 3 หลัก = 7 หลัก** (เช่น `7704001`) เพื่อให้ต่อเนื่องกับข้อมูลเดิม — ยืนยันกับ SA 11/09/2569 · running เต็มตอบ `409` |
+| `2.2.4` | `POST /` | `POST /shrines` | ตรวจ duplicate SHRINE_ID → 409 (เดิมไม่ตรวจ), employeePid/officerPid เติมจาก JWT · ★ ขยาย payload รองรับแนบ `officers[]`/`assets[]`/`assets[].rentals[]` มาพร้อมกันตอนสร้างศาลเจ้าใหม่ (PS-19) — ดูหมายเหตุ ★ ด้านบน |
+| `2.2.5` | `PUT /{shrineId}?action=1` | `PUT /shrines/{shrineId}` | ตัด ?action=1 |
+| `2.2.6` | `PUT /{shrineId}?action=2` | `PATCH /shrines/{shrineId}/status` | แยกเป็น sub-resource /status แทน ?action=2 |
+| `2.2.7` | `PUT /{shrineId}?action=3` | `PATCH /shrines/{shrineId}/beginning-balance` | แยกเป็น sub-resource /beginning-balance แทน ?action=3 |
+| `2.2.8` | `PUT /{shrineId}?action=4` | `PATCH /shrines/{shrineId}/registration-number` | แยกเป็น sub-resource + ตรวจเลขใหม่ซ้ำ → 409 (เดิมไม่ตรวจ) |
+| `2.2.9` | `PUT /{shrineId}?action=90 (ส่วนกลาง) · ?action=99 (สนท.)` | `PATCH /shrines/{shrineId}/cancellation` | รวม action=90/99 เป็นเส้นเดียว ใช้ field source แยกผู้จำหน่าย |
+| `2.3.1` | `GET /officer/{shrineId}?action=1` | `GET /shrines/{shrineId}/officers` | nested ใต้ /shrines + ตัด ?action=1 + เพิ่ม query `recordStatus` กรองสถานะ · เพิ่มฟิลด์ที่ตกหล่นจากตารางในสเปกรอบแรก (11/09/2569): `officerType`, `telNo`, `withdrawDesc`, `recordStatusNote`, `updateDate` · ศาลเจ้าไม่มีอยู่จริง → `404` แต่ศาลเจ้าที่ยังไม่มีผู้จัดการปกครอง → `[]` |
+| `2.3.2` | `POST /officer/{shrineId}` | `POST /shrines/{shrineId}/officers` | OFFICER_ID ให้ระบบ gen ต่อท้าย (เดิมให้ client ส่ง) |
+| `2.3.3` | `PUT /officer/{shrineId}/{officerId}` | `PUT /shrines/{shrineId}/officers/{officerId}` | - · ★ บังคับกฎ PS-25 ข้อ 9 ที่ server: `recordStatus=4` (ถอดถอน) ต้องมี `withdrawDesc` · `recordStatus=9` (อื่น ๆ) ต้องมี `recordStatusNote` มิฉะนั้น `400` พร้อม `failedField` (ระบบเดิมบังคับที่หน้าจอเท่านั้น) |
+| `2.4.1` | `GET /asset/{shrineId} · GET /asset/{shrineId}?action=2&rqRcode={r}&rqId={i}` | `GET /shrines/{shrineId}/assets` | รวม 2 เส้นเดิมเป็นเส้นเดียว (ใช้ query requestRcode/requestId แทน action=2) + เพิ่ม rentable บอกความพร้อมให้เช่า · ★ `rentable` คำนวณจากกฎธุรกิจข้อ 1 (ประเภททรัพย์สินต้องตั้ง วัตถุประสงค์ → อัตรา → ทำเล ครบ โดย `TAB_PURPOSE.GROUD_TYPE` ใช้ code ชุดเดียวกับ `ASSET_TYPE`) ตรรกะเดียวกับ `3.1.2` |
+| `2.4.2` | `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)` | `GET /shrines/{shrineId}/assets/{assetId}` | เส้นใหม่: ดึงทรัพย์สินรายการเดียวพร้อมรูปภาพ ลดการโหลด list ทั้งหมด · คืน `rentable`/`imageCount` เหมือน 2.4.1 และ `images[]` ที่มีโครงสร้างย่อยเหมือน response ของ 2.5.1 |
+| `2.4.3` | `POST /asset/{shrineId}` | `POST /shrines/{shrineId}/assets` | ASSET_ID ให้ระบบ gen (เดิม client ส่ง) + validate ประเภททรัพย์สิน |
+| `2.4.4` | `PUT /asset/{shrineId}/{assetId}` | `PUT /shrines/{shrineId}/assets/{assetId}` | - |
+| `2.5.1` | `GET /shrimg/list?action=1&shrineId={shrineId}` | `GET /shrines/{shrineId}/images` | nested ใต้ /shrines + ตัด action=1 + เพิ่ม filter imageType/assetId (เดิมดึงทั้งหมดแล้วกรองใน client) |
+| `2.5.2` | `POST /shrimg` | `POST /shrines/{shrineId}/images` | nested ใต้ /shrines (เดิมส่ง shrineId มาใน body) + validate shrineId != 0 ที่ Zod schema |
+| `2.5.3` | `PUT /shrimg/{shrineId}/{fileId}` | `PUT /shrines/{shrineId}/images/{fileId}` | - |
+| `2.5.4` | `DELETE /shrimg/{shrineId}/{fileId}` | `DELETE /shrines/{shrineId}/images/{fileId}` | เดิมตอบ 202 Accepted → ใหม่ตอบ 204 No Content ตามมาตรฐาน REST |
+| `2.6.1` | `GET /rental/{assetId}` | `GET /assets/{assetId}/rentals` | - |
+| `2.6.2` | `GET /rental/{shrineId}?action=2` | `GET /shrines/{shrineId}/rentals` | แยก path ให้ชัดว่าค้นด้วย shrineId (เดิมใช้ path เดียวกับ assetId ต่างกันแค่ action=2 → สับสนและ error ง่าย) |
+| `2.6.3` | `POST /rental/{assetId}` | `POST /assets/{assetId}/rentals` | ★ เพิ่มการตรวจกฎธุรกิจ: ทรัพย์สินต้องมี PURPOSE_ID + RATE + SITE_ID ครบก่อน มิฉะนั้นตอบ 409 (ระบบเดิมไม่ตรวจ ทำให้มีสัญญาที่ข้อมูลไม่ครบ) |
+| `2.6.4` | `PUT /rental/{assetId}/{rentalId}?action=1` | `PUT /assets/{assetId}/rentals/{rentalId}` | ตัด ?action=1 |
+| `2.6.5` | `PUT /rental/{assetId}/{rentalId}?action=2` | `PATCH /assets/{assetId}/rentals/{rentalId}/cancellation` | แยกเป็น sub-resource /cancellation แทน ?action=2 |
+| `2.7.1` | `GET /purpose?groudType={groudType}` | `GET /rental-purposes` | แก้ชื่อ query ที่พิมพ์ผิดในระบบเดิม groudType → groupType (คงชื่อคอลัมน์ DB เดิมไว้) · groupType=99 = ทุกประเภท |
+| `2.7.2` | `POST /insert_purpose` | `POST /rental-purposes` | เปลี่ยนจากชื่อกริยา /insert_purpose เป็น POST /rental-purposes (resource-oriented) |
+| `2.7.3` | `PUT /update_purpose/{purposeId}` | `PUT /rental-purposes/{purposeId}` | เปลี่ยนจาก /update_purpose/{id} เป็น PUT /rental-purposes/{id} |
+| `2.7.4` | `GET /rate?purposeId={purposeId}` | `GET /rental-rates` | - |
+| `2.7.5` | `POST /insert_rate` | `POST /rental-rates` | เปลี่ยนจาก /insert_rate เป็น POST /rental-rates + validate startRate <= endRate |
+| `2.7.6` | `PUT /update_rate/{rateId}` | `PUT /rental-rates/{rateId}` | - |
+| `2.7.7` | `GET /site?rateId={rateId}` | `GET /rental-sites` | - |
+| `2.7.8` | `POST /insert_site` | `POST /rental-sites` | เปลี่ยนจาก /insert_site เป็น POST /rental-sites |
+| `2.7.9` | `PUT /update_site/{siteId}` | `PUT /rental-sites/{siteId}` | - |
+| `2.7.10` | `GET /rental-age` | `GET /rental-ages` | เปลี่ยนเป็นพหูพจน์ให้สอดคล้องกับ resource อื่น |
+| `2.8.1` | `GET /accountDetail/{shrineId}?action=1` | `GET /shrines/{shrineId}/account-entries` | nested ใต้ /shrines + ตัด action=1 + เพิ่ม filter ปี/เดือน (เดิมดึงทุกรายการมากรองใน client) |
+| `2.8.2` | `POST /accountDetail/{shrineId}` | `POST /shrines/{shrineId}/account-entries` | - |
+| `2.8.3` | `PUT /accountDetail/{submitId}?action=1` | `PUT /shrines/{shrineId}/account-entries/{submitId}` | เพิ่ม shrineId ใน path (เดิมมีแต่ submitId → ตรวจสิทธิ์ข้ามศาลเจ้าไม่ได้) + ตัด action=1 |
+| `2.9.1` | `GET /reward/{announceYear}` | `GET /rewards` | ย้ายปีจาก path เป็น query + เพิ่ม filter จังหวัด + join ชื่อศาลเจ้ามาให้ (เดิม client ต้องหาเอง) |
+| `2.9.2` | `POST /reward/{announceYear}` | `POST /rewards` | ย้ายปีเข้า body (บันทึกหลายรายการในครั้งเดียว) + validate shrineId != 0 ด้วย Zod (เดิม validate ใน controller ด้วย for-loop) |
+| `3.1.1` | `(เดิมเรียก 5 เส้น: /{shrineId}?action=1 · /officer/{id}?action=1 · /asset/{id} · /rental/{id}?action=2 · /accountDetail/{id}?action=1)` | `GET /shrines/{shrineId}/summary` | ★ รวม 5 API call ของหน้าค้นหา/แก้ไข (searchAndEdit.vue) ให้เหลือ 1 call → ลดเวลาโหลดหน้าจอและภาระ DB |
+| `3.1.2` | `(ไม่มี — ระบบเดิมไม่ตรวจ ทำให้บันทึกสัญญาที่ข้อมูลไม่ครบได้)` | `GET /assets/{assetId}/rental-eligibility` | ★ เส้นใหม่ตามกฎธุรกิจ: ทรัพย์สินต้องกำหนด วัตถุประสงค์ + อัตรา + ทำเล ครบก่อนจึงเช่าได้ · ใช้เปิด/ปิดปุ่ม "บันทึก" สัญญาเช่าบนหน้าจอ |
+| `3.1.3` | `(เดิมเรียก 3-4 เส้นต่อเนื่อง: /purpose → /rate → /site → /rental-age)` | `GET /rental-config` | ★ รวม purpose + rate + site + rentalAge เป็นโครงสร้างซ้อนใน 1 call → หน้าจอสัญญาเช่าไม่ต้องยิง API ทุกครั้งที่เปลี่ยน dropdown |
+| `3.2.1` | `GET /list?action=1&shrineCC={cc}&shrineAA=0 (ใช้ API ค้นหาทั่วไปมาทำรายงาน)` | `GET /reports/shrine-index` | แยกเส้นรายงานออกจาก API ค้นหา → คืนเฉพาะคอลัมน์ที่รายงานใช้ เรียงลำดับพร้อมพิมพ์ และรองรับ format=pdf |
+| `3.2.2` | `GET /asset/{shrineId} (ใช้ API ค้นหามาทำรายงาน + คำนวณผลรวมใน client)` | `GET /reports/asset-register` | คำนวณผลรวมเนื้อที่/มูลค่าที่ฝั่ง server (เดิมคำนวณใน Vue ทำให้ผลรวมไม่ตรงเมื่อแบ่งหน้า) |
+| `3.2.3` | `(หน้าจอเดิมมีแต่ไม่ทำงาน — getListsShrine() return ก่อนเรียก API)` | `GET /reports/acc-submission` | ★ พัฒนาใหม่ให้ใช้งานได้จริง (ระบบเดิมเป็นหน้าเปล่า ไม่มีการเรียก API และปุ่มพิมพ์เรียกฟังก์ชันที่ไม่มีอยู่) |
+| `3.2.4` | `(หน้าจอเดิมมีแต่ไม่ทำงาน)` | `GET /reports/acc-detail` | ★ พัฒนาใหม่ให้ใช้งานได้จริง + แยกยอดรับ/จ่ายตามหมวดที่แบบรายงานกำหนด |
+| `3.3.1` | `(ไม่มี)` | `GET https://{{URL}}/health/live` | เพิ่มตาม template api-app / api-internal 0.8.0 · api-app ใช้ APIBaseRepository.ready() ยิงเส้นนี้ตรวจ api-internal |
+
+---
+
+## 5. สรุปสิ่งที่ปรับปรุงจากระบบเดิม
+
+1. **เลิกใช้ `?action=` ทั้งหมด** — ระบบเดิมใช้ `?action=1,2,3,4,90,99` อัดหลายการกระทำบน route เดียว · ระบบใหม่แยกเป็น sub-resource ที่สื่อความหมาย เช่น `/submission`, `/result`, `/cancellation`, `/status`, `/beginning-balance`, `/registration-number`
+2. **เปลี่ยนชื่อกริยาเป็น resource** — `/insert_purpose`, `/update_rate/{id}`, `/insert_site` → `POST /rental-purposes`, `PUT /rental-rates/{id}`, `POST /rental-sites`
+3. **รวมเส้นค้นหาที่ทำงานเหมือนกัน** — ค้นหาศาลเจ้า 3 เส้นเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) → `2.2.1` เส้นเดียว + เพิ่ม paginate (page/size)
+4. **nested resource ตามความเป็นเจ้าของ** — `/officer/{shrineId}` → `/shrines/{shrineId}/officers` · `/shrimg` → `/shrines/{shrineId}/images`
+5. **ลดจำนวน round-trip** — `3.1.1` รวม 5 call ของหน้าค้นหาเป็น 1 call · `3.1.3` รวม purpose+rate+site+age เป็น 1 call (เดิม 3-4 ครั้ง)
+6. **บังคับกฎธุรกิจการเช่า** — `3.1.2` ตรวจความพร้อมให้เช่า + `2.6.3` ตอบ 409 เมื่อทรัพย์สินยังไม่กำหนด purpose+rate+site (ระบบเดิมไม่ตรวจ)
+7. **เพิ่มการตรวจสอบที่ระบบเดิมไม่มี** — เลขทะเบียนศาลเจ้าซ้ำ → 409 · รายการรางวัลซ้ำ → 409 · ราคาเริ่มต้นต้องไม่เกินราคาสูงสุด → 400
+8. **แก้ชื่อ parameter ที่พิมพ์ผิดในระบบเดิม** — `groudType` → `groupType` (คงชื่อคอลัมน์ `GROUD_TYPE` ในฐานข้อมูลไว้)
+9. **ทำรายงานที่ระบบเดิมไม่เคยทำงานให้ใช้ได้จริง** — `3.2.3` รายการส่งเก็บกรม และ `3.2.4` บัญชีรายรับ-รายจ่าย (หน้าจอเดิมมีแต่ไม่มีการเรียก API)
+10. **ไม่รับข้อมูลผู้ทำรายการจาก client** — เดิมส่ง `employeePid` / `addEmp` มากับ body · ระบบใหม่เติมจาก JWT ที่ฝั่ง server
+
+---
+
+## 6. เอกสารอ้างอิง
+
+| ไฟล์ | เนื้อหา |
+|---|---|
+| `API-Spec_SHRINE_v1.xlsx` | เอกสาร API ฉบับเต็ม — Request / Response / ตัวอย่าง / FIELD DB / mapping เก่า-ใหม่ |
+| `openapi.yaml` | OpenAPI 3.1 สร้างจากแหล่งเดียวกัน · import เข้า Swagger UI หรือ Postman ได้ |
+| `Program-Spec_SHRINE_v1.docx` | รายละเอียด 42 หน้าจอ พร้อมการเชื่อมโยงกับ API แต่ละเส้น |
+| `WORKFLOW.md` | ลำดับการทำงานของระบบ และลำดับการเรียก API ต่อ flow |
+| `../02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` | ลำดับการพัฒนา API และหน้าจอ |
+| `../03-analysis/comparison.html` | เปรียบเทียบระบบเดิมกับระบบใหม่แบบเห็นภาพ |

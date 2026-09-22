@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แผนผังโยง API การเช่า : MOI3 → MOI4</title>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#5E35B1;--secondary:#EDE7F6;--bg:#F5F5F7;--line:#E0E0E0;--grey:#757575;
+ --old:#C62828;--old-bg:#FDECEA;--old-line:#F1B0AB;--new:#2E7D32;--new-bg:#E8F5E9;--new-line:#A5D6A7;
+ --warn:#F57F17;--warn-bg:#FFF8E1;--warn-line:#FFCC80;--teal:#00695C}
+*{box-sizing:border-box;font-family:"Bai Jamjuree",sans-serif}
+body{margin:0;background:var(--bg);color:#1a1a1a}
+header{background:var(--primary);color:#fff;padding:18px 26px;position:sticky;top:0;z-index:30}
+header h1{margin:0;font-size:19px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 22px 60px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 15px}
+.stat .n{font-size:24px;font-weight:700;line-height:1}
+.stat .l{font-size:11.5px;color:var(--grey);margin-top:5px}
+.stat.a .n{color:var(--primary)}.stat.b .n{color:var(--teal)}.stat.c .n{color:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;background:#fff;border:1px solid var(--line);border-radius:10px;
+ padding:10px 15px;margin-bottom:22px;font-size:12px;color:#333}
+.legend .li{display:flex;align-items:center;gap:6px}
+.legend .sw{width:22px;height:0;border-top:3px solid}
+.legend .sw.sol-a{border-color:var(--primary)}
+.legend .sw.sol-b{border-color:var(--teal)}
+.legend .sw.dash{border-color:var(--warn);border-top-style:dashed}
+.legend .bx{width:14px;height:14px;border-radius:3px;display:inline-block}
+.legend .bx.o{background:var(--old-bg);border:1px solid var(--old-line)}
+.legend .bx.n{background:var(--new-bg);border:1px solid var(--new-line)}
+.legend .bx.w{background:var(--warn-bg);border:1px solid var(--warn-line)}
+.modtitle{font-size:14px;font-weight:700;color:var(--primary);margin:26px 0 12px;padding:6px 13px;
+ background:var(--secondary);border-radius:7px;display:inline-block}
+.colheads{display:flex;gap:70px;margin-bottom:6px}
+.colheads>div{flex:1;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:7px}
+.colheads .o{background:var(--old-bg);color:var(--old);border:1px solid var(--old-line)}
+.colheads .n{background:var(--new-bg);color:var(--new);border:1px solid var(--new-line)}
+.diagram{position:relative;display:flex;gap:70px}
+.diagram svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+.node{border-radius:8px;padding:8px 11px;font-size:12px;line-height:1.5;cursor:pointer;
+ transition:opacity .15s,box-shadow .15s;position:relative}
+.node.l{background:var(--old-bg);border:1px solid var(--old-line)}
+.node.r{background:var(--new-bg);border:1px solid var(--new-line)}
+.node.rw{background:var(--warn-bg);border:1px solid var(--warn-line)}
+.node.dim{opacity:.28}
+.node.active{box-shadow:0 0 0 2px currentColor;opacity:1}
+.node.l.active{color:var(--old)}.node.r.active{color:var(--new)}.node.rw.active{color:var(--warn)}
+.no{display:inline-block;font-weight:700;font-size:10.5px;padding:1px 7px;border-radius:10px;
+ color:#fff;margin-right:5px;vertical-align:middle}
+.no.o{background:var(--old)}.no.n{background:var(--new)}.no.w{background:var(--warn)}
+.m{display:inline-block;min-width:46px;text-align:center;font-weight:700;font-size:9.5px;
+ padding:2px 5px;border-radius:4px;color:#fff;margin-right:5px;vertical-align:middle}
+.m.get{background:#1565C0}.m.post{background:#2E7D32}.m.put{background:#EF6C00}.m.patch{background:#6A1B9A}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;background:#fff;
+ padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
+.svc{display:block;color:#444;margin-top:3px}
+.opt{display:block;margin-top:4px;font-size:11px;color:var(--new);font-weight:600}
+.opt.w{color:#9a6b00}
+.ref{display:block;margin-top:4px;font-size:10.5px;color:var(--grey)}
+path.edge{fill:none;stroke:var(--primary);stroke-width:1.6;opacity:.55}
+path.edge.b{stroke:var(--teal)}
+path.edge.dash{stroke:var(--warn);stroke-dasharray:5 4;opacity:.5}
+path.edge.active{stroke-width:2.8;opacity:1}
+path.edge.dim{opacity:.08}
+.flag{background:var(--warn-bg);border-left:4px solid var(--warn);padding:9px 13px;border-radius:6px;
+ font-size:12.5px;color:#7a5c00;margin:14px 0}
+footer{color:var(--grey);font-size:12px;border-top:1px dashed var(--line);padding-top:12px;margin-top:30px}
+.qtag{display:block;margin-top:5px;font-size:10.5px;color:var(--teal);font-weight:600}
+.qtag code{background:#fff}
+.dtl-btn{display:block;width:100%;text-align:left;margin-top:7px;background:#fff;
+ border:1px dashed var(--old-line);border-radius:6px;padding:4px 8px;font-size:10.5px;
+ color:var(--primary);cursor:pointer}
+.node.r .dtl-btn{border-color:var(--new-line)}
+.node.rw .dtl-btn{border-color:var(--warn-line)}
+.dtl-btn.global{display:inline-block;width:auto;margin:0 0 16px;border-style:solid;
+ border-color:var(--primary);font-weight:600;padding:7px 15px;border-radius:20px}
+.dtl-panel{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.dtl-h{font-weight:700;color:var(--primary);margin:8px 0 4px;font-size:10.5px}
+.tbwrap{overflow-x:auto}
+.dtl-tb{width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin-bottom:2px;min-width:340px}
+.dtl-tb th{background:#f0edf9;padding:4px 6px;text-align:left;font-size:9.5px;white-space:nowrap}
+.dtl-tb td{padding:4px 6px;border-bottom:1px solid #f0f0f0;font-size:10px;vertical-align:top}
+.dtl-code{background:#1e1e2e;color:#d4d4e0;padding:8px 10px;border-radius:6px;font-size:10px;
+ overflow-x:auto;white-space:pre;font-family:ui-monospace,Menlo,Consolas,monospace;margin:0 0 4px}
+@media(max-width:760px){
+ .diagram{flex-direction:column;gap:20px}
+ .diagram svg{display:none}
+ .colheads{flex-direction:column;gap:8px}
+ .node .ref{display:block}
+}
+</style></head><body>
+<header><h1>แผนผังโยงเส้น API การเช่า : MOI3 (เช่า 3) → MOI4 (เช่า 4)</h1>
+<p>ลากเมาส์ชี้ / แตะที่ endpoint เพื่อไล่ดูว่าเชื่อมกับอะไร · ที่มา: <code>API-Spec_SHRINE_v1.xlsx</code> sheet <code>Mapping_Old_New</code> + ตรวจกับโค้ดจริงใน <code>RENTAL-API-VERIFICATION.md</code></p></header>
+<div class="wrap">
+
+<div class="stats">
+ <div class="stat a"><div class="n">5</div><div class="l">คู่ endpoint โยงตรง<br>กลุ่มการเช่า (2.6)</div></div>
+ <div class="stat b"><div class="n">10</div><div class="l">คู่ endpoint โยงตรง<br>กลุ่มตารางรหัส (2.7)</div></div>
+ <div class="stat c"><div class="n">4→1</div><div class="l">เส้นเดิมยุบรวมเป็นเส้นเดียว<br>(3.1.3 Cascade)</div></div>
+ <div class="stat c"><div class="n">2</div><div class="l">endpoint ใหม่ที่ไม่มี<br>ของเดิมเลย (3.1.2 / 3.1.3)</div></div>
+</div>
+
+<div class="legend">
+ <div class="li"><span class="bx o"></span> MOI3 (เช่า 3 — ของเดิม)</div>
+ <div class="li"><span class="bx n"></span> MOI4 (เช่า 4 — ของใหม่)</div>
+ <div class="li"><span class="bx w"></span> ใหม่ทั้งหมด ไม่มีของเดิม</div>
+ <div class="li"><span class="sw sol-a"></span> โยงตรง — โมดูลการเช่า (2.6)</div>
+ <div class="li"><span class="sw sol-b"></span> โยงตรง — ตารางรหัส (2.7)</div>
+ <div class="li"><span class="sw dash"></span> รวมหลายเส้นเป็นเส้นเดียว (3.1.3)</div>
+</div>
+
+<p class="lead" style="margin-bottom:10px">การ์ดฝั่งขวา (MOI4) ที่มี query จะโชว์ <b>Query:</b> ให้เห็นทันที · กดปุ่ม <b>▸ พารามิเตอร์ทั้งหมด + axios</b>
+ที่การ์ดเพื่อดู Path / Query / Request Body ครบทุกฟิลด์ (ชื่อ, FIELD DB, TYPE, บังคับหรือไม่) พร้อมโครง axios และตัวอย่าง Payload
+สำหรับ copy ไปแก้ต่อได้ทันที — ใช้แทนที่ query/body เดิมที่เห็นในโค้ด web เช่า 3 ได้เลย</p>
+<button class="dtl-btn global" id="expandAll">▾ แสดงพารามิเตอร์ทั้งหมดทุกการ์ด</button>
+
+<div class="modtitle">2.6 การเช่า (ตัวสัญญาเช่า)</div>
+<div class="colheads"><div class="o">◀ MOI3 (เช่า 3)</div><div class="n">▶ MOI4 (เช่า 4)</div></div>
+<div class="diagram" id="dgA">
+<svg></svg>
+<div class="col" id="dgA-left">
+ <div class="node l" data-id="l-261a"><span class="no o">SHRINE 5.4</span><span class="m get">GET</span><code>/rental/{assetId}</code><span class="svc">ค้นหาข้อมูลการเช่า</span></div>
+ <div class="node l" data-id="l-261b"><span class="no o">ไม่มีเลข</span><span class="m get">GET</span><code>/rental/{shrineId}?action=2</code><span class="svc">ค้นหารายการเช่าทั้งหมดของศาลเจ้า</span></div>
+ <div class="node l" data-id="l-261c"><span class="no o">SHRINE 5.1</span><span class="m post">POST</span><code>/rental/{assetId}</code><span class="svc">เพิ่มข้อมูลการเช่า</span></div>
+ <div class="node l" data-id="l-261d"><span class="no o">SHRINE 5.2</span><span class="m put">PUT</span><code>/rental/{assetId}/{rentalId}?action=1</code><span class="svc">ปรับปรุงข้อมูลการเช่า</span></div>
+ <div class="node l" data-id="l-261e"><span class="no o">SHRINE 5.3</span><span class="m put">PUT</span><code>/rental/{assetId}/{rentalId}?action=2</code><span class="svc">ปรับปรุงสถานะการจำหน่ายการเช่า</span></div>
+</div>
+<div class="col" id="dgA-right">
+ <div class="node r" data-id="r-261"><span class="no n">2.6.1</span><span class="m get">GET</span><code>/assets/{assetId}/rentals</code><span class="svc">ค้นหารายการเช่าของทรัพย์สิน</span><span class="ref">MOI3: SHRINE 5.4</span></div>
+ <div class="node r" data-id="r-262"><span class="no n">2.6.2</span><span class="m get">GET</span><code>/shrines/{shrineId}/rentals</code><span class="svc">ค้นหารายการเช่าทั้งหมดของศาลเจ้า</span><span class="opt">↳ แยก path จาก 5.4 (เดิมใช้ path เดียวกัน ต่างแค่ ?action=2)</span></div>
+ <div class="node r" data-id="r-263"><span class="no n">2.6.3</span><span class="m post">POST</span><code>/assets/{assetId}/rentals</code><span class="svc">เพิ่มข้อมูลการเช่า</span><span class="opt">★ เพิ่มตรวจ purpose+rate+site ครบ → 409 (เดิมไม่ตรวจ)</span></div>
+ <div class="node r" data-id="r-264"><span class="no n">2.6.4</span><span class="m put">PUT</span><code>/assets/{assetId}/rentals/{rentalId}</code><span class="svc">ปรับปรุงข้อมูลการเช่า</span><span class="opt">↳ ตัด ?action=1</span></div>
+ <div class="node r" data-id="r-265"><span class="no n">2.6.5</span><span class="m patch">PATCH</span><code>.../rentals/{rentalId}/cancellation</code><span class="svc">จำหน่ายข้อมูลการเช่า</span><span class="opt">↳ แยกเป็น sub-resource /cancellation</span></div>
+</div>
+</div>
+
+<div class="modtitle">2.7 ตารางรหัสการเช่า (master data) + ฟีเจอร์ใหม่ (3.1.2 / 3.1.3)</div>
+<div class="colheads"><div class="o">◀ MOI3 (เช่า 3)</div><div class="n">▶ MOI4 (เช่า 4)</div></div>
+<div class="diagram" id="dgB">
+<svg></svg>
+<div class="col" id="dgB-left">
+ <div class="node l" data-id="l-271"><span class="no o">SHRINE 4.1</span><span class="m get">GET</span><code>/purpose?groudType=</code><span class="svc">ค้นหาวัตถุประสงค์การเช่า</span></div>
+ <div class="node l" data-id="l-272"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/insert_purpose</code><span class="svc">เพิ่มวัตถุประสงค์การเช่า</span></div>
+ <div class="node l" data-id="l-273"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/update_purpose/{id}</code><span class="svc">ปรับปรุงวัตถุประสงค์การเช่า</span></div>
+ <div class="node l" data-id="l-274"><span class="no o">SHRINE 4.2</span><span class="m get">GET</span><code>/rate?purposeId=</code><span class="svc">ค้นหาอัตราค่าเช่า</span></div>
+ <div class="node l" data-id="l-275"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/insert_rate</code><span class="svc">เพิ่มอัตราค่าเช่า</span></div>
+ <div class="node l" data-id="l-276"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/update_rate/{id}</code><span class="svc">ปรับปรุงอัตราค่าเช่า</span></div>
+ <div class="node l" data-id="l-277"><span class="no o">SHRINE 4.3</span><span class="m get">GET</span><code>/site?rateId=</code><span class="svc">ค้นหาอัตราตามทำเล</span></div>
+ <div class="node l" data-id="l-278"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/insert_site</code><span class="svc">เพิ่มทำเล</span></div>
+ <div class="node l" data-id="l-279"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/update_site/{id}</code><span class="svc">ปรับปรุงทำเล</span></div>
+ <div class="node l" data-id="l-2710"><span class="no o">ไม่มีเลข</span><span class="m get">GET</span><code>/rental-age</code><span class="svc">ค้นหาอายุสัญญาเช่า</span></div>
+</div>
+<div class="col" id="dgB-right">
+ <div class="node r" data-id="r-271"><span class="no n">2.7.1</span><span class="m get">GET</span><code>/rental-purposes</code><span class="svc">ค้นหาวัตถุประสงค์การเช่า</span><span class="opt">↳ แก้คำผิด groudType → groupType</span></div>
+ <div class="node r" data-id="r-272"><span class="no n">2.7.2</span><span class="m post">POST</span><code>/rental-purposes</code><span class="svc">เพิ่มวัตถุประสงค์การเช่า</span><span class="opt">↳ verb → resource</span></div>
+ <div class="node r" data-id="r-273"><span class="no n">2.7.3</span><span class="m put">PUT</span><code>/rental-purposes/{id}</code><span class="svc">ปรับปรุงวัตถุประสงค์การเช่า</span><span class="opt">↳ verb → resource</span></div>
+ <div class="node r" data-id="r-274"><span class="no n">2.7.4</span><span class="m get">GET</span><code>/rental-rates</code><span class="svc">ค้นหาอัตราค่าเช่า</span></div>
+ <div class="node r" data-id="r-275"><span class="no n">2.7.5</span><span class="m post">POST</span><code>/rental-rates</code><span class="svc">เพิ่มอัตราค่าเช่า</span><span class="opt">↳ + validate startRate ≤ endRate</span></div>
+ <div class="node r" data-id="r-276"><span class="no n">2.7.6</span><span class="m put">PUT</span><code>/rental-rates/{id}</code><span class="svc">ปรับปรุงอัตราค่าเช่า</span></div>
+ <div class="node r" data-id="r-277"><span class="no n">2.7.7</span><span class="m get">GET</span><code>/rental-sites</code><span class="svc">ค้นหาอัตราตามทำเล</span></div>
+ <div class="node r" data-id="r-278"><span class="no n">2.7.8</span><span class="m post">POST</span><code>/rental-sites</code><span class="svc">เพิ่มทำเล</span><span class="opt">↳ verb → resource</span></div>
+ <div class="node r" data-id="r-279"><span class="no n">2.7.9</span><span class="m put">PUT</span><code>/rental-sites/{id}</code><span class="svc">ปรับปรุงทำเล</span><span class="opt">↳ verb → resource</span></div>
+ <div class="node r" data-id="r-2710"><span class="no n">2.7.10</span><span class="m get">GET</span><code>/rental-ages</code><span class="svc">ค้นหาอายุสัญญาเช่า</span><span class="opt">↳ เอกพจน์ → พหูพจน์</span></div>
+ <div class="node rw" data-id="r-312"><span class="no w">3.1.2</span><span class="m get">GET</span><code>/assets/{assetId}/rental-eligibility</code><span class="svc">ตรวจสอบความพร้อมให้เช่า</span><span class="opt w">★ ไม่มีใน MOI3 — ใช้เปิด/ปิดปุ่ม "บันทึก" ก่อนเรียก 2.6.3</span></div>
+ <div class="node rw" data-id="r-313"><span class="no w">3.1.3</span><span class="m get">GET</span><code>/rental-config</code><span class="svc">ดึงรหัสการเช่าแบบ Cascade</span><span class="opt w">★ รวม 4 เส้นด้านซ้าย (purpose+rate+site+age) เป็น 1 call</span></div>
+</div>
+</div>
+
+<div class="flag">★ กฎธุรกิจที่เชื่อมทุกเส้นเข้าด้วยกัน: <b>2.6.3</b> (เพิ่มการเช่า) จะบันทึกสำเร็จก็ต่อเมื่อทรัพย์สินมี <b>purposeId + rate + siteId</b>
+ครบจากกลุ่ม 2.7 แล้วเท่านั้น — ของเดิมไม่ตรวจเลย ของใหม่เพิ่ม <b>3.1.2</b> มาคุมกฎนี้และตอบ <code>409</code> ถ้าไม่ครบ</div>
+
+<footer>ที่มา: <code>docs/01-spec/API-Spec_SHRINE_v1.xlsx</code> sheet <code>Mapping_Old_New</code> ·
+ยืนยันกับโค้ดจริงใน <code>docs/03-analysis/RENTAL-API-VERIFICATION.md</code> ·
+ดูตารางเทียบทุกโมดูล (ไม่ใช่แค่การเช่า) ที่ <code>docs/03-analysis/api-comparison.html</code></footer>
+</div>
+
+<script>
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
+
+function buildDiagram(containerId, edges){
+ const container=document.getElementById(containerId);
+ const svg=container.querySelector('svg');
+ let pinned=null;
+
+ function draw(){
+  const cr=container.getBoundingClientRect();
+  svg.setAttribute('viewBox',`0 0 ${cr.width} ${cr.height}`);
+  svg.innerHTML='';
+  edges.forEach(e=>{
+   const fromEl=container.querySelector(`[data-id="${e.from}"]`);
+   const toEl=container.querySelector(`[data-id="${e.to}"]`);
+   if(!fromEl||!toEl)return;
+   const fr=fromEl.getBoundingClientRect(),tr=toEl.getBoundingClientRect();
+   const x1=fr.right-cr.left, y1=fr.top-cr.top+fr.height/2;
+   const x2=tr.left-cr.left, y2=tr.top-cr.top+tr.height/2;
+   const mx=(x1+x2)/2;
+   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+   path.setAttribute('d',`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+   path.setAttribute('class',`edge ${e.cls||''}`);
+   path.dataset.from=e.from;path.dataset.to=e.to;
+   svg.appendChild(path);
+  });
+  if(pinned)setActive(pinned);
+ }
+
+ function setActive(id){
+  const related=new Set([id]);
+  svg.querySelectorAll('path').forEach(p=>{
+   const hit=p.dataset.from===id||p.dataset.to===id;
+   p.classList.toggle('active',hit);
+   p.classList.toggle('dim',!hit);
+   if(hit){related.add(p.dataset.from);related.add(p.dataset.to)}
+  });
+  container.querySelectorAll('[data-id]').forEach(n=>{
+   const hit=related.has(n.dataset.id);
+   n.classList.toggle('active',hit);
+   n.classList.toggle('dim',!hit);
+  });
+ }
+ function clearActiveState(){
+  container.querySelectorAll('path,[data-id]').forEach(el=>el.classList.remove('active','dim'));
+ }
+
+ container.querySelectorAll('[data-id]').forEach(node=>{
+  node.addEventListener('mouseenter',()=>{ if(!pinned) setActive(node.dataset.id) });
+  node.addEventListener('mouseleave',()=>{ if(!pinned) clearActiveState() });
+  node.addEventListener('click',()=>{
+   const id=node.dataset.id;
+   if(pinned===id){ pinned=null; clearActiveState() }
+   else { pinned=id; setActive(id) }
+  });
+ });
+
+ draw();
+ window.addEventListener('resize',debounce(draw,150));
+ return draw;
+}
+
+const drawA = buildDiagram('dgA',[
+ {from:'l-261a',to:'r-261',cls:'a'},
+ {from:'l-261b',to:'r-262',cls:'a'},
+ {from:'l-261c',to:'r-263',cls:'a'},
+ {from:'l-261d',to:'r-264',cls:'a'},
+ {from:'l-261e',to:'r-265',cls:'a'},
+]);
+
+const drawB = buildDiagram('dgB',[
+ {from:'l-271',to:'r-271',cls:'b'},
+ {from:'l-272',to:'r-272',cls:'b'},
+ {from:'l-273',to:'r-273',cls:'b'},
+ {from:'l-274',to:'r-274',cls:'b'},
+ {from:'l-275',to:'r-275',cls:'b'},
+ {from:'l-276',to:'r-276',cls:'b'},
+ {from:'l-277',to:'r-277',cls:'b'},
+ {from:'l-278',to:'r-278',cls:'b'},
+ {from:'l-279',to:'r-279',cls:'b'},
+ {from:'l-2710',to:'r-2710',cls:'b'},
+ {from:'l-271',to:'r-313',cls:'dash'},
+ {from:'l-274',to:'r-313',cls:'dash'},
+ {from:'l-277',to:'r-313',cls:'dash'},
+ {from:'l-2710',to:'r-313',cls:'dash'},
+]);
+
+/* ---- รายละเอียด Path / Query String / Request Body ต่อ endpoint MOI4 ----
+   ที่มา: docs/01-spec/API-Spec_SHRINE_v1.xlsx (block 2.6 / 2.7 / 3.1) — ดึงจริงจากไฟล์ ไม่ได้พิมพ์มือ
+   n=ชื่อ query/body ที่ใช้จริง, db=FIELD DB, t=DATA TYPE, r=บังคับหรือไม่, d=รายละเอียด */
+const API_DETAIL = {"r-261":{"no":"2.6.1","m":"GET","u":"/api/civil-relational/shrine/v1/assets/{assetId}/rentals","old":"GET /rental/{assetId}","p":[{"n":"assetId","db":"ASSET_ID","t":"Number (8)","r":true,"d":"ลำดับทรัพย์สิน"}],"q":[],"b":[],"ex":null},"r-262":{"no":"2.6.2","m":"GET","u":"/api/civil-relational/shrine/v1/shrines/{shrineId}/rentals","old":"GET /rental/{shrineId}?action=2","p":[{"n":"shrineId","db":"SHRINE_ID","t":"Number (8)","r":true,"d":"เลขทะเบียนศาลเจ้า"}],"q":[{"n":"contractStatus","db":"CONTRACT_STATUS","t":"Number (1)","r":false,"d":"สถานภาพของสัญญา"}],"b":[],"ex":null},"r-263":{"no":"2.6.3","m":"POST","u":"/api/civil-relational/shrine/v1/assets/{assetId}/rentals","old":"POST /rental/{assetId}","p":[{"n":"assetId","db":"ASSET_ID","t":"Number (8)","r":true,"d":"ลำดับทรัพย์สิน"}],"q":[],"b":[{"n":"assetId","db":"ASSET_ID","t":"Number (8)","r":false,"d":"ลำดับทรัพย์สิน"},{"n":"rentalId","db":"RENTAL_ID","t":"Number (4)","r":false,"d":"ลำดับการเช่า"},{"n":"pid","db":"PID","t":"Number (13)","r":false,"d":"เลขประจำตัวประชาชน"},{"n":"passport","db":"PASSPORT","t":"Varchar (15)","r":false,"d":"เลขที่หนังสือเดินทาง"},{"n":"businessReg","db":"BUSINESS_REG","t":"Varchar (20)","r":false,"d":"เลขทะเบียนนิติบุคคล"},{"n":"businessName","db":"BUSINESS_NAME","t":"Varchar (50)","r":false,"d":"ชื่อนิติบุคคล"},{"n":"titleCode","db":"TITLE","t":"Number (3)","r":false,"d":"รหัสคำนำหน้านาม"},{"n":"firstName","db":"FNAME","t":"Char (40)","r":false,"d":"ชื่อตัว"},{"n":"middleName","db":"MNAME","t":"Char (40)","r":false,"d":"ชื่อกลาง"},{"n":"lastName","db":"LNAME","t":"Char (40)","r":false,"d":"ชื่อสกุล"},{"n":"gender","db":"SEX","t":"Number (1)","r":false,"d":"เพศ(1=ชาย, 2=หญิง)"},{"n":"telNo","db":"TEL","t":"Char (30)","r":false,"d":"เบอร์ติดต่อ"},{"n":"relationship","db":"RELATIONSHIP","t":"Varchar (255)","r":false,"d":"ความสัมพันธ์ (เช่น ญาติ, พี่น้อง, คนรู้จัก)"},{"n":"relationshipFlag","db":"RELATIONSHIP_FLAG","t":"Number (1)","r":false,"d":"ความสัมพันธ์(1:ผู้ตรวจตรา, 2:ผู้ปกครอง)"},{"n":"memo","db":"MEMO","t":"Varchar (2000)","r":false,"d":"รายละเอียดสัญญาเช่า"},{"n":"rentalType","db":"RENTAL_TYPE","t":"Int (1)","r":true,"d":"รหัสประเภทการเช่า (0: ไม่ระบุ, 1:เช่าครั้งแรก, 2:ต่ออายุ, 3:โอนสิทธิเช่า)"},{"n":"rentalInterval","db":"RENTAL_INTERVAL","t":"Char (1)","r":false,"d":"รหัสระยะเวลาการเช่า (m:รายเดือน, y:รายปี)"},{"n":"purposeId","db":"PURPOSE_ID","t":"Number (2)","r":true,"d":"รหัสวัตถุประสงค์การเช่า"},{"n":"purposeFor","db":"PURPOSE_FOR","t":"Varchar (255)","r":false,"d":"รายละเอียดวัตถุประสงค์การเช่า (สำหรับ PURPOSE_ID=99)"},{"n":"rate","db":"RATE","t":"Number (10,2)","r":true,"d":"อัตราเช่า"},{"n":"siteId","db":"SITE_ID","t":"Number (4)","r":true,"d":"รหัสทำเล"},{"n":"rentalAmount1","db":"RENTAL_AMOUNT1","t":"Number (10,2)","r":false,"d":"ราคาเช่า"},{"n":"rentalAmount2","db":"RENTAL_AMOUNT2","t":"Number (10,2)","r":false,"d":"ราคาเช่าจริง"},{"n":"estimatePrice","db":"ESTIMATE_PRICE","t":"Number (10,2)","r":false,"d":"ราคาประเมิน"},{"n":"rentalPerPeriod","db":"RENTAL_PER_PERIOD","t":"Number (10,2)","r":false,"d":"อัตราค่าเช่าจริง"},{"n":"rentalAgeId","db":"RENTAL_AGE_ID","t":"Number (2)","r":false,"d":"จำนวนที่ขอต่ออายุ"},{"n":"rentalAgePercent","db":"RENTAL_AGE_PERCENT","t":"Number (4,2)","r":false,"d":"% จำนวนเวลาที่ขอต่ออายุ"},{"n":"rentalPriceCal","db":"RENTAL_PRICE_CAL","t":"Number (10,2)","r":false,"d":"ค่าเช่าที่ได้จากการคำนวณ"},{"n":"rentalPriceTot","db":"RENTAL_PRICE_TOT","t":"Number (10,2)","r":false,"d":"ค่าเช่าปรับเป็นจำนวนเต็ม"},{"n":"maPrice","db":"MA_PRICE","t":"Number (10,2)","r":false,"d":"ค่าบำรุงศาลเจ้าทั้งปี"},{"n":"maPriceDivide","db":"MA_PRICE_DIVIDE","t":"Number (10,2)","r":false,"d":"ค่าบำรุงศาลเจ้าทั้งปี (ครึ่งเท่า)"},{"n":"extendPricePerYearCal","db":"EXTEND_PRICE_PER_YEAR_CAL","t":"Number (10,2)","r":false,"d":"ราคาต่ออายุ 1 ปี ได้จากการคำนวณ"},{"n":"extendPricePerYearTot","db":"EXTEND_PRICE_PER_YEAR_TOT","t":"Number (10,2)","r":false,"d":"ราคาต่ออายุ 1 ปี สุทธิ"},{"n":"priceFull","db":"PRICE_FULL","t":"Number (10,2)","r":false,"d":"อัตราค่าบำรุงศาลเจ้า"},{"n":"contractLawno","db":"CONTRACT_LAWNO","t":"Varchar (50)","r":false,"d":"เลขที่จดทะเบียนนิติกรรมสัญญา"},{"n":"contractAge","db":"CONTRACT_AGE","t":"Number (5,2)","r":false,"d":"อายุสัญญาเช่า (ปี)"},{"n":"contractAgeMm","db":"CONTRACT_AGE_MM","t":"Number (2)","r":false,"d":"อายุสัญญาเช่า (เดือน)"},{"n":"contractStatus","db":"CONTRACT_STATUS","t":"Number (1)","r":false,"d":"สถานภาพของสัญญา (0:ไม่ระบุ, 1: โอนสิทธิ์การเช่า, 2:หมดอายุ)"},{"n":"contractStartDate","db":"CONTRACT_START_DATE","t":"Number (8)","r":true,"d":"วันที่เริ่มต้นทำสัญญา"},{"n":"contractEndDate","db":"CONTRACT_END_DATE","t":"Number (8)","r":false,"d":"วันที่สิ้นสุดสัญญา"},{"n":"contractLastExtendDate","db":"CONTRACT_LAST_EXTEND_DATE","t":"Number (8)","r":false,"d":"วันที่ต่อสัญญาล่าสุด"},{"n":"transferContractDate","db":"TRANSFER_CONTRACT_DATE","t":"Number (8)","r":false,"d":"วันที่โอนสิทธิ์การเช่า"},{"n":"occupationCode","db":"OCCU","t":"Number (4)","r":false,"d":"รหัสอาชีพ"},{"n":"cancelCode","db":"CANCEL_CODE","t":"Number (1)","r":false,"d":"สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)"}],"ex":"{\n  \"pid\": 1234567890123, \"titleCode\": 1, \"firstName\": \"สมหมาย\", \"lastName\": \"ค้าขาย\",\n  \"telNo\": \"0812345678\", \"rentalType\": 1, \"rentalInterval\": \"y\",\n  \"purposeId\": 1, \"rate\": 1, \"siteId\": 2, \"rentalAgeId\": 3,\n  \"estimatePrice\": 1200000, \"rentalPriceTot\": 10000,\n  \"contractLawno\": \"R-2569-014\", \"contractAge\": 3,\n  \"contractStartDate\": 25690101, \"contractEndDate\": 25720101\n}"},"r-264":{"no":"2.6.4","m":"PUT","u":"/api/civil-relational/shrine/v1/assets/{assetId}/rentals/{rentalId}","old":"PUT /rental/{assetId}/{rentalId}?action=1","p":[{"n":"assetId","db":"ASSET_ID","t":"Number (8)","r":true,"d":"ลำดับทรัพย์สิน"},{"n":"rentalId","db":"RENTAL_ID","t":"Number (4)","r":true,"d":"ลำดับการเช่า"}],"q":[],"b":[{"n":"assetId","db":"ASSET_ID","t":"Number (8)","r":false,"d":"ลำดับทรัพย์สิน"},{"n":"rentalId","db":"RENTAL_ID","t":"Number (4)","r":false,"d":"ลำดับการเช่า"},{"n":"pid","db":"PID","t":"Number (13)","r":false,"d":"เลขประจำตัวประชาชน"},{"n":"passport","db":"PASSPORT","t":"Varchar (15)","r":false,"d":"เลขที่หนังสือเดินทาง"},{"n":"businessReg","db":"BUSINESS_REG","t":"Varchar (20)","r":false,"d":"เลขทะเบียนนิติบุคคล"},{"n":"businessName","db":"BUSINESS_NAME","t":"Varchar (50)","r":false,"d":"ชื่อนิติบุคคล"},{"n":"titleCode","db":"TITLE","t":"Number (3)","r":false,"d":"รหัสคำนำหน้านาม"},{"n":"firstName","db":"FNAME","t":"Char (40)","r":false,"d":"ชื่อตัว"},{"n":"middleName","db":"MNAME","t":"Char (40)","r":false,"d":"ชื่อกลาง"},{"n":"lastName","db":"LNAME","t":"Char (40)","r":false,"d":"ชื่อสกุล"},{"n":"gender","db":"SEX","t":"Number (1)","r":false,"d":"เพศ(1=ชาย, 2=หญิง)"},{"n":"telNo","db":"TEL","t":"Char (30)","r":false,"d":"เบอร์ติดต่อ"},{"n":"relationship","db":"RELATIONSHIP","t":"Varchar (255)","r":false,"d":"ความสัมพันธ์ (เช่น ญาติ, พี่น้อง, คนรู้จัก)"},{"n":"relationshipFlag","db":"RELATIONSHIP_FLAG","t":"Number (1)","r":false,"d":"ความสัมพันธ์(1:ผู้ตรวจตรา, 2:ผู้ปกครอง)"},{"n":"memo","db":"MEMO","t":"Varchar (2000)","r":false,"d":"รายละเอียดสัญญาเช่า"},{"n":"rentalType","db":"RENTAL_TYPE","t":"Int (1)","r":false,"d":"รหัสประเภทการเช่า (0: ไม่ระบุ, 1:เช่าครั้งแรก, 2:ต่ออายุ, 3:โอนสิทธิเช่า)"},{"n":"rentalInterval","db":"RENTAL_INTERVAL","t":"Char (1)","r":false,"d":"รหัสระยะเวลาการเช่า (m:รายเดือน, y:รายปี)"},{"n":"purposeId","db":"PURPOSE_ID","t":"Number (2)","r":false,"d":"รหัสวัตถุประสงค์การเช่า"},{"n":"purposeFor","db":"PURPOSE_FOR","t":"Varchar (255)","r":false,"d":"รายละเอียดวัตถุประสงค์การเช่า (สำหรับ PURPOSE_ID=99)"},{"n":"rate","db":"RATE","t":"Number (10,2)","r":false,"d":"อัตราเช่า"},{"n":"siteId","db":"SITE_ID","t":"Number (4)","r":false,"d":"รหัสทำเล"},{"n":"rentalAmount1","db":"RENTAL_AMOUNT1","t":"Number (10,2)","r":false,"d":"ราคาเช่า"},{"n":"rentalAmount2","db":"RENTAL_AMOUNT2","t":"Number (10,2)","r":false,"d":"ราคาเช่าจริง"},{"n":"estimatePrice","db":"ESTIMATE_PRICE","t":"Number (10,2)","r":false,"d":"ราคาประเมิน"},{"n":"rentalPerPeriod","db":"RENTAL_PER_PERIOD","t":"Number (10,2)","r":false,"d":"อัตราค่าเช่าจริง"},{"n":"rentalAgeId","db":"RENTAL_AGE_ID","t":"Number (2)","r":false,"d":"จำนวนที่ขอต่ออายุ"},{"n":"rentalAgePercent","db":"RENTAL_AGE_PERCENT","t":"Number (4,2)","r":false,"d":"% จำนวนเวลาที่ขอต่ออายุ"},{"n":"rentalPriceCal","db":"RENTAL_PRICE_CAL","t":"Number (10,2)","r":false,"d":"ค่าเช่าที่ได้จากการคำนวณ"},{"n":"rentalPriceTot","db":"RENTAL_PRICE_TOT","t":"Number (10,2)","r":false,"d":"ค่าเช่าปรับเป็นจำนวนเต็ม"},{"n":"maPrice","db":"MA_PRICE","t":"Number (10,2)","r":false,"d":"ค่าบำรุงศาลเจ้าทั้งปี"},{"n":"maPriceDivide","db":"MA_PRICE_DIVIDE","t":"Number (10,2)","r":false,"d":"ค่าบำรุงศาลเจ้าทั้งปี (ครึ่งเท่า)"},{"n":"extendPricePerYearCal","db":"EXTEND_PRICE_PER_YEAR_CAL","t":"Number (10,2)","r":false,"d":"ราคาต่ออายุ 1 ปี ได้จากการคำนวณ"},{"n":"extendPricePerYearTot","db":"EXTEND_PRICE_PER_YEAR_TOT","t":"Number (10,2)","r":false,"d":"ราคาต่ออายุ 1 ปี สุทธิ"},{"n":"priceFull","db":"PRICE_FULL","t":"Number (10,2)","r":false,"d":"อัตราค่าบำรุงศาลเจ้า"},{"n":"contractLawno","db":"CONTRACT_LAWNO","t":"Varchar (50)","r":false,"d":"เลขที่จดทะเบียนนิติกรรมสัญญา"},{"n":"contractAge","db":"CONTRACT_AGE","t":"Number (5,2)","r":false,"d":"อายุสัญญาเช่า (ปี)"},{"n":"contractAgeMm","db":"CONTRACT_AGE_MM","t":"Number (2)","r":false,"d":"อายุสัญญาเช่า (เดือน)"},{"n":"contractStatus","db":"CONTRACT_STATUS","t":"Number (1)","r":false,"d":"สถานภาพของสัญญา (0:ไม่ระบุ, 1: โอนสิทธิ์การเช่า, 2:หมดอายุ)"},{"n":"contractStartDate","db":"CONTRACT_START_DATE","t":"Number (8)","r":false,"d":"วันที่เริ่มต้นทำสัญญา"},{"n":"contractEndDate","db":"CONTRACT_END_DATE","t":"Number (8)","r":false,"d":"วันที่สิ้นสุดสัญญา"},{"n":"contractLastExtendDate","db":"CONTRACT_LAST_EXTEND_DATE","t":"Number (8)","r":false,"d":"วันที่ต่อสัญญาล่าสุด"},{"n":"transferContractDate","db":"TRANSFER_CONTRACT_DATE","t":"Number (8)","r":false,"d":"วันที่โอนสิทธิ์การเช่า"},{"n":"occupationCode","db":"OCCU","t":"Number (4)","r":false,"d":"รหัสอาชีพ"},{"n":"cancelCode","db":"CANCEL_CODE","t":"Number (1)","r":false,"d":"สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)"}],"ex":"{ \"rentalAmount2\": 12000, \"contractLastExtendDate\": 25700101, \"contractEndDate\": 25730101 }"},"r-265":{"no":"2.6.5","m":"PATCH","u":"/api/civil-relational/shrine/v1/assets/{assetId}/rentals/{rentalId}/cancellation","old":"PUT /rental/{assetId}/{rentalId}?action=2","p":[{"n":"assetId","db":"ASSET_ID","t":"Number (8)","r":true,"d":"ลำดับทรัพย์สิน"},{"n":"rentalId","db":"RENTAL_ID","t":"Number (4)","r":true,"d":"ลำดับการเช่า"}],"q":[],"b":[{"n":"cancelCode","db":"CANCEL_CODE","t":"Number (1)","r":true,"d":"สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)"},{"n":"cancelCause","db":"-","t":"Varchar (255)","r":true,"d":"เหตุผลการจำหน่าย"}],"ex":"{ \"cancelCode\": 9, \"cancelCause\": \"บันทึกข้อมูลผิดพลาด\" }"},"r-271":{"no":"2.7.1","m":"GET","u":"/api/civil-relational/shrine/v1/rental-purposes","old":"GET /purpose?groudType={groudType}","p":[],"q":[{"n":"groupType","db":"GROUD_TYPE","t":"Char (1)","r":false,"d":"ประเภททรัพย์สิน (g:ที่ดิน, b:อาคาร, s:รูปเคารพ, e:อุปกรณ์อิเล็กทรอนิกส์, f:เครื่องเรือน, z:อื่นๆ, 99:ทุกประเภท)"}],"b":[],"ex":null},"r-272":{"no":"2.7.2","m":"POST","u":"/api/civil-relational/shrine/v1/rental-purposes","old":"POST /insert_purpose","p":[],"q":[],"b":[{"n":"groudType","db":"GROUD_TYPE","t":"Char (1)","r":true,"d":"ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร)"},{"n":"rentFor","db":"RENT_FOR","t":"Varchar (50)","r":true,"d":"รายละเอียดวัตถุประสงค์"}],"ex":"{ \"groupType\": \"b\", \"rentFor\": \"เพื่อการค้า/พาณิชย์\" }"},"r-273":{"no":"2.7.3","m":"PUT","u":"/api/civil-relational/shrine/v1/rental-purposes/{purposeId}","old":"PUT /update_purpose/{purposeId}","p":[{"n":"purposeId","db":"PURPOSE_ID","t":"Number (2)","r":true,"d":"รหัสวัตถุประสงค์การเช่า"}],"q":[],"b":[{"n":"groudType","db":"GROUD_TYPE","t":"Char (1)","r":false,"d":"ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร)"},{"n":"rentFor","db":"RENT_FOR","t":"Varchar (50)","r":false,"d":"รายละเอียดวัตถุประสงค์"}],"ex":"{ \"groupType\": \"b\", \"rentFor\": \"เพื่อการค้า (ปรับปรุง)\" }"},"r-274":{"no":"2.7.4","m":"GET","u":"/api/civil-relational/shrine/v1/rental-rates","old":"GET /rate?purposeId={purposeId}","p":[],"q":[{"n":"purposeId","db":"PURPOSE_ID","t":"Number (2)","r":false,"d":"รหัสวัตถุประสงค์การเช่า"}],"b":[],"ex":null},"r-275":{"no":"2.7.5","m":"POST","u":"/api/civil-relational/shrine/v1/rental-rates","old":"POST /insert_rate","p":[],"q":[],"b":[{"n":"purposeId","db":"PURPOSE_ID","t":"Number (2)","r":true,"d":"รหัสวัตถุประสงค์"},{"n":"startRate","db":"START_RATE","t":"Number (10)","r":true,"d":"ราคาเริ่มต้น"},{"n":"endRate","db":"END_RATE","t":"Number (10)","r":false,"d":"ราคาสิ้นสุด"},{"n":"rateDetail","db":"RATE_DETAIL","t":"Varchar (50)","r":false,"d":"ราคาที่ดิน ตารางวา/บาท"}],"ex":"{ \"purposeId\": 1, \"startRate\": 8000, \"endRate\": 12000, \"rateDetail\": \"8,000-12,000 บาท/ปี\" }"},"r-276":{"no":"2.7.6","m":"PUT","u":"/api/civil-relational/shrine/v1/rental-rates/{rateId}","old":"PUT /update_rate/{rateId}","p":[{"n":"rateId","db":"RATE_ID","t":"Number (4)","r":true,"d":"รหัสอัตราค่าเช่า"}],"q":[],"b":[{"n":"purposeId","db":"PURPOSE_ID","t":"Number (2)","r":false,"d":"รหัสวัตถุประสงค์"},{"n":"startRate","db":"START_RATE","t":"Number (10)","r":false,"d":"ราคาเริ่มต้น"},{"n":"endRate","db":"END_RATE","t":"Number (10)","r":false,"d":"ราคาสิ้นสุด"},{"n":"rateDetail","db":"RATE_DETAIL","t":"Varchar (50)","r":false,"d":"ราคาที่ดิน ตารางวา/บาท"}],"ex":"{ \"startRate\": 9000, \"endRate\": 13000 }"},"r-277":{"no":"2.7.7","m":"GET","u":"/api/civil-relational/shrine/v1/rental-sites","old":"GET /site?rateId={rateId}","p":[],"q":[{"n":"rateId","db":"RATE_ID","t":"Number (4)","r":false,"d":"รหัสอัตราค่าเช่า"}],"b":[],"ex":null},"r-278":{"no":"2.7.8","m":"POST","u":"/api/civil-relational/shrine/v1/rental-sites","old":"POST /insert_site","p":[],"q":[],"b":[{"n":"rateId","db":"RATE_ID","t":"Number (3)","r":true,"d":"รหัสอัตราเช่า"},{"n":"siteDetail","db":"SITE_DETAIL","t":"Varchar (50)","r":false,"d":"รายละเอียดทำเล"},{"n":"rateAmount","db":"RATE_AMOUNT","t":"Number (5,2)","r":true,"d":"รายละเอียดวัตถุประสงค์"}],"ex":"{ \"rateId\": 1, \"siteDetail\": \"ติดถนนใหญ่\", \"rateAmount\": 250.00 }"},"r-279":{"no":"2.7.9","m":"PUT","u":"/api/civil-relational/shrine/v1/rental-sites/{siteId}","old":"PUT /update_site/{siteId}","p":[{"n":"siteId","db":"SITE_ID","t":"Number (4)","r":true,"d":"รหัสทำเล"}],"q":[],"b":[{"n":"rateId","db":"RATE_ID","t":"Number (3)","r":false,"d":"รหัสอัตราเช่า"},{"n":"siteDetail","db":"SITE_DETAIL","t":"Varchar (50)","r":false,"d":"รายละเอียดทำเล"},{"n":"rateAmount","db":"RATE_AMOUNT","t":"Number (5,2)","r":false,"d":"รายละเอียดวัตถุประสงค์"}],"ex":"{ \"siteDetail\": \"ติดถนนใหญ่ (ปรับปรุง)\", \"rateAmount\": 280.00 }"},"r-2710":{"no":"2.7.10","m":"GET","u":"/api/civil-relational/shrine/v1/rental-ages","old":"GET /rental-age","p":[],"q":[],"b":[],"ex":null},"r-312":{"no":"3.1.2","m":"GET","u":"/api/civil-relational/shrine/v1/assets/{assetId}/rental-eligibility","old":"(ไม่มี — ระบบเดิมไม่ตรวจ ทำให้บันทึกสัญญาที่ข้อมูลไม่ครบได้)","p":[{"n":"assetId","db":"ASSET_ID","t":"Number (8)","r":true,"d":"ลำดับทรัพย์สิน"}],"q":[],"b":[],"ex":null},"r-313":{"no":"3.1.3","m":"GET","u":"/api/civil-relational/shrine/v1/rental-config","old":"(เดิมเรียก 3-4 เส้นต่อเนื่อง: /purpose → /rate → /site → /rental-age)","p":[],"q":[{"n":"groupType","db":"GROUD_TYPE","t":"Char (1)","r":false,"d":"ประเภททรัพย์สิน (99 = ทุกประเภท)"}],"b":[],"ex":null}};
+
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function fieldRow(f){
+ return `<tr><td><code>${esc(f.n)}</code></td><td>${esc(f.db||'-')}</td><td>${esc(f.t||'-')}</td><td>${f.r?'✓':''}</td><td>${esc(f.d||'')}</td></tr>`;
+}
+function paramTable(title,arr){
+ if(!arr.length) return '';
+ return `<div class="dtl-h">${title}</div><div class="tbwrap"><table class="dtl-tb"><thead><tr><th>ชื่อ</th><th>FIELD DB</th><th>TYPE</th><th>จำเป็น</th><th>รายละเอียด</th></tr></thead><tbody>${arr.map(fieldRow).join('')}</tbody></table></div>`;
+}
+function axiosSnippet(d){
+ let p=d.u;
+ d.p.forEach(x=>{ p=p.split('{'+x.n+'}').join('${'+x.n+'}'); });
+ const m=(d.m||'GET').toLowerCase();
+ const bFields = d.b.length ? '{ '+d.b.slice(0,6).map(x=>x.n).join(', ')+(d.b.length>6?', /* ...รวม '+d.b.length+' ฟิลด์ — ดูตาราง Request Body */':'')+' }' : '{}';
+ if(m==='get'||m==='delete'){
+  return d.q.length ? `api.${m}(\`${p}\`, { params: { ${d.q.map(x=>x.n).join(', ')} } })` : `api.${m}(\`${p}\`)`;
+ }
+ return d.q.length ? `api.${m}(\`${p}\`, ${bFields}, { params: { ${d.q.map(x=>x.n).join(', ')} } })` : `api.${m}(\`${p}\`, ${bFields})`;
+}
+function renderDetail(id){
+ const d=API_DETAIL[id]; if(!d) return '';
+ let html='';
+ html+=`<div class="dtl-h">MOI3 เดิม</div><code>${esc(d.old)}</code>`;
+ html+=paramTable('Path Parameters',d.p);
+ html+=paramTable('Query String',d.q);
+ html+=paramTable('Request Body',d.b);
+ html+=`<div class="dtl-h">โครง axios (ปรับชื่อ instance/ตัวแปรให้ตรงกับไฟล์จริงใน app/api/*.ts)</div><pre class="dtl-code">${esc(axiosSnippet(d))}</pre>`;
+ if(d.ex) html+=`<div class="dtl-h">ตัวอย่าง Payload</div><pre class="dtl-code">${esc(d.ex)}</pre>`;
+ return html;
+}
+
+function initDetails(){
+ Object.keys(API_DETAIL).forEach(id=>{
+  const node=document.querySelector(`[data-id="${id}"]`);
+  if(!node) return;
+  const d=API_DETAIL[id];
+  if(d.q.length){
+   const tag=document.createElement('span');
+   tag.className='qtag';
+   tag.innerHTML='Query: '+d.q.map(x=>`<code>${esc(x.n)}</code>`).join(' ');
+   node.appendChild(tag);
+  }
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='dtl-btn';
+  btn.textContent='▸ พารามิเตอร์ทั้งหมด + axios';
+  const panel=document.createElement('div');
+  panel.className='dtl-panel';
+  panel.hidden=true;
+  panel.addEventListener('click',e=>e.stopPropagation());
+  btn.addEventListener('click',ev=>{
+   ev.stopPropagation();
+   const opening=panel.hidden;
+   if(opening&&!panel.dataset.built){ panel.innerHTML=renderDetail(id); panel.dataset.built='1'; }
+   panel.hidden=!opening;
+   btn.textContent=opening?'▾ ซ่อนพารามิเตอร์':'▸ พารามิเตอร์ทั้งหมด + axios';
+   drawA();drawB();
+  });
+  node.appendChild(btn);
+  node.appendChild(panel);
+ });
+}
+initDetails();
+
+let allOpen=false;
+document.getElementById('expandAll').addEventListener('click',()=>{
+ allOpen=!allOpen;
+ document.querySelectorAll('.node .dtl-btn').forEach(b=>{
+  const panel=b.nextElementSibling;
+  if(allOpen&&panel.hidden) b.click();
+  if(!allOpen&&!panel.hidden) b.click();
+ });
+ document.getElementById('expandAll').textContent=allOpen?'▴ ซ่อนพารามิเตอร์ทั้งหมดทุกการ์ด':'▾ แสดงพารามิเตอร์ทั้งหมดทุกการ์ด';
+});
+</script>
+</body></html>

@@ -1,0 +1,4028 @@
+{
+	"info": {
+		"_postman_id": "ca70810c-a376-4200-b325-62cb3c59de2b",
+		"name": "ระบบทะเบียนศาลเจ้า (Shrine) — API Collection",
+		"description": "Import พร้อม Postman Environment ที่มี variable: API-SHRINE-APP-HOST, API-SHRINE-INTERNAL-HOST, Token (JWT) อยู่แล้ว\\n\\n- Route ฝั่ง api-shrine-app ที่ผ่าน jwtMiddleware ทุกเส้น ต้องมี Header `Cookie: token={{Token}}` (ใส่ไว้ให้แล้วในแต่ละ request ยกเว้น /health/*)\\n- Route ฝั่ง api-shrine-internal ไม่ต้องใช้ Cookie/JWT (ป้องกันด้วย userAgentMiddleware แทน — ใส่ header `User-Agent: Project 4/1.0.0 postman-testing/1.0.0` ไว้ให้แล้ว)\\n- request ฝั่ง api-shrine-internal มี `empPersonalId` แนบในตัวอย่าง body เพิ่มจากฝั่ง api-shrine-app เพราะฝั่ง api-app จะเขียนทับค่านี้จาก JWT เสมอ (กฎธุรกิจข้อ 10) — ฝั่ง internal ไม่มี JWT จึงต้องส่งเองตรง ๆ\\n- Collection นี้ครอบคลุมโมดูล BE-02 (2.7 ตารางรหัสการเช่า), BE-04 (2.2 ทะเบียนศาลเจ้า + บันทึกทีเดียว), BE-06 (2.3 ผู้จัดการปกครอง), BE-07 (2.4 ทรัพย์สิน), BE-08 (2.6 การเช่า), BE-09 (3.1.2 ตรวจสอบความพร้อมให้เช่า) — เพิ่ม folder ใหม่ต่อท้ายได้เมื่อทำ BE-05/BE-10 เป็นต้นไป\\n- โค้ดไม่ hardcode prefix `/api/...` (router mount ที่ root) ดังนั้น host variable ตั้งเป็น dev container ตรง ๆ (เช่น `http://localhost:3001`) หรือชี้ไป production gateway พร้อม prefix จริง (`https://e-service4.bora.dopa.go.th/api/civil-relational/shrine/v1`) ก็ใช้ได้โดยไม่ต้องแก้ request ใด ๆ\\n- shrineId=7704001 / assetId=1 / officerId=2 / rentalId=2 ในตัวอย่างเป็นข้อมูลสมมติ — รันตามลำดับในแต่ละ folder (List → Create → Update → ...) แล้วแก้เลขให้ตรงกับ id ที่สร้างจริงถ้าจำเป็น",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "api-shrine-app (gateway — ต้องมี Cookie: token={{Token}})",
+			"item": [
+				{
+					"name": "Health Check",
+					"item": [
+						{
+							"name": "Health Live",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/health/live",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"health",
+										"live"
+									]
+								},
+								"description": "204 = ready, ไม่ต้องใช้ Cookie"
+							},
+							"response": []
+						},
+						{
+							"name": "Health Ready",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/health/ready",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"health",
+										"ready"
+									]
+								},
+								"description": "ไม่ต้องใช้ Cookie"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.1.1-2.1.4 Requests (คำขอ)",
+					"item": [
+						{
+							"name": "List Requests (2.1.3)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/requests?requestRcode=7704&recordStatus=1&page=1&size=20",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"requests"
+									],
+									"query": [
+										{
+											"key": "requestRcode",
+											"value": "7704"
+										},
+										{
+											"key": "recordStatus",
+											"value": "1"
+										},
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "size",
+											"value": "20"
+										}
+									]
+								},
+								"description": "ค้นหารายการคำขอแบบแบ่งหน้า — requestRcode บังคับ, กรองเพิ่มได้ด้วย recordStatus/requestType"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Request (2.1.1)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/requests",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"requests"
+									]
+								},
+								"description": "เพิ่มคำขอพร้อมข้อมูลลูก (newShrineReg/reqOfficers/newAsset/reqRental/withdrawRequest) ในทรานแซกชันเดียว แล้วยืนยันเลขที่คำขอผ่าน gendocctl (requestId ต้องขอเลขที่จาก 1.1.7 gendocctl /next/ มาก่อนเสมอ — ไม่ใช่ running number ที่ server gen เอง)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"requestRcode\": \"7704\",\n  \"requestId\": 1200001,\n  \"requestDate\": 25690824,\n  \"pid\": 3100400315401,\n  \"titleCode\": 1,\n  \"firstName\": \"สมชาย\",\n  \"lastName\": \"ใจดี\",\n  \"gender\": 1,\n  \"requestType\": 1,\n  \"shrineId\": 0,\n  \"newShrineReg\": {\n    \"shrineName\": \"ศาลเจ้าแม่ทับทิม\",\n    \"shrineType\": \"k\"\n  },\n  \"reqOfficers\": [],\n  \"newAsset\": []\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Request Detail (2.1.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/requests/7704/1200001",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001"
+									]
+								},
+								"description": "ค้นหารายละเอียดคำขอรายการเดียว"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Request (2.1.4)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/requests/7704/1200001",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001"
+									]
+								},
+								"description": "ปรับปรุงข้อมูลคำขอ (เฉพาะระดับบน REQSHR — ไม่แตะข้อมูลลูก)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"requestType\": 1,\n  \"firstName\": \"สมชาย\",\n  \"lastName\": \"ใจดี\",\n  \"remark\": \"แก้ไขที่อยู่\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.1.5-2.1.7 Request Workflow (พิจารณาคำขอ)",
+					"item": [
+						{
+							"name": "Submit Request for Review (2.1.5)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/requests/7704/1200001/submission",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001",
+										"submission"
+									]
+								},
+								"description": "ส่งคำขอเพื่อพิจารณา — เปลี่ยน REC_STATUS 1 → 2 เท่านั้น",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"recordStatus\": 2,\n  \"remark\": \"ตรวจสอบเอกสารครบถ้วน\",\n  \"commentFromAA\": \"เห็นควรอนุญาต\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Record Request Result — Approved, ขอตั้งศาลเจ้าใหม่ (2.1.6)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/requests/7704/1200001/result",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001",
+										"result"
+									]
+								},
+								"description": "บันทึกผลการพิจารณา — เมื่อ decision=approved และ requestType=1 (ขอตั้งศาลเจ้าใหม่) จะออกเลขทะเบียนศาลเจ้าจริง สร้าง TAB_SHRINE จาก newShrineReg ที่บันทึกไว้ตอน 2.1.1 และย้ายผู้จัดการปกครอง/ทรัพย์สินที่รอไว้ทั้งหมดในทรานแซกชันเดียว — response จะมี shrineId กลับมาเฉพาะกรณีนี้",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"decision\": \"approved\",\n  \"approveNo\": \"123/2569\",\n  \"approveDate\": 25690901,\n  \"approveReqDate\": 25690901,\n  \"approveFlname\": \"นายทะเบียน ใจดี\",\n  \"approvePosition\": \"นายทะเบียนศาลเจ้า\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel / Withdraw Request (2.1.7)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/requests/7704/1200001/cancellation",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001",
+										"cancellation"
+									]
+								},
+								"description": "จำหน่าย/ยกเลิกคำขอ — source=office (สนท.) หรือ center (ส่วนกลาง, ต้องมีสิทธิ์ rcode=1099 ตรวจที่ gateway controller)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"source\": \"office\",\n  \"cancelCause\": \"ผู้ยื่นขอถอนคำร้อง\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.2.1-2.2.9 Shrine Registry (ทะเบียนศาลเจ้า)",
+					"item": [
+						{
+							"name": "List Shrines (2.2.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines?provinceCode=77&amphurCode=04&page=1&size=20",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines"
+									],
+									"query": [
+										{
+											"key": "provinceCode",
+											"value": "77"
+										},
+										{
+											"key": "amphurCode",
+											"value": "04"
+										},
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "size",
+											"value": "20"
+										}
+									]
+								},
+								"description": "รวม 3 เส้นค้นหาเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) เป็นเส้นเดียวด้วย query filter + paginate"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Shrine Detail (2.2.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001"
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Get Next Shrine Id (2.2.3)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/next-id?requestRcode=7704",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"next-id"
+									],
+									"query": [
+										{
+											"key": "requestRcode",
+											"value": "7704"
+										}
+									]
+								},
+								"description": "running เต็มตอบ 409 · รูปแบบ requestRcode (4 หลัก) + running 3 หลัก = 7 หลัก"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Shrine — บันทึกทีเดียว (2.2.4)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines"
+									]
+								},
+								"description": "บันทึกทีเดียว (all-or-nothing) — officers[]/assets[]/assets[].rentals[] เป็น optional ใส่เฉพาะตอนสร้างศาลเจ้าใหม่ (PS-19 โหมด createData) · rentals[] ต้องอ้าง purposeId/rate(=TAB_RATE.RATE_ID)/siteId ที่มีอยู่แล้วเท่านั้น (มาจาก 3.1.3/2.7.x) · พังจุดใด rollback ทั้งหมดและตอบ 409 พร้อม failedStep/failedField ชี้ตำแหน่ง",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"shrineId\": 7704005,\n  \"requestRcode\": \"7704\",\n  \"shrineType\": \"k\",\n  \"shrineName\": \"ศาลเจ้าแม่ทับทิม\",\n  \"hno\": \"94/2\",\n  \"catm\": 77040100,\n  \"deedFlag\": 1,\n  \"registerDate\": 25690824,\n  \"recordStatus\": 1,\n  \"officers\": [\n    {\n      \"pid\": 3801600040818,\n      \"titleCode\": 1,\n      \"firstName\": \"ประทิศ\",\n      \"lastName\": \"สู่ชนะศึก\",\n      \"officerType\": 1,\n      \"assignDate\": 25690824\n    }\n  ],\n  \"assets\": [\n    {\n      \"assetType\": \"b\",\n      \"assetDescription\": \"อาคารพาณิชย์ 2 ชั้น\",\n      \"registerDate\": 25690824,\n      \"rentals\": [\n        {\n          \"purposeId\": 1,\n          \"rate\": 1,\n          \"siteId\": 2,\n          \"rentalType\": 1,\n          \"rentalInterval\": \"y\",\n          \"contractStartDate\": 25690101,\n          \"contractEndDate\": 25720101\n        }\n      ]\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Shrine (2.2.5)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"shrineName\": \"ศาลเจ้าแม่ทับทิม (ปรับปรุง)\",\n  \"history\": \"สร้างเมื่อ พ.ศ. 2450\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Shrine Status (2.2.6)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/status",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"status"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"recordStatus\": 3,\n  \"recordStatusDate\": 25690824\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Beginning Balance (2.2.7)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/beginning-balance",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"beginning-balance"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"beginningBalance\": 152340.5,\n  \"beginningBalanceDate\": 25690824\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Registration Number (2.2.8)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/registration-number",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"registration-number"
+									]
+								},
+								"description": "ตรวจเลขทะเบียนใหม่ซ้ำในตารางหลัก/ตารางลูกทุกตัว → 409 ถ้าซ้ำ (ระบบเดิมไม่ตรวจ)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"newShrineId\": 7704009\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel Shrine (2.2.9)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/cancellation",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"cancellation"
+									]
+								},
+								"description": "source: office|center — แยกผู้จำหน่ายแทน action=90/99 เดิม",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"source\": \"center\",\n  \"cancelCode\": 9,\n  \"cancelCause\": \"ศาลเจ้าถูกรื้อถอน\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.3.1-2.3.3 Shrine Officers (ผู้จัดการปกครอง)",
+					"item": [
+						{
+							"name": "List Officers (2.3.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/officers?recordStatus=1",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"officers"
+									],
+									"query": [
+										{
+											"key": "recordStatus",
+											"value": "1"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Officer (2.3.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/officers",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"officers"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pid\": 3801600040818,\n  \"titleCode\": 1,\n  \"firstName\": \"ประทิศ\",\n  \"lastName\": \"สู่ชนะศึก\",\n  \"gender\": 1,\n  \"officerType\": 1,\n  \"assignDate\": 25690824,\n  \"recordStatus\": 1,\n  \"telNo\": \"0812345678\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Officer (2.3.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/officers/2",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"officers",
+										"2"
+									]
+								},
+								"description": "recordStatus=4 (ถอดถอน) บังคับกรอก withdrawDesc · recordStatus=9 (อื่น ๆ) บังคับกรอก recordStatusNote (validate ที่ server ด้วย)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"recordStatus\": 4,\n  \"outDate\": 25690901,\n  \"withdrawDesc\": \"ถอดถอนตามมติที่ประชุม\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.4.1-2.4.4 Shrine Assets (ทรัพย์สิน)",
+					"item": [
+						{
+							"name": "List Assets (2.4.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/assets?assetType=b",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets"
+									],
+									"query": [
+										{
+											"key": "assetType",
+											"value": "b"
+										}
+									]
+								},
+								"description": "รวม 2 เส้นเดิมเป็นเส้นเดียว (query requestRcode/requestId แทน action=2) + เพิ่ม rentable (กฎธุรกิจข้อ 1)"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Asset Detail (2.4.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/assets/1",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets",
+										"1"
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Asset (2.4.3)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/assets",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"assetType\": \"b\",\n  \"assetDescription\": \"อาคารพาณิชย์ 2 ชั้น\",\n  \"rai\": 0,\n  \"ngarn\": 1,\n  \"wah\": \"25\",\n  \"buildingFlag\": 1,\n  \"landUsage\": 3,\n  \"cost\": 1200000,\n  \"costNow\": 1500000,\n  \"registerDate\": 25690824,\n  \"owner\": \"ศาลเจ้า\",\n  \"fromFlag\": 1\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Asset (2.4.4)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/assets/1",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets",
+										"1"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"costNow\": 1650000,\n  \"cancelCode\": 0,\n  \"buildingDesc\": \"อาคารพาณิชย์ 2 ชั้น ครึ่งตึกครึ่งไม้\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.5.1-2.5.4 Shrine Images (รูปภาพ)",
+					"item": [
+						{
+							"name": "List Images (2.5.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/images?imageType=2",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images"
+									],
+									"query": [
+										{
+											"key": "imageType",
+											"value": "2"
+										}
+									]
+								},
+								"description": "ค้นหารายการรูปภาพของศาลเจ้า — กรองได้ด้วย imageType/assetId (query optional)"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Image (2.5.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/images",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images"
+									]
+								},
+								"description": "เพิ่มรูปภาพ — บันทึก metadata + เขียนไฟล์จริงที่ {SHRINE_IMAGE_BASE_PATH}/{shrineId}/{fileId}.{ext} (base64 ล้วน ห้ามมี prefix data:image/...)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"imgType\": 2,\n  \"imgDesc\": \"ภาพด้านหน้าศาลเจ้า\",\n  \"fileExtension\": \"jpg\",\n  \"base64\": \"dGVzdA==\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Image (2.5.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/images/6",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images",
+										"6"
+									]
+								},
+								"description": "ปรับปรุงข้อมูลรูปภาพ — ส่ง base64 มาด้วยถ้าต้องการเปลี่ยนไฟล์จริง (ไม่แตะ FILE_PATH/FILE_NAME เดิม)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"imgDesc\": \"ภาพด้านหน้าศาลเจ้า (แก้ไข)\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Remove Image (2.5.4)",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/images/6",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images",
+										"6"
+									]
+								},
+								"description": "ลบรูปภาพ — ลบทั้ง metadata และไฟล์จริงบนดิสก์"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.6.1-2.6.5 Rentals (การเช่า)",
+					"item": [
+						{
+							"name": "List Rentals by Asset (2.6.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/assets/1/rentals?contractStatus=0",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals"
+									],
+									"query": [
+										{
+											"key": "contractStatus",
+											"value": "0"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "List Rentals by Shrine (2.6.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/rentals?contractStatus=0",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"rentals"
+									],
+									"query": [
+										{
+											"key": "contractStatus",
+											"value": "0"
+										}
+									]
+								},
+								"description": "แยก path ค้นด้วย shrineId ออกจาก assetId (เดิมต่างกันแค่ action=2) · พ่วง assetDescription จาก join กับ VASSET"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Rental (2.6.3)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/assets/1/rentals",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals"
+									]
+								},
+								"description": "★ ตรวจกฎธุรกิจข้อ 1: purposeId → rate → siteId ต้องมีอยู่จริงและต่อกันเป็นลำดับชั้น (มาจาก 3.1.3) มิฉะนั้นตอบ 409 · rate = TAB_RATE.RATE_ID (ไม่ใช่จำนวนเงิน)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pid\": 1234567890123,\n  \"titleCode\": 1,\n  \"firstName\": \"สมหมาย\",\n  \"lastName\": \"ค้าขาย\",\n  \"telNo\": \"0812345678\",\n  \"rentalType\": 1,\n  \"rentalInterval\": \"y\",\n  \"purposeId\": 1,\n  \"rate\": 1,\n  \"siteId\": 2,\n  \"rentalAgeId\": 3,\n  \"estimatePrice\": 1200000,\n  \"rentalPriceTot\": 10000,\n  \"contractLawno\": \"R-2569-014\",\n  \"contractAge\": 3,\n  \"contractStartDate\": 25690101,\n  \"contractEndDate\": 25720101\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rental (2.6.4)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/assets/1/rentals/2",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals",
+										"2"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"rentalAmount2\": 12000,\n  \"contractLastExtendDate\": 25700101,\n  \"contractEndDate\": 25730101\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel Rental (2.6.5)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/assets/1/rentals/2/cancellation",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals",
+										"2",
+										"cancellation"
+									]
+								},
+								"description": "cancelCause ไม่มีคอลัมน์เก็บใน TAB_RENTAL (มีแค่ CANCEL_CODE/CANCEL_EMP/CANCEL_DATE) — รับไว้ตามสัญญา API แต่ไม่ persist",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"cancelCode\": 9,\n  \"cancelCause\": \"บันทึกข้อมูลผิดพลาด\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.8.1-2.8.3 Account Entries (บัญชีรายรับ-รายจ่าย)",
+					"item": [
+						{
+							"name": "List Account Entries (2.8.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/account-entries?detailYear=2569",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"account-entries"
+									],
+									"query": [
+										{
+											"key": "detailYear",
+											"value": "2569"
+										}
+									]
+								},
+								"description": "ค้นหารายการบัญชีรายรับ-รายจ่ายของศาลเจ้า — กรองได้ด้วย detailYear/detailMm (query optional) (กฎธุรกิจข้อ 8: เฉพาะเจ้าหน้าที่สำนักทะเบียนส่วนกลาง 1099 เท่านั้น — rcode อื่นตอบ 403)"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Account Entry (2.8.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/account-entries",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"account-entries"
+									]
+								},
+								"description": "เพิ่มรายการบัญชีรายรับ-รายจ่าย (กฎธุรกิจข้อ 8: เฉพาะเจ้าหน้าที่สำนักทะเบียนส่วนกลาง 1099 เท่านั้น — rcode อื่นตอบ 403)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"detailMm\": 8,\n  \"detailYear\": 2569,\n  \"submitDate\": 25690824,\n  \"submitDetail\": \"นำส่งข้อมูลประจำเดือนสิงหาคม\",\n  \"submitNo\": \"นส.1/2569\",\n  \"receiveAmount\": 25000,\n  \"paymentAmount\": 8000,\n  \"accountBalance\": 17000\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Account Entry (2.8.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/account-entries/101",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"account-entries",
+										"101"
+									]
+								},
+								"description": "ปรับปรุงรายการบัญชีรายรับ-รายจ่าย (เช่น บันทึกการอนุมัติจ่าย) (กฎธุรกิจข้อ 8: เฉพาะเจ้าหน้าที่สำนักทะเบียนส่วนกลาง 1099 เท่านั้น — rcode อื่นตอบ 403)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"approveDate\": 25690901,\n  \"approveDetail\": \"อนุมัติจ่ายตามระเบียบ\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.9.1-2.9.2 Rewards (ศาลเจ้าดีเด่น)",
+					"item": [
+						{
+							"name": "List Rewards (2.9.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rewards?announceYear=2569&provinceCode=77",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rewards"
+									],
+									"query": [
+										{
+											"key": "announceYear",
+											"value": "2569"
+										},
+										{
+											"key": "provinceCode",
+											"value": "77"
+										}
+									]
+								},
+								"description": "ค้นหารายการศาลเจ้าดีเด่นตามปีที่ประกาศ (บังคับ) + filter จังหวัด (ไม่บังคับ)"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Rewards (2.9.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rewards",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rewards"
+									]
+								},
+								"description": "บันทึกหลายรายการในทรานแซกชันเดียว — ซ้ำ (shrineId+announceYear) → 409",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"announceYear\": 2569,\n  \"items\": [\n    {\n      \"shrineId\": 7704001,\n      \"rewardNo\": 1\n    },\n    {\n      \"shrineId\": 7704002,\n      \"rewardNo\": 2\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.1.2 Rental Eligibility (ตรวจสอบความพร้อมให้เช่า)",
+					"item": [
+						{
+							"name": "Check Rental Eligibility (3.1.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/assets/1/rental-eligibility",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rental-eligibility"
+									]
+								},
+								"description": "ใช้คู่กับ 2.6.3 — เปิด/ปิดปุ่ม \"บันทึก\" สัญญาเช่าตามฟิลด์ rentable/missing[]/message"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.1.3 Rental Config (Cascade)",
+					"item": [
+						{
+							"name": "Get Rental Config Cascade (3.1.3)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-config?groupType=b",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-config"
+									],
+									"query": [
+										{
+											"key": "groupType",
+											"value": "b"
+										}
+									]
+								},
+								"description": "รวม purpose→rate→site (ตามลำดับชั้น FK จริง) และ rentalAges[] เป็น 1 call — groupType=99 หมายถึงทุกประเภท"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.1.1 Shrine Summary",
+					"item": [
+						{
+							"name": "Get Shrine Summary (3.1.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/summary?include=officers,assets,rentals,accountEntries",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"summary"
+									],
+									"query": [
+										{
+											"key": "include",
+											"value": "officers,assets,rentals,accountEntries"
+										}
+									]
+								},
+								"description": "รวม 5 API call ของหน้าค้นหา/แก้ไขศาลเจ้าเป็น 1 call — ไม่ระบุ include = ทั้งหมด"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.2.1-3.2.2 Reports (รายงาน)",
+					"item": [
+						{
+							"name": "Shrine Index Report (3.2.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/reports/shrine-index?provinceCode=77&amphurCode=01&format=json",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"reports",
+										"shrine-index"
+									],
+									"query": [
+										{
+											"key": "provinceCode",
+											"value": "77"
+										},
+										{
+											"key": "amphurCode",
+											"value": "01"
+										},
+										{
+											"key": "format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "รายงานสารบัญศาลเจ้า — provinceCode บังคับ, amphurCode ไม่บังคับ · format รับแค่ json รอบนี้ (ยังไม่ทำ pdf)"
+							},
+							"response": []
+						},
+						{
+							"name": "Asset Register Report (3.2.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/reports/asset-register?shrineId=7704001&format=json",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"reports",
+										"asset-register"
+									],
+									"query": [
+										{
+											"key": "shrineId",
+											"value": "7704001"
+										},
+										{
+											"key": "format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "รายงานทะเบียนทรัพย์สิน — รวมพื้นที่ (ไร่/งาน/วา) และมูลค่ารวมของทุกทรัพย์สินในศาลเจ้านั้น"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.1-2.7.3 Rental Purposes",
+					"item": [
+						{
+							"name": "List Purposes (2.7.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-purposes?groupType=b",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-purposes"
+									],
+									"query": [
+										{
+											"key": "groupType",
+											"value": "b"
+										}
+									]
+								},
+								"description": "groupType: g|b|s|e|f|z|99 (optional, 99 = ทุกประเภท)"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Purpose (2.7.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-purposes",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-purposes"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"groupType\": \"b\",\n  \"rentFor\": \"เพื่อการค้า/พาณิชย์\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Purpose (2.7.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-purposes/7",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-purposes",
+										"7"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"groupType\": \"b\",\n  \"rentFor\": \"เพื่อการค้า (ปรับปรุง)\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.4-2.7.6 Rental Rates",
+					"item": [
+						{
+							"name": "List Rates (2.7.4)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-rates?purposeId=1",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-rates"
+									],
+									"query": [
+										{
+											"key": "purposeId",
+											"value": "1"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Rate (2.7.5)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-rates",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-rates"
+									]
+								},
+								"description": "startRate ต้อง <= endRate (validate ที่ Zod)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"purposeId\": 1,\n  \"startRate\": 8000,\n  \"endRate\": 12000,\n  \"rateDetail\": \"8,000-12,000 บาท/ปี\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rate (2.7.6)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-rates/5",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-rates",
+										"5"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"startRate\": 9000,\n  \"endRate\": 13000\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.7-2.7.9 Rental Sites",
+					"item": [
+						{
+							"name": "List Sites (2.7.7)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-sites?rateId=1",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-sites"
+									],
+									"query": [
+										{
+											"key": "rateId",
+											"value": "1"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Site (2.7.8)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-sites",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-sites"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"rateId\": 1,\n  \"siteDetail\": \"ติดถนนใหญ่\",\n  \"rateAmount\": 250.0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Site (2.7.9)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-sites/8",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-sites",
+										"8"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"siteDetail\": \"ติดถนนใหญ่ (ปรับปรุง)\",\n  \"rateAmount\": 280.0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.10 Rental Ages",
+					"item": [
+						{
+							"name": "List Rental Ages (2.7.10)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/rental-ages",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"rental-ages"
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "api-shrine-internal (business logic — ไม่ใช้ Cookie/JWT)",
+			"item": [
+				{
+					"name": "Health Check",
+					"item": [
+						{
+							"name": "Health Live",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/health/live",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"health",
+										"live"
+									]
+								},
+								"description": "204 = ready, ไม่ต้องใช้ Cookie"
+							},
+							"response": []
+						},
+						{
+							"name": "Health Ready",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/health/ready",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"health",
+										"ready"
+									]
+								},
+								"description": "ไม่ต้องใช้ Cookie"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.1.1-2.1.4 Requests (คำขอ)",
+					"item": [
+						{
+							"name": "List Requests (2.1.3)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/requests?requestRcode=7704&recordStatus=1&page=1&size=20",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"requests"
+									],
+									"query": [
+										{
+											"key": "requestRcode",
+											"value": "7704"
+										},
+										{
+											"key": "recordStatus",
+											"value": "1"
+										},
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "size",
+											"value": "20"
+										}
+									]
+								},
+								"description": "ค้นหารายการคำขอแบบแบ่งหน้า — requestRcode บังคับ, กรองเพิ่มได้ด้วย recordStatus/requestType"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Request (2.1.1)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/requests",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"requests"
+									]
+								},
+								"description": "เพิ่มคำขอพร้อมข้อมูลลูก (newShrineReg/reqOfficers/newAsset/reqRental/withdrawRequest) ในทรานแซกชันเดียว แล้วยืนยันเลขที่คำขอผ่าน gendocctl (requestId ต้องขอเลขที่จาก 1.1.7 gendocctl /next/ มาก่อนเสมอ — ไม่ใช่ running number ที่ server gen เอง)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"requestRcode\": \"7704\",\n  \"requestId\": 1200001,\n  \"requestDate\": 25690824,\n  \"pid\": 3100400315401,\n  \"titleCode\": 1,\n  \"firstName\": \"สมชาย\",\n  \"lastName\": \"ใจดี\",\n  \"gender\": 1,\n  \"requestType\": 1,\n  \"shrineId\": 0,\n  \"newShrineReg\": {\n    \"shrineName\": \"ศาลเจ้าแม่ทับทิม\",\n    \"shrineType\": \"k\"\n  },\n  \"reqOfficers\": [],\n  \"newAsset\": [],\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Request Detail (2.1.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/requests/7704/1200001",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001"
+									]
+								},
+								"description": "ค้นหารายละเอียดคำขอรายการเดียว"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Request (2.1.4)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/requests/7704/1200001",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001"
+									]
+								},
+								"description": "ปรับปรุงข้อมูลคำขอ (เฉพาะระดับบน REQSHR — ไม่แตะข้อมูลลูก)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"requestType\": 1,\n  \"firstName\": \"สมชาย\",\n  \"lastName\": \"ใจดี\",\n  \"remark\": \"แก้ไขที่อยู่\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.1.5-2.1.7 Request Workflow (พิจารณาคำขอ)",
+					"item": [
+						{
+							"name": "Submit Request for Review (2.1.5)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/requests/7704/1200001/submission",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001",
+										"submission"
+									]
+								},
+								"description": "ส่งคำขอเพื่อพิจารณา — เปลี่ยน REC_STATUS 1 → 2 เท่านั้น",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"recordStatus\": 2,\n  \"remark\": \"ตรวจสอบเอกสารครบถ้วน\",\n  \"commentFromAA\": \"เห็นควรอนุญาต\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Record Request Result — Approved, ขอตั้งศาลเจ้าใหม่ (2.1.6)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/requests/7704/1200001/result",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001",
+										"result"
+									]
+								},
+								"description": "บันทึกผลการพิจารณา — เมื่อ decision=approved และ requestType=1 (ขอตั้งศาลเจ้าใหม่) จะออกเลขทะเบียนศาลเจ้าจริง สร้าง TAB_SHRINE จาก newShrineReg ที่บันทึกไว้ตอน 2.1.1 และย้ายผู้จัดการปกครอง/ทรัพย์สินที่รอไว้ทั้งหมดในทรานแซกชันเดียว — response จะมี shrineId กลับมาเฉพาะกรณีนี้",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"decision\": \"approved\",\n  \"approveNo\": \"123/2569\",\n  \"approveDate\": 25690901,\n  \"approveReqDate\": 25690901,\n  \"approveFlname\": \"นายทะเบียน ใจดี\",\n  \"approvePosition\": \"นายทะเบียนศาลเจ้า\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel / Withdraw Request (2.1.7)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/requests/7704/1200001/cancellation",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"requests",
+										"7704",
+										"1200001",
+										"cancellation"
+									]
+								},
+								"description": "จำหน่าย/ยกเลิกคำขอ — source=office (สนท.) หรือ center (ส่วนกลาง, ต้องมีสิทธิ์ rcode=1099 ตรวจที่ gateway controller)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"source\": \"office\",\n  \"cancelCause\": \"ผู้ยื่นขอถอนคำร้อง\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.2.1-2.2.9 Shrine Registry (ทะเบียนศาลเจ้า)",
+					"item": [
+						{
+							"name": "List Shrines (2.2.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines?provinceCode=77&amphurCode=04&page=1&size=20",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines"
+									],
+									"query": [
+										{
+											"key": "provinceCode",
+											"value": "77"
+										},
+										{
+											"key": "amphurCode",
+											"value": "04"
+										},
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "size",
+											"value": "20"
+										}
+									]
+								},
+								"description": "รวม 3 เส้นค้นหาเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) เป็นเส้นเดียวด้วย query filter + paginate"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Shrine Detail (2.2.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001"
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Get Next Shrine Id (2.2.3)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/next-id?requestRcode=7704",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"next-id"
+									],
+									"query": [
+										{
+											"key": "requestRcode",
+											"value": "7704"
+										}
+									]
+								},
+								"description": "running เต็มตอบ 409 · รูปแบบ requestRcode (4 หลัก) + running 3 หลัก = 7 หลัก"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Shrine — บันทึกทีเดียว (2.2.4)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines"
+									]
+								},
+								"description": "บันทึกทีเดียว (all-or-nothing) — officers[]/assets[]/assets[].rentals[] เป็น optional ใส่เฉพาะตอนสร้างศาลเจ้าใหม่ (PS-19 โหมด createData) · rentals[] ต้องอ้าง purposeId/rate(=TAB_RATE.RATE_ID)/siteId ที่มีอยู่แล้วเท่านั้น (มาจาก 3.1.3/2.7.x) · พังจุดใด rollback ทั้งหมดและตอบ 409 พร้อม failedStep/failedField ชี้ตำแหน่ง",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"shrineId\": 7704005,\n  \"requestRcode\": \"7704\",\n  \"shrineType\": \"k\",\n  \"shrineName\": \"ศาลเจ้าแม่ทับทิม\",\n  \"hno\": \"94/2\",\n  \"catm\": 77040100,\n  \"deedFlag\": 1,\n  \"registerDate\": 25690824,\n  \"recordStatus\": 1,\n  \"officers\": [\n    {\n      \"pid\": 3801600040818,\n      \"titleCode\": 1,\n      \"firstName\": \"ประทิศ\",\n      \"lastName\": \"สู่ชนะศึก\",\n      \"officerType\": 1,\n      \"assignDate\": 25690824\n    }\n  ],\n  \"assets\": [\n    {\n      \"assetType\": \"b\",\n      \"assetDescription\": \"อาคารพาณิชย์ 2 ชั้น\",\n      \"registerDate\": 25690824,\n      \"rentals\": [\n        {\n          \"purposeId\": 1,\n          \"rate\": 1,\n          \"siteId\": 2,\n          \"rentalType\": 1,\n          \"rentalInterval\": \"y\",\n          \"contractStartDate\": 25690101,\n          \"contractEndDate\": 25720101\n        }\n      ]\n    }\n  ],\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Shrine (2.2.5)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"shrineName\": \"ศาลเจ้าแม่ทับทิม (ปรับปรุง)\",\n  \"history\": \"สร้างเมื่อ พ.ศ. 2450\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Shrine Status (2.2.6)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/status",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"status"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"recordStatus\": 3,\n  \"recordStatusDate\": 25690824,\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Beginning Balance (2.2.7)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/beginning-balance",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"beginning-balance"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"beginningBalance\": 152340.5,\n  \"beginningBalanceDate\": 25690824,\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Registration Number (2.2.8)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/registration-number",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"registration-number"
+									]
+								},
+								"description": "ตรวจเลขทะเบียนใหม่ซ้ำในตารางหลัก/ตารางลูกทุกตัว → 409 ถ้าซ้ำ (ระบบเดิมไม่ตรวจ)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"newShrineId\": 7704009,\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel Shrine (2.2.9)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/cancellation",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"cancellation"
+									]
+								},
+								"description": "source: office|center — แยกผู้จำหน่ายแทน action=90/99 เดิม",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"source\": \"center\",\n  \"cancelCode\": 9,\n  \"cancelCause\": \"ศาลเจ้าถูกรื้อถอน\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.3.1-2.3.3 Shrine Officers (ผู้จัดการปกครอง)",
+					"item": [
+						{
+							"name": "List Officers (2.3.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/officers?recordStatus=1",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"officers"
+									],
+									"query": [
+										{
+											"key": "recordStatus",
+											"value": "1"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Officer (2.3.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/officers",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"officers"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pid\": 3801600040818,\n  \"titleCode\": 1,\n  \"firstName\": \"ประทิศ\",\n  \"lastName\": \"สู่ชนะศึก\",\n  \"gender\": 1,\n  \"officerType\": 1,\n  \"assignDate\": 25690824,\n  \"recordStatus\": 1,\n  \"telNo\": \"0812345678\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Officer (2.3.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/officers/2",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"officers",
+										"2"
+									]
+								},
+								"description": "recordStatus=4 (ถอดถอน) บังคับกรอก withdrawDesc · recordStatus=9 (อื่น ๆ) บังคับกรอก recordStatusNote (validate ที่ server ด้วย)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"recordStatus\": 4,\n  \"outDate\": 25690901,\n  \"withdrawDesc\": \"ถอดถอนตามมติที่ประชุม\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.4.1-2.4.4 Shrine Assets (ทรัพย์สิน)",
+					"item": [
+						{
+							"name": "List Assets (2.4.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/assets?assetType=b",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets"
+									],
+									"query": [
+										{
+											"key": "assetType",
+											"value": "b"
+										}
+									]
+								},
+								"description": "รวม 2 เส้นเดิมเป็นเส้นเดียว (query requestRcode/requestId แทน action=2) + เพิ่ม rentable (กฎธุรกิจข้อ 1)"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Asset Detail (2.4.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/assets/1",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets",
+										"1"
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Asset (2.4.3)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/assets",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"assetType\": \"b\",\n  \"assetDescription\": \"อาคารพาณิชย์ 2 ชั้น\",\n  \"rai\": 0,\n  \"ngarn\": 1,\n  \"wah\": \"25\",\n  \"buildingFlag\": 1,\n  \"landUsage\": 3,\n  \"cost\": 1200000,\n  \"costNow\": 1500000,\n  \"registerDate\": 25690824,\n  \"owner\": \"ศาลเจ้า\",\n  \"fromFlag\": 1,\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Asset (2.4.4)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/assets/1",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"assets",
+										"1"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"costNow\": 1650000,\n  \"cancelCode\": 0,\n  \"buildingDesc\": \"อาคารพาณิชย์ 2 ชั้น ครึ่งตึกครึ่งไม้\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.5.1-2.5.4 Shrine Images (รูปภาพ)",
+					"item": [
+						{
+							"name": "List Images (2.5.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/images?imageType=2",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images"
+									],
+									"query": [
+										{
+											"key": "imageType",
+											"value": "2"
+										}
+									]
+								},
+								"description": "ค้นหารายการรูปภาพของศาลเจ้า — กรองได้ด้วย imageType/assetId (query optional)"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Image (2.5.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/images",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images"
+									]
+								},
+								"description": "เพิ่มรูปภาพ — บันทึก metadata + เขียนไฟล์จริงที่ {SHRINE_IMAGE_BASE_PATH}/{shrineId}/{fileId}.{ext} (base64 ล้วน ห้ามมี prefix data:image/...)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"imgType\": 2,\n  \"imgDesc\": \"ภาพด้านหน้าศาลเจ้า\",\n  \"fileExtension\": \"jpg\",\n  \"base64\": \"dGVzdA==\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Image (2.5.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/images/6",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images",
+										"6"
+									]
+								},
+								"description": "ปรับปรุงข้อมูลรูปภาพ — ส่ง base64 มาด้วยถ้าต้องการเปลี่ยนไฟล์จริง (ไม่แตะ FILE_PATH/FILE_NAME เดิม)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"imgDesc\": \"ภาพด้านหน้าศาลเจ้า (แก้ไข)\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Remove Image (2.5.4)",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/images/6",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images",
+										"6"
+									]
+								},
+								"description": "ลบรูปภาพ — ลบทั้ง metadata และไฟล์จริงบนดิสก์"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.6.1-2.6.5 Rentals (การเช่า)",
+					"item": [
+						{
+							"name": "List Rentals by Asset (2.6.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/assets/1/rentals?contractStatus=0",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals"
+									],
+									"query": [
+										{
+											"key": "contractStatus",
+											"value": "0"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "List Rentals by Shrine (2.6.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/rentals?contractStatus=0",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"rentals"
+									],
+									"query": [
+										{
+											"key": "contractStatus",
+											"value": "0"
+										}
+									]
+								},
+								"description": "แยก path ค้นด้วย shrineId ออกจาก assetId (เดิมต่างกันแค่ action=2) · พ่วง assetDescription จาก join กับ VASSET"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Rental (2.6.3)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/assets/1/rentals",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals"
+									]
+								},
+								"description": "★ ตรวจกฎธุรกิจข้อ 1: purposeId → rate → siteId ต้องมีอยู่จริงและต่อกันเป็นลำดับชั้น (มาจาก 3.1.3) มิฉะนั้นตอบ 409 · rate = TAB_RATE.RATE_ID (ไม่ใช่จำนวนเงิน)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pid\": 1234567890123,\n  \"titleCode\": 1,\n  \"firstName\": \"สมหมาย\",\n  \"lastName\": \"ค้าขาย\",\n  \"telNo\": \"0812345678\",\n  \"rentalType\": 1,\n  \"rentalInterval\": \"y\",\n  \"purposeId\": 1,\n  \"rate\": 1,\n  \"siteId\": 2,\n  \"rentalAgeId\": 3,\n  \"estimatePrice\": 1200000,\n  \"rentalPriceTot\": 10000,\n  \"contractLawno\": \"R-2569-014\",\n  \"contractAge\": 3,\n  \"contractStartDate\": 25690101,\n  \"contractEndDate\": 25720101,\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rental (2.6.4)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/assets/1/rentals/2",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals",
+										"2"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"rentalAmount2\": 12000,\n  \"contractLastExtendDate\": 25700101,\n  \"contractEndDate\": 25730101,\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel Rental (2.6.5)",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/assets/1/rentals/2/cancellation",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rentals",
+										"2",
+										"cancellation"
+									]
+								},
+								"description": "cancelCause ไม่มีคอลัมน์เก็บใน TAB_RENTAL (มีแค่ CANCEL_CODE/CANCEL_EMP/CANCEL_DATE) — รับไว้ตามสัญญา API แต่ไม่ persist",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"cancelCode\": 9,\n  \"cancelCause\": \"บันทึกข้อมูลผิดพลาด\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.8.1-2.8.3 Account Entries (บัญชีรายรับ-รายจ่าย)",
+					"item": [
+						{
+							"name": "List Account Entries (2.8.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/account-entries?detailYear=2569",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"account-entries"
+									],
+									"query": [
+										{
+											"key": "detailYear",
+											"value": "2569"
+										}
+									]
+								},
+								"description": "ค้นหารายการบัญชีรายรับ-รายจ่ายของศาลเจ้า — กรองได้ด้วย detailYear/detailMm (query optional) (กฎธุรกิจข้อ 8: เฉพาะเจ้าหน้าที่สำนักทะเบียนส่วนกลาง 1099 เท่านั้น — rcode อื่นตอบ 403)"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Account Entry (2.8.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/account-entries",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"account-entries"
+									]
+								},
+								"description": "เพิ่มรายการบัญชีรายรับ-รายจ่าย (กฎธุรกิจข้อ 8: เฉพาะเจ้าหน้าที่สำนักทะเบียนส่วนกลาง 1099 เท่านั้น — rcode อื่นตอบ 403)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"detailMm\": 8,\n  \"detailYear\": 2569,\n  \"submitDate\": 25690824,\n  \"submitDetail\": \"นำส่งข้อมูลประจำเดือนสิงหาคม\",\n  \"submitNo\": \"นส.1/2569\",\n  \"receiveAmount\": 25000,\n  \"paymentAmount\": 8000,\n  \"accountBalance\": 17000,\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Account Entry (2.8.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/account-entries/101",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"account-entries",
+										"101"
+									]
+								},
+								"description": "ปรับปรุงรายการบัญชีรายรับ-รายจ่าย (เช่น บันทึกการอนุมัติจ่าย) (กฎธุรกิจข้อ 8: เฉพาะเจ้าหน้าที่สำนักทะเบียนส่วนกลาง 1099 เท่านั้น — rcode อื่นตอบ 403)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"approveDate\": 25690901,\n  \"approveDetail\": \"อนุมัติจ่ายตามระเบียบ\",\n  \"empPersonalId\": 1234567890123\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.9.1-2.9.2 Rewards (ศาลเจ้าดีเด่น)",
+					"item": [
+						{
+							"name": "List Rewards (2.9.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rewards?announceYear=2569&provinceCode=77",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rewards"
+									],
+									"query": [
+										{
+											"key": "announceYear",
+											"value": "2569"
+										},
+										{
+											"key": "provinceCode",
+											"value": "77"
+										}
+									]
+								},
+								"description": "ค้นหารายการศาลเจ้าดีเด่นตามปีที่ประกาศ (บังคับ) + filter จังหวัด (ไม่บังคับ)"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Rewards (2.9.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rewards",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rewards"
+									]
+								},
+								"description": "บันทึกหลายรายการในทรานแซกชันเดียว — ซ้ำ (shrineId+announceYear) → 409",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"announceYear\": 2569,\n  \"items\": [\n    {\n      \"shrineId\": 7704001,\n      \"rewardNo\": 1\n    },\n    {\n      \"shrineId\": 7704002,\n      \"rewardNo\": 2\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.1.2 Rental Eligibility (ตรวจสอบความพร้อมให้เช่า)",
+					"item": [
+						{
+							"name": "Check Rental Eligibility (3.1.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/assets/1/rental-eligibility",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"assets",
+										"1",
+										"rental-eligibility"
+									]
+								},
+								"description": "ใช้คู่กับ 2.6.3 — เปิด/ปิดปุ่ม \"บันทึก\" สัญญาเช่าตามฟิลด์ rentable/missing[]/message"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.1.3 Rental Config (Cascade)",
+					"item": [
+						{
+							"name": "Get Rental Config Cascade (3.1.3)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-config?groupType=b",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-config"
+									],
+									"query": [
+										{
+											"key": "groupType",
+											"value": "b"
+										}
+									]
+								},
+								"description": "รวม purpose→rate→site (ตามลำดับชั้น FK จริง) และ rentalAges[] เป็น 1 call — groupType=99 หมายถึงทุกประเภท"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.1.1 Shrine Summary",
+					"item": [
+						{
+							"name": "Get Shrine Summary (3.1.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/shrines/7704001/summary?include=officers,assets,rentals,accountEntries",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"summary"
+									],
+									"query": [
+										{
+											"key": "include",
+											"value": "officers,assets,rentals,accountEntries"
+										}
+									]
+								},
+								"description": "รวม 5 API call ของหน้าค้นหา/แก้ไขศาลเจ้าเป็น 1 call — ไม่ระบุ include = ทั้งหมด"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "3.2.1-3.2.2 Reports (รายงาน)",
+					"item": [
+						{
+							"name": "Shrine Index Report (3.2.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/reports/shrine-index?provinceCode=77&amphurCode=01&format=json",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"reports",
+										"shrine-index"
+									],
+									"query": [
+										{
+											"key": "provinceCode",
+											"value": "77"
+										},
+										{
+											"key": "amphurCode",
+											"value": "01"
+										},
+										{
+											"key": "format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "รายงานสารบัญศาลเจ้า — provinceCode บังคับ, amphurCode ไม่บังคับ · format รับแค่ json รอบนี้ (ยังไม่ทำ pdf)"
+							},
+							"response": []
+						},
+						{
+							"name": "Asset Register Report (3.2.2)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/reports/asset-register?shrineId=7704001&format=json",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"reports",
+										"asset-register"
+									],
+									"query": [
+										{
+											"key": "shrineId",
+											"value": "7704001"
+										},
+										{
+											"key": "format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "รายงานทะเบียนทรัพย์สิน — รวมพื้นที่ (ไร่/งาน/วา) และมูลค่ารวมของทุกทรัพย์สินในศาลเจ้านั้น"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.1-2.7.3 Rental Purposes",
+					"item": [
+						{
+							"name": "List Purposes (2.7.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-purposes?groupType=b",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-purposes"
+									],
+									"query": [
+										{
+											"key": "groupType",
+											"value": "b"
+										}
+									]
+								},
+								"description": "groupType: g|b|s|e|f|z|99 (optional, 99 = ทุกประเภท)"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Purpose (2.7.2)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-purposes",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-purposes"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"groupType\": \"b\",\n  \"rentFor\": \"เพื่อการค้า/พาณิชย์\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Purpose (2.7.3)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-purposes/7",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-purposes",
+										"7"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"groupType\": \"b\",\n  \"rentFor\": \"เพื่อการค้า (ปรับปรุง)\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.4-2.7.6 Rental Rates",
+					"item": [
+						{
+							"name": "List Rates (2.7.4)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-rates?purposeId=1",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-rates"
+									],
+									"query": [
+										{
+											"key": "purposeId",
+											"value": "1"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Rate (2.7.5)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-rates",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-rates"
+									]
+								},
+								"description": "startRate ต้อง <= endRate (validate ที่ Zod)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"purposeId\": 1,\n  \"startRate\": 8000,\n  \"endRate\": 12000,\n  \"rateDetail\": \"8,000-12,000 บาท/ปี\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rate (2.7.6)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-rates/5",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-rates",
+										"5"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"startRate\": 9000,\n  \"endRate\": 13000\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.7-2.7.9 Rental Sites",
+					"item": [
+						{
+							"name": "List Sites (2.7.7)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-sites?rateId=1",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-sites"
+									],
+									"query": [
+										{
+											"key": "rateId",
+											"value": "1"
+										}
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						},
+						{
+							"name": "Create Site (2.7.8)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-sites",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-sites"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"rateId\": 1,\n  \"siteDetail\": \"ติดถนนใหญ่\",\n  \"rateAmount\": 250.0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Site (2.7.9)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-sites/8",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-sites",
+										"8"
+									]
+								},
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"siteDetail\": \"ติดถนนใหญ่ (ปรับปรุง)\",\n  \"rateAmount\": 280.0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.7.10 Rental Ages",
+					"item": [
+						{
+							"name": "List Rental Ages (2.7.10)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "User-Agent",
+										"value": "Project 4/1.0.0 postman-testing/1.0.0",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-INTERNAL-HOST}}/rental-ages",
+									"host": [
+										"{{API-SHRINE-INTERNAL-HOST}}"
+									],
+									"path": [
+										"rental-ages"
+									]
+								},
+								"description": ""
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เทียบ API-Spec : MOI3 (เช่า 3) vs ระบบใหม่</title>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#5E35B1;--secondary:#EDE7F6;--bg:#F5F5F7;--line:#E0E0E0;--grey:#757575;
+ --old:#C62828;--old-bg:#FDECEA;--old-line:#F1B0AB;--new:#2E7D32;--new-bg:#E8F5E9;--new-line:#A5D6A7;
+ --warn:#F57F17;--warn-bg:#FFF8E1}
+*{box-sizing:border-box;font-family:"Bai Jamjuree",sans-serif}
+body{margin:0;background:var(--bg);color:#1a1a1a}
+header{background:var(--primary);color:#fff;padding:18px 26px;position:sticky;top:0;z-index:30}
+header h1{margin:0;font-size:19px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:1300px;margin:0 auto;padding:18px 22px 60px}
+.sw{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 20px;position:sticky;top:72px;z-index:20;background:var(--bg);padding:8px 0}
+.sw button{border:1px solid var(--primary);background:#fff;color:var(--primary);padding:7px 15px;
+ border-radius:20px;font-size:13px;cursor:pointer}
+.sw button.on{background:var(--primary);color:#fff}
+.screen{display:none}.screen.show{display:block}
+h2.sec{font-size:18px;display:flex;align-items:center;gap:9px;margin:6px 0 4px}
+h2.sec::before{content:"";width:5px;height:21px;background:var(--primary);border-radius:3px}
+.lead{color:var(--grey);font-size:13.5px;margin:0 0 18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat .n{font-size:28px;font-weight:700;line-height:1}
+.stat .l{font-size:12px;color:var(--grey);margin-top:6px}
+.stat.old .n{color:var(--old)}.stat.new .n{color:var(--new)}.stat.warn .n{color:var(--warn)}
+.modtitle{font-size:14px;font-weight:700;color:var(--primary);margin:24px 0 10px;padding:6px 13px;
+ background:var(--secondary);border-radius:7px;display:inline-block}
+.hdr2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:8px}
+.hcol{font-size:13px;font-weight:700;padding:7px 12px;border-radius:7px}
+.hcol.o{background:var(--old-bg);color:var(--old);border:1px solid var(--old-line)}
+.hcol.n{background:var(--new-bg);color:var(--new);border:1px solid var(--new-line)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:10px;align-items:stretch}
+.cell{border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.55}
+.cell.o{background:var(--old-bg);border:1px solid var(--old-line)}
+.cell.n{background:var(--new-bg);border:1px solid var(--new-line)}
+.no{display:inline-block;font-weight:700;font-size:11px;padding:1px 7px;border-radius:10px;
+ color:#fff;margin-right:6px;vertical-align:middle}
+.no.o{background:var(--old)}.no.n{background:var(--new)}
+.m{display:inline-block;min-width:50px;text-align:center;font-weight:700;font-size:10px;
+ padding:2px 5px;border-radius:4px;color:#fff;margin-right:6px;vertical-align:middle}
+.m.get{background:#1565C0}.m.post{background:#2E7D32}.m.put{background:#EF6C00}
+.m.patch{background:#6A1B9A}.m.del{background:#C62828}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;background:#fff;
+ padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
+.svc{display:block;color:#444;margin-top:3px}
+.opt{display:block;margin-top:5px;font-size:11.5px;color:var(--new);font-weight:600}
+.flag{background:var(--warn-bg);border-left:4px solid var(--warn);padding:9px 13px;border-radius:6px;
+ font-size:12.5px;color:#7a5c00;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border-radius:8px;overflow:hidden}
+th{background:var(--primary);color:#fff;text-align:left;padding:9px 11px;font-size:12px;font-weight:600}
+td{padding:8px 11px;border-bottom:1px solid #eee;vertical-align:top}
+tr:hover td{background:#faf8ff}
+.note{font-size:12px;color:var(--grey);margin-top:12px}
+footer{color:var(--grey);font-size:12px;border-top:1px dashed var(--line);padding-top:12px;margin-top:28px}
+@media(max-width:900px){.row,.hdr2{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>เทียบ API-Spec : ระบบเก่า MOI3 (เช่า 3) &nbsp;vs&nbsp; ระบบใหม่ที่ออกแบบ</h1>
+<p>ซ้าย = เอกสาร API-SHRINEv2.xlsx + API-SHRINEREQ.xlsx (ปรับปรุง 24/04/2024) · ขวา = ../01-spec/API-Spec_SHRINE_v1.xlsx (63 เส้น)</p></header>
+<div class="wrap">
+<div class="sw" id="sw">
+ <button class="on" data-s="sum">ภาพรวม</button>
+ <button data-s="mod">เทียบรายโมดูล (ซ้าย-ขวา)</button>
+ <button data-s="undoc">API ที่ไม่มีในเอกสารเก่า</button>
+ <button data-s="onlynew">API ใหม่ที่ไม่มีของเก่า</button>
+ <button data-s="issue">ปัญหาที่พบในเอกสารเก่า</button>
+</div>
+<div class="screen show" id="sum">
+<h2 class="sec">ภาพรวมการเปลี่ยนแปลง</h2>
+<p class="lead">เอกสาร API ของระบบเก่ามี 32 เส้น แต่ในโค้ดจริงมีมากกว่านั้น — ระบบใหม่รวบรวมให้ครบและจัดใหม่เป็น 63 เส้น</p>
+<div class="stats">
+<div class="stat old"><div class="n">32</div><div class="l">เส้น API ในเอกสาร MOI3<br>(2 ไฟล์ : SHRINEv2 + SHRINEREQ)</div></div>
+<div class="stat warn"><div class="n">17</div><div class="l">เส้นที่มีในโค้ดเก่า<br><b>แต่ไม่มีในเอกสาร</b></div></div>
+<div class="stat old"><div class="n">49</div><div class="l">เส้นที่ระบบเก่ามีจริง<br>(เอกสาร + ที่ตกหล่น)</div></div>
+<div class="stat new"><div class="n">63</div><div class="l">เส้น API ในระบบใหม่<br>(เอกสารครบทุกเส้น)</div></div>
+<div class="stat new"><div class="n">47</div><div class="l">เส้นที่ปรับปรุงจากของเก่า<br>(กลุ่มที่ 2)</div></div>
+<div class="stat new"><div class="n">8</div><div class="l">เส้นพัฒนาใหม่<br>(กลุ่มที่ 3)</div></div>
+<div class="stat new"><div class="n">8</div><div class="l">เส้นระบบภายนอกที่ใช้ต่อ<br>(กลุ่มที่ 1 — เดิมไม่มีในเอกสาร)</div></div>
+</div>
+<h2 class="sec">สรุปความต่างเชิงโครงสร้าง</h2>
+<table><thead><tr><th style="width:19%">ประเด็น</th><th style="width:40%">เอกสาร MOI3 (เช่า 3)</th><th style="width:41%">ระบบใหม่</th></tr></thead><tbody>
+<tr><td><b>ความครบถ้วนของเอกสาร</b></td><td>มี 32 เส้น แต่โค้ดจริงมีอีก 17 เส้นที่ไม่ได้เขียนไว้ (รูปภาพ / บัญชี / รางวัล / เพิ่ม-แก้ตารางรหัส)</td><td>ครบทั้ง 63 เส้น ทุกเส้นมี Request / Response / ตัวอย่าง / FIELD DB</td></tr>
+<tr><td><b>การระบุการกระทำ</b></td><td>ใช้ <code>?action=1,2,3,4,90,99</code> อัดหลายการกระทำบน route เดียว — 13 เส้นจาก 32 ใช้วิธีนี้</td><td>แยกเป็น sub-resource ที่สื่อความหมาย เช่น <code>/submission</code> <code>/result</code> <code>/cancellation</code> <code>/status</code></td></tr>
+<tr><td><b>ชื่อ route</b></td><td>ปนกริยากับคำนาม เช่น <code>/insert_rate</code> <code>/update_site/{id}</code> <code>/shrimg</code> <code>/reqshr</code></td><td>คำนามพหูพจน์สม่ำเสมอ <code>/rental-rates</code> <code>/rental-sites</code> <code>/shrines/{id}/images</code></td></tr>
+<tr><td><b>ความสัมพันธ์ข้อมูล</b></td><td>แบน เช่น <code>/officer/{shrineId}</code> <code>/asset/{shrineId}</code></td><td>nested ตามความเป็นเจ้าของ <code>/shrines/{id}/officers</code> <code>/shrines/{id}/assets</code></td></tr>
+<tr><td><b>HTTP status</b></td><td>PUT ตอบ 202 Accepted · DELETE ตอบ 202 · POST ตอบ 201</td><td>PUT/PATCH ตอบ 200 · DELETE ตอบ 204 · POST ตอบ 201 (ตามมาตรฐาน REST)</td></tr>
+<tr><td><b>การค้นหาข้อมูลจำนวนมาก</b></td><td>ไม่มี paginate — ดึงทั้งหมดมากรองที่หน้าจอ</td><td>มี <code>page</code> / <code>size</code> ที่เส้นค้นหา และคืน <code>pagination</code> กลับมา</td></tr>
+<tr><td><b>จำนวน call ต่อหน้าจอ</b></td><td>หน้าค้นหาศาลเจ้ายิง 5 เส้นพร้อมกัน · หน้าสัญญาเช่ายิง 3 เส้นต่อเนื่อง</td><td><code>3.1.1</code> รวมเหลือ 1 call · <code>3.1.3</code> รวม purpose+rate+site+age เหลือ 1 call</td></tr>
+<tr><td><b>กฎธุรกิจการเช่า</b></td><td><b>ไม่มีการตรวจ</b> — บันทึกสัญญาเช่าได้แม้ทรัพย์สินยังไม่กำหนดอัตรา</td><td><code>3.1.2</code> ตรวจความพร้อม + <code>2.6.3</code> ตอบ <b>409</b> ถ้ายังไม่ครบ</td></tr>
+<tr><td><b>ข้อมูลผู้ทำรายการ</b></td><td>ส่ง <code>employeePid</code> / <code>addEmp</code> มากับ body (client แก้ค่าได้)</td><td>server เติมจาก JWT — ไม่รับจาก body</td></tr>
+<tr><td><b>การ validate</b></td><td>เช็คในโค้ด controller/service กระจาย ไม่มีระบุในเอกสาร</td><td>Zod schema + validate middleware ทุกเส้น · ไม่ผ่าน = 400 พร้อม errorMessage ไทย</td></tr>
+</tbody></table>
+<p class="note">หมายเหตุ : กลุ่มที่ 1 (8 เส้น) เป็น API ของระบบภายนอกที่ระบบศาลเจ้าเรียกใช้ (SSO / ทะเบียนราษฎร / รหัสพื้นที่ / เลขที่เอกสาร / บัตรประชาชน) ซึ่งเอกสาร MOI3 ไม่ได้รวมไว้ แต่หน้าจอเดิมเรียกใช้จริง — เอกสารใหม่จึงบันทึกไว้ให้ครบ</p>
+</div>
+<div class="screen" id="mod">
+<h2 class="sec">เทียบรายโมดูล — ซ้าย (MOI3) ↔ ขวา (ระบบใหม่)</h2>
+<p class="lead">เรียงตามโมดูลของระบบใหม่ · แถวเดียวกัน = การทำงานเดียวกัน</p>
+<div class="modtitle">คำขอ (Request)</div>
+<div class="hdr2"><div class="hcol o">◀ เอกสาร MOI3 (เช่า 3)</div><div class="hcol n">▶ ระบบใหม่</div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINEREQ 1.1</span><span class="m post">POST</span><code>/</code><span class="svc">เพิ่มข้อมูลคำขอ</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.1</span><span class="m post">POST</span><code>/requests</code><span class="svc">เพิ่มข้อมูลคำขอ</span></div></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINEREQ 2.1</span><span class="m put">PUT</span><code>/{rqRcode}/{rqId}?action=1</code><span class="svc">ปรับปรุงคำขอ</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.4</span><span class="m put">PUT</span><code>/requests/{requestRcode}/{requestId}</code><span class="svc">ปรับปรุงข้อมูลคำขอ</span></div><span class="opt">↳ ตัด ?action=1 ออก — PUT คือการปรับปรุงทั้งก้อนอยู่แล้ว</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINEREQ 2.2</span><span class="m put">PUT</span><code>/{rqRcode}/{rqId}?action=2</code><span class="svc">ปรับปรุงสถานะการส่งคำขอเพื่อพิจารณา</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.5</span><span class="m patch">PATCH</span><code>/requests/{requestRcode}/{requestId}/submission</code><span class="svc">ส่งคำขอเพื่อพิจารณา</span></div><span class="opt">↳ แยกเป็น sub-resource /submission</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINEREQ 2.3</span><span class="m put">PUT</span><code>/{rqRcode}/{rqId}?action=99</code><span class="svc">ปรับปรุงข้อมูลสถานะการจำหน่ายคำขอจาก สนท.</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.7</span><span class="m patch">PATCH</span><code>/requests/{requestRcode}/{requestId}/cancellation</code><span class="svc">จำหน่าย/ยกเลิกคำขอ</span></div><span class="opt">↳ รวมกับ 2.4 เป็นเส้นเดียว ใช้ source=office</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINEREQ 2.4</span><span class="m put">PUT</span><code>/{rqRcode}/{rqId}?action=90</code><span class="svc">ปรับปรุงข้อมูลสถานะการจำหน่ายคำขอจาก ส่วนกลาง</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.7</span><span class="m patch">PATCH</span><code>/requests/{requestRcode}/{requestId}/cancellation</code><span class="svc">จำหน่าย/ยกเลิกคำขอ</span></div><span class="opt">↳ รวมกับ 2.3 เป็นเส้นเดียว ใช้ source=center + ตรวจสิทธิ์ที่ middleware</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINEREQ 3.1</span><span class="m get">GET</span><code>/{rqRcode}/{rqId}?action=1</code><span class="svc">ค้นหาคำขอ</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.2</span><span class="m get">GET</span><code>/requests/{requestRcode}/{requestId}</code><span class="svc">ค้นหารายละเอียดคำขอ</span></div><span class="opt">↳ ตัด ?action=1</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINEREQ 3.2</span><span class="m get">GET</span><code>/list/{rqRcode}?action=1&amp;recordStatus={recordStatus}</code><span class="svc">ค้นหาคำขอที่รอบันทึกการพิจารณา</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.3</span><span class="m get">GET</span><code>/requests</code><span class="svc">ค้นหารายการคำขอ (ตามสถานะ)</span></div><span class="opt">↳ เพิ่ม paginate (page/size) และรวม filter ไว้ที่ query</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 1.6</span><span class="m put">PUT</span><code>/{rqRcode}/{rqId}?action=3</code><span class="svc">ปรับปรุงผลการพิจารณาคำขอ</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.1.6</span><span class="m patch">PATCH</span><code>/requests/{requestRcode}/{requestId}/result</code><span class="svc">บันทึกผลการพิจารณาคำขอ</span></div><span class="opt">↳ ย้ายมาอยู่กลุ่มคำขอให้ตรงความหมาย + ใช้ field decision แทนตัวเลขสถานะ</span></div></div>
+<div class="modtitle">ทะเบียนศาลเจ้า</div>
+<div class="hdr2"><div class="hcol o">◀ เอกสาร MOI3 (เช่า 3)</div><div class="hcol n">▶ ระบบใหม่</div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 1.1</span><span class="m post">POST</span><code>/</code><span class="svc">เพิ่มข้อมูลทะเบียนศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.4</span><span class="m post">POST</span><code>/shrines</code><span class="svc">เพิ่มข้อมูลทะเบียนศาลเจ้า</span></div><span class="opt">↳ เพิ่มตรวจเลขทะเบียนซ้ำ → 409</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 1.2</span><span class="m put">PUT</span><code>/{shrineId}?action=1</code><span class="svc">ปรับปรุงข้อมูลทะเบียนศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.5</span><span class="m put">PUT</span><code>/shrines/{shrineId}</code><span class="svc">ปรับปรุงข้อมูลทะเบียนศาลเจ้า</span></div><span class="opt">↳ ตัด ?action=1</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 1.3</span><span class="m put">PUT</span><code>/{shrineId}?action=2</code><span class="svc">ปรับปรุงข้อมูลสถานะศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.6</span><span class="m patch">PATCH</span><code>/shrines/{shrineId}/status</code><span class="svc">ปรับปรุงสถานะศาลเจ้า</span></div><span class="opt">↳ แยกเป็น sub-resource /status</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 1.4</span><span class="m put">PUT</span><code>/{shrineId}?action=3</code><span class="svc">ปรับปรุงข้อมูลยอดยกมา</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.7</span><span class="m patch">PATCH</span><code>/shrines/{shrineId}/beginning-balance</code><span class="svc">ปรับปรุงยอดเงินยกมา</span></div><span class="opt">↳ แยกเป็น sub-resource /beginning-balance</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 1.7</span><span class="m put">PUT</span><code>/{shrineId}?action=4</code><span class="svc">ปรับปรุงเลขทะเบียนศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.8</span><span class="m patch">PATCH</span><code>/shrines/{shrineId}/registration-number</code><span class="svc">ปรับปรุงเลขทะเบียนศาลเจ้า</span></div><span class="opt">↳ แยกเป็น sub-resource /registration-number + ตรวจเลขใหม่ซ้ำ → 409</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 1.5</span><span class="m put">PUT</span><code>/{shrineId}?action=90</code><span class="svc">ปรับปรุงการยกเลิกการจำหน่ายโดย ส่วนกลาง</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.9</span><span class="m patch">PATCH</span><code>/shrines/{shrineId}/cancellation</code><span class="svc">จำหน่ายทะเบียนศาลเจ้า</span></div><span class="opt">↳ รวม action=90/99 เป็นเส้นเดียว ใช้ field source</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 8.1</span><span class="m get">GET</span><code>/{shrineId}?action=1</code><span class="svc">ค้นหารายละเอียดศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.2</span><span class="m get">GET</span><code>/shrines/{shrineId}</code><span class="svc">ค้นหารายละเอียดศาลเจ้า</span></div><div><span class="no n">3.1.1</span><span class="m get">GET</span><code>/shrines/{shrineId}/summary</code><span class="svc">ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)</span></div><span class="opt">↳ ตัด ?action=1 · เพิ่ม 3.1.1 ที่รวม 5 call ของหน้าค้นหาเป็น 1 call</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 8.2</span><span class="m get">GET</span><code>/list?action=1&amp;shrineCC={shrineCC}&amp;shrineAA={shrineAA}</code><span class="svc">ค้นหา list ศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.1</span><span class="m get">GET</span><code>/shrines</code><span class="svc">ค้นหารายการศาลเจ้า</span></div><span class="opt">↳ รวมกับ 8.4 เป็นเส้นเดียว + เพิ่ม paginate</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 8.4</span><span class="m get">GET</span><code>/list?shrineName={shrineName}</code><span class="svc">ค้นหาศาลเจ้าด้วยชื่อศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.1</span><span class="m get">GET</span><code>/shrines</code><span class="svc">ค้นหารายการศาลเจ้า</span></div><span class="opt">↳ รวมกับ 8.2 เป็นเส้นเดียว (filter ด้วย query)</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 8.3</span><span class="m get">GET</span><code>/rqRcode={rqRcode}</code><span class="svc">ค้นหาเลขทะเบียนศาลเจ้า (กรณีตั้งใหม่)</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.2.3</span><span class="m get">GET</span><code>/shrines/next-id</code><span class="svc">ขอเลขทะเบียนศาลเจ้าใหม่</span></div><span class="opt">↳ เอกสารเดิมเขียน resource ผิด (ขาด /newShrineId) · ย้ายเป็น /shrines/next-id</span></div></div>
+<div class="modtitle">ผู้จัดการปกครอง</div>
+<div class="hdr2"><div class="hcol o">◀ เอกสาร MOI3 (เช่า 3)</div><div class="hcol n">▶ ระบบใหม่</div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 3.3</span><span class="m get">GET</span><code>/officer/{shrineId}?action=1</code><span class="svc">ค้นหาผู้ปกครองศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.3.1</span><span class="m get">GET</span><code>/shrines/{shrineId}/officers</code><span class="svc">ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</span></div><span class="opt">↳ nested ใต้ /shrines + ตัด ?action=1</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 3.1</span><span class="m post">POST</span><code>/officer/{shrineId}</code><span class="svc">เพิ่มข้อมูลผู้ปกครองศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.3.2</span><span class="m post">POST</span><code>/shrines/{shrineId}/officers</code><span class="svc">เพิ่มข้อมูลผู้จัดการปกครอง</span></div><span class="opt">↳ ระบบ gen OFFICER_ID ให้ (เดิม client ส่ง)</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 3.2</span><span class="m put">PUT</span><code>/officer/{shrineId}/{officerId}</code><span class="svc">ปรับปรุงข้อมูลผู้ปกครองศาลเจ้า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.3.3</span><span class="m put">PUT</span><code>/shrines/{shrineId}/officers/{officerId}</code><span class="svc">ปรับปรุงข้อมูลผู้จัดการปกครอง</span></div></div></div>
+<div class="modtitle">ทรัพย์สิน</div>
+<div class="hdr2"><div class="hcol o">◀ เอกสาร MOI3 (เช่า 3)</div><div class="hcol n">▶ ระบบใหม่</div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 2.3</span><span class="m get">GET</span><code>/asset/{shrineId}</code><span class="svc">ค้นหาข้อมูลทรัพย์สิน</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.4.1</span><span class="m get">GET</span><code>/shrines/{shrineId}/assets</code><span class="svc">ค้นหารายการทรัพย์สินของศาลเจ้า</span></div><span class="opt">↳ เพิ่มฟิลด์ rentable (พร้อมให้เช่าหรือยัง) และ imageCount</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 2.4</span><span class="m get">GET</span><code>/asset/{shrineId}action=2&amp;rqRcode={rqRcode}&amp;rqId={rqId}</code><span class="svc">ค้นหาข้อมูลทรัพย์สินเพื่อดำเนินการเช่า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.4.1</span><span class="m get">GET</span><code>/shrines/{shrineId}/assets</code><span class="svc">ค้นหารายการทรัพย์สินของศาลเจ้า</span></div><span class="opt">↳ รวมกับ 2.3 เป็นเส้นเดียว ใช้ query requestRcode/requestId แทน action=2 · เอกสารเดิมพิมพ์ผิด ขาด ? หน้า action</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 2.1</span><span class="m post">POST</span><code>/asset/{shrineId}</code><span class="svc">เพิ่มข้อมูลทรัพย์สิน</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.4.3</span><span class="m post">POST</span><code>/shrines/{shrineId}/assets</code><span class="svc">เพิ่มข้อมูลทรัพย์สิน</span></div><span class="opt">↳ ระบบ gen ASSET_ID ให้ (เดิม client ส่ง)</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 2.2</span><span class="m put">PUT</span><code>/asset/{shrineId}/{assetId}</code><span class="svc">ปรับปรุงข้อมูลทรัพย์สิน</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.4.4</span><span class="m put">PUT</span><code>/shrines/{shrineId}/assets/{assetId}</code><span class="svc">ปรับปรุงข้อมูลทรัพย์สิน</span></div></div></div>
+<div class="modtitle">การเช่า</div>
+<div class="hdr2"><div class="hcol o">◀ เอกสาร MOI3 (เช่า 3)</div><div class="hcol n">▶ ระบบใหม่</div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 5.4</span><span class="m get">GET</span><code>/rental/{assetId}</code><span class="svc">ค้นหาข้อมูลการเช่า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.6.1</span><span class="m get">GET</span><code>/assets/{assetId}/rentals</code><span class="svc">ค้นหารายการเช่าของทรัพย์สิน</span></div></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 5.1</span><span class="m post">POST</span><code>/rental/{assetId}</code><span class="svc">เพิ่มข้อมูลการเช่า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.6.3</span><span class="m post">POST</span><code>/assets/{assetId}/rentals</code><span class="svc">เพิ่มข้อมูลการเช่า</span></div><div><span class="no n">3.1.2</span><span class="m get">GET</span><code>/assets/{assetId}/rental-eligibility</code><span class="svc">ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน</span></div><span class="opt">↳ ★ เพิ่มการตรวจกฎธุรกิจ : ต้องมี purpose+rate+site ครบ มิฉะนั้น 409</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 5.2</span><span class="m put">PUT</span><code>/rental/{assetId}/{rentalId}?action=1</code><span class="svc">ปรับปรุงข้อมูลการเช่า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.6.4</span><span class="m put">PUT</span><code>/assets/{assetId}/rentals/{rentalId}</code><span class="svc">ปรับปรุงข้อมูลการเช่า</span></div><span class="opt">↳ ตัด ?action=1</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 5.3</span><span class="m put">PUT</span><code>/rental/{assetId}/{rentalId}?action=2</code><span class="svc">ปรับปรุงสถานะการจำหน่ายข้อมูลการเช่า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.6.5</span><span class="m patch">PATCH</span><code>/assets/{assetId}/rentals/{rentalId}/cancellation</code><span class="svc">จำหน่ายข้อมูลการเช่า</span></div><span class="opt">↳ แยกเป็น sub-resource /cancellation</span></div></div>
+<div class="modtitle">ตารางรหัสการเช่า</div>
+<div class="hdr2"><div class="hcol o">◀ เอกสาร MOI3 (เช่า 3)</div><div class="hcol n">▶ ระบบใหม่</div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 4.1</span><span class="m get">GET</span><code>/purpose?groudType={groudType}</code><span class="svc">ค้นหาวัตถุประสงค์การเช่าทรัพย์สิน</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.7.1</span><span class="m get">GET</span><code>/rental-purposes</code><span class="svc">ค้นหาวัตถุประสงค์การเช่า</span></div><span class="opt">↳ แก้ชื่อ query ที่พิมพ์ผิด groudType → groupType</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 4.2</span><span class="m get">GET</span><code>/rate?purposeId={purposeId}</code><span class="svc">ค้นหาอัตราค่าเช่า</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.7.4</span><span class="m get">GET</span><code>/rental-rates</code><span class="svc">ค้นหาอัตราค่าเช่า</span></div></div></div>
+<div class="row"><div class="cell o"><span class="no o">SHRINE 4.3</span><span class="m get">GET</span><code>/site?rateId={rateId}</code><span class="svc">ค้นหาอัตราตามทำเล</span></div><div class="cell n"><div style="margin-bottom:6px"><span class="no n">2.7.7</span><span class="m get">GET</span><code>/rental-sites</code><span class="svc">ค้นหาอัตราตามทำเล</span></div></div></div>
+<div class="flag">★ จุดสำคัญ : <b>SHRINE 5.1</b> (เพิ่มข้อมูลการเช่า) ระบบเก่าบันทึกได้ทันทีโดยไม่ตรวจอะไร ระบบใหม่ <b>2.6.3</b> จะตรวจว่าทรัพย์สินมี วัตถุประสงค์ + อัตรา + ทำเล ครบก่อน ถ้าไม่ครบตอบ 409 และหน้าจอจะปิดปุ่มบันทึกไว้ด้วย <b>3.1.2</b></div>
+</div>
+<div class="screen" id="undoc">
+<h2 class="sec">API ที่มีในโค้ดระบบเก่า แต่ไม่มีในเอกสาร MOI3</h2>
+<p class="lead">พบ 17 เส้น จากการอ่านโค้ด Java controller และหน้าจอ Vue — คิดเป็น 35% ของ API ที่ระบบเก่ามีจริง</p>
+<div class="flag">ผลกระทบ : ทีมที่รับงานต่อจากเอกสาร MOI3 เพียงอย่างเดียวจะทำ API ขาดไป 17 เส้น ครอบคลุมทั้งโมดูลรูปภาพ บัญชีรายรับ-รายจ่าย ศาลเจ้าดีเด่น และการเพิ่ม/แก้ตารางรหัสการเช่า</div>
+<div class="hdr2"><div class="hcol o">◀ ที่มีในโค้ดเก่า (ไม่มีในเอกสาร)</div><div class="hcol n">▶ ระบบใหม่ (บันทึกในเอกสารแล้ว)</div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m get">GET</span><code>/rental/{shrineId}?action=2</code><span class="svc">ค้นหารายการเช่าทั้งหมดของศาลเจ้า</span></div><div class="cell n"><span class="no n">2.6.2</span><span class="m get">GET</span><code>/shrines/{shrineId}/rentals</code><span class="svc">ค้นหารายการเช่าทั้งหมดของศาลเจ้า</span><span class="opt">↳ ใช้ path เดียวกับ 5.4 ต่างกันแค่ action=2 → แยก path เป็น /shrines/{id}/rentals</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/insert_purpose</code><span class="svc">เพิ่มวัตถุประสงค์การเช่า</span></div><div class="cell n"><span class="no n">2.7.2</span><span class="m post">POST</span><code>/rental-purposes</code><span class="svc">เพิ่มวัตถุประสงค์การเช่า</span><span class="opt">↳ เปลี่ยนชื่อกริยาเป็น resource</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/update_purpose/{purposeId}</code><span class="svc">ปรับปรุงวัตถุประสงค์การเช่า</span></div><div class="cell n"><span class="no n">2.7.3</span><span class="m put">PUT</span><code>/rental-purposes/{purposeId}</code><span class="svc">ปรับปรุงวัตถุประสงค์การเช่า</span><span class="opt">↳ เปลี่ยนชื่อกริยาเป็น resource</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/insert_rate</code><span class="svc">เพิ่มอัตราค่าเช่า</span></div><div class="cell n"><span class="no n">2.7.5</span><span class="m post">POST</span><code>/rental-rates</code><span class="svc">เพิ่มอัตราค่าเช่า</span><span class="opt">↳ เพิ่ม validate startRate ≤ endRate</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/update_rate/{rateId}</code><span class="svc">ปรับปรุงอัตราค่าเช่า</span></div><div class="cell n"><span class="no n">2.7.6</span><span class="m put">PUT</span><code>/rental-rates/{rateId}</code><span class="svc">ปรับปรุงอัตราค่าเช่า</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/insert_site</code><span class="svc">เพิ่มทำเล</span></div><div class="cell n"><span class="no n">2.7.8</span><span class="m post">POST</span><code>/rental-sites</code><span class="svc">เพิ่มทำเล</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/update_site/{siteId}</code><span class="svc">ปรับปรุงทำเล</span></div><div class="cell n"><span class="no n">2.7.9</span><span class="m put">PUT</span><code>/rental-sites/{siteId}</code><span class="svc">ปรับปรุงทำเล</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m get">GET</span><code>/rental-age</code><span class="svc">ค้นหาอายุสัญญาเช่า</span></div><div class="cell n"><span class="no n">2.7.10</span><span class="m get">GET</span><code>/rental-ages</code><span class="svc">ค้นหาอายุสัญญาเช่า</span><span class="opt">↳ เปลี่ยนเป็นพหูพจน์ /rental-ages</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m get">GET</span><code>/shrimg/list?action=1&amp;shrineId=</code><span class="svc">ค้นหารายการรูปภาพ</span></div><div class="cell n"><span class="no n">2.5.1</span><span class="m get">GET</span><code>/shrines/{shrineId}/images</code><span class="svc">ค้นหารายการรูปภาพ</span><span class="opt">↳ nested ใต้ /shrines + เพิ่ม filter imageType/assetId</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/shrimg</code><span class="svc">เพิ่มรูปภาพ</span></div><div class="cell n"><span class="no n">2.5.2</span><span class="m post">POST</span><code>/shrines/{shrineId}/images</code><span class="svc">เพิ่มรูปภาพ</span><span class="opt">↳ nested ใต้ /shrines (เดิมส่ง shrineId ใน body)</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/shrimg/{shrineId}/{fileId}</code><span class="svc">ปรับปรุงรูปภาพ</span></div><div class="cell n"><span class="no n">2.5.3</span><span class="m put">PUT</span><code>/shrines/{shrineId}/images/{fileId}</code><span class="svc">ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m del">DELETE</span><code>/shrimg/{shrineId}/{fileId}</code><span class="svc">ลบรูปภาพ</span></div><div class="cell n"><span class="no n">2.5.4</span><span class="m del">DELETE</span><code>/shrines/{shrineId}/images/{fileId}</code><span class="svc">ลบรูปภาพ</span><span class="opt">↳ เปลี่ยนจากตอบ 202 เป็น 204 ตามมาตรฐาน</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m get">GET</span><code>/accountDetail/{shrineId}?action=1</code><span class="svc">ค้นหารายการบัญชี</span></div><div class="cell n"><span class="no n">2.8.1</span><span class="m get">GET</span><code>/shrines/{shrineId}/account-entries</code><span class="svc">ค้นหารายการบัญชีรายรับ-รายจ่าย</span><span class="opt">↳ เพิ่ม filter ปี/เดือน</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/accountDetail/{shrineId}</code><span class="svc">เพิ่มรายการบัญชี</span></div><div class="cell n"><span class="no n">2.8.2</span><span class="m post">POST</span><code>/shrines/{shrineId}/account-entries</code><span class="svc">เพิ่มรายการบัญชีรายรับ-รายจ่าย</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m put">PUT</span><code>/accountDetail/{submitId}?action=1</code><span class="svc">ปรับปรุงรายการบัญชี</span></div><div class="cell n"><span class="no n">2.8.3</span><span class="m put">PUT</span><code>/shrines/{shrineId}/account-entries/{submitId}</code><span class="svc">ปรับปรุงรายการบัญชีรายรับ-รายจ่าย</span><span class="opt">↳ เพิ่ม shrineId ใน path (เดิมมีแต่ submitId → ตรวจสิทธิ์ข้ามศาลเจ้าไม่ได้)</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m get">GET</span><code>/reward/{announceYear}</code><span class="svc">ค้นหารายการศาลเจ้าดีเด่น</span></div><div class="cell n"><span class="no n">2.9.1</span><span class="m get">GET</span><code>/rewards</code><span class="svc">ค้นหารายการศาลเจ้าดีเด่น</span><span class="opt">↳ ย้ายปีจาก path เป็น query</span></div></div>
+<div class="row"><div class="cell o"><span class="no o">ไม่มีเลข</span><span class="m post">POST</span><code>/reward/{announceYear}</code><span class="svc">บันทึกรายการศาลเจ้าดีเด่น</span></div><div class="cell n"><span class="no n">2.9.2</span><span class="m post">POST</span><code>/rewards</code><span class="svc">บันทึกรายการศาลเจ้าดีเด่น</span><span class="opt">↳ รับ array บันทึกหลายรายการครั้งเดียว + ตรวจซ้ำ → 409</span></div></div>
+</div>
+<div class="screen" id="onlynew">
+<h2 class="sec">API ใหม่ที่ไม่มีของเก่าเทียบ</h2>
+<p class="lead">เส้นที่เพิ่มขึ้นเพื่อแก้ปัญหาของระบบเดิม หรือทำสิ่งที่ระบบเดิมทำไม่ได้</p>
+<table><thead><tr><th style="width:8%">เส้นที่</th><th style="width:26%">ชื่อ API</th><th style="width:33%">ทำไมต้องมี</th><th style="width:33%">แทน/แก้อะไรของเดิม</th></tr></thead><tbody>
+<tr><td><b>2.4.2</b></td><td>ค้นหารายละเอียดทรัพย์สิน</td><td>เส้นใหม่: ดึงทรัพย์สินรายการเดียวพร้อมรูปภาพ ลดการโหลด list ทั้งหมด</td><td>(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)</td></tr>
+<tr><td><b>3.1.3</b></td><td>ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)</td><td>★ รวม purpose + rate + site + rentalAge เป็นโครงสร้างซ้อนใน 1 call → หน้าจอสัญญาเช่าไม่ต้องยิง API ทุกครั้งที่เปลี่ยน dropdown</td><td>(เดิมเรียก 3-4 เส้นต่อเนื่อง: /purpose → /rate → /site → /rental-age)</td></tr>
+<tr><td><b>3.2.1</b></td><td>รายงานสารบัญศาลเจ้า</td><td>แยกเส้นรายงานออกจาก API ค้นหา → คืนเฉพาะคอลัมน์ที่รายงานใช้ เรียงลำดับพร้อมพิมพ์ และรองรับ format=pdf</td><td>GET /list?action=1&amp;shrineCC={cc}&amp;shrineAA=0 (ใช้ API ค้นหาทั่วไปมาทำรายงาน)</td></tr>
+<tr><td><b>3.2.2</b></td><td>รายงานทะเบียนทรัพย์สิน</td><td>คำนวณผลรวมเนื้อที่/มูลค่าที่ฝั่ง server (เดิมคำนวณใน Vue ทำให้ผลรวมไม่ตรงเมื่อแบ่งหน้า)</td><td>GET /asset/{shrineId} (ใช้ API ค้นหามาทำรายงาน + คำนวณผลรวมใน client)</td></tr>
+<tr><td><b>3.2.3</b></td><td>รายงานรายการส่งเก็บกรม</td><td>★ พัฒนาใหม่ให้ใช้งานได้จริง (ระบบเดิมเป็นหน้าเปล่า ไม่มีการเรียก API และปุ่มพิมพ์เรียกฟังก์ชันที่ไม่มีอยู่)</td><td>(หน้าจอเดิมมีแต่ไม่ทำงาน — getListsShrine() return ก่อนเรียก API)</td></tr>
+<tr><td><b>3.2.4</b></td><td>รายงานบัญชีรายรับ-รายจ่าย</td><td>★ พัฒนาใหม่ให้ใช้งานได้จริง + แยกยอดรับ/จ่ายตามหมวดที่แบบรายงานกำหนด</td><td>(หน้าจอเดิมมีแต่ไม่ทำงาน)</td></tr>
+<tr><td><b>3.3.1</b></td><td>ตรวจสอบสถานะระบบ (Health Check)</td><td>เพิ่มตาม template api-app / api-internal 0.8.0 · api-app ใช้ APIBaseRepository.ready() ยิงเส้นนี้ตรวจ api-internal</td><td>(ไม่มี)</td></tr>
+</tbody></table>
+<p class="note">กลุ่มที่ 1 (8 เส้น) ไม่นับในตารางนี้ เพราะเป็น API ของระบบภายนอกที่มีอยู่แล้ว เพียงแต่เอกสาร MOI3 ไม่ได้บันทึกไว้</p>
+</div>
+<div class="screen" id="issue">
+<h2 class="sec">ปัญหาที่พบในเอกสาร API-Spec ของ MOI3</h2>
+<p class="lead">สิ่งที่ตรวจพบตอนอ่านเอกสารเทียบกับโค้ดจริง — ใช้เป็นบทเรียนสำหรับเอกสารชุดใหม่</p>
+<table><thead><tr><th style="width:6%">#</th><th style="width:24%">ปัญหา</th><th style="width:36%">รายละเอียด / ตัวอย่าง</th><th style="width:34%">เอกสารใหม่แก้อย่างไร</th></tr></thead><tbody>
+<tr><td>1</td><td><b>เอกสารไม่ครบ</b></td><td>ขาด 17 เส้นที่โค้ดใช้จริง — โมดูลรูปภาพ (4) บัญชี (3) รางวัล (2) เพิ่ม/แก้ตารางรหัส (6) อายุสัญญา (1) และค้นหารายการเช่าของศาลเจ้า (1)</td><td>ทำ sheet API_List ให้ครบ 63 เส้น และมี Screen_API_Matrix ตรวจย้อนว่าทุกหน้าจอใช้เส้นไหน</td></tr>
+<tr><td>2</td><td><b>เขียน resource ผิด</b></td><td><code>8.3</code> เขียนว่า <code>/rqRcode={rqRcode}</code> แต่ของจริงคือ <code>/newShrineId?rqRcode=</code> — ขาดชื่อ resource และเครื่องหมาย ?</td><td>ทุกเส้นมีช่อง URL ENDPOINT และ EXAMPLE ที่เป็น URL เต็มใช้ยิงทดสอบได้จริง</td></tr>
+<tr><td>3</td><td><b>พิมพ์ตกอักขระ</b></td><td><code>2.4</code> เขียน <code>/asset/{shrineId}action=2</code> — ขาด ? หน้า action</td><td>สร้าง ../01-spec/openapi.yaml จากแหล่งเดียวกัน · ผ่าน validator จึงจับ syntax ผิดได้อัตโนมัติ</td></tr>
+<tr><td>4</td><td><b>ชื่อ parameter พิมพ์ผิดตั้งแต่ต้น</b></td><td><code>4.1</code> ใช้ <code>groudType</code> (ควรเป็น ground/group) ตกทอดมาจากชื่อคอลัมน์ <code>GROUD_TYPE</code> ในฐานข้อมูล</td><td>เปลี่ยน parameter เป็น <code>groupType</code> แต่คงชื่อคอลัมน์ DB เดิม และระบุการ map ไว้ในช่อง FIELD DB</td></tr>
+<tr><td>5</td><td><b>ไม่ระบุ Response body</b></td><td>หลายเส้นระบุแต่ HTTP status ไม่บอกว่าคืนอะไรกลับมา · บาง sheet เป็นแค่ JSON ตัวอย่างลอย ๆ</td><td>ทุกเส้นมีตาราง Response (PARAMETER / TYPE / DETAIL / DATA EXAMPLE) + ตัวอย่าง Payload</td></tr>
+<tr><td>6</td><td><b>ไม่มีที่มาของฟิลด์</b></td><td>ไม่ได้บอกว่าฟิลด์ไหนมาจากคอลัมน์ใดในฐานข้อมูล ต้องเดาจากชื่อ</td><td>ทุกฟิลด์มีช่อง FIELD DB และ DATA TYPE ดึงมาจาก LAYOUT DATABASE จริงทั้ง 396 คอลัมน์</td></tr>
+<tr><td>7</td><td><b>ไม่มีการเชื่อมโยงกับหน้าจอ</b></td><td>อ่านเอกสารแล้วไม่รู้ว่าเส้นไหนใช้ที่หน้าจอใด ต้องไปไล่โค้ดเอง</td><td>มีช่อง "หน้าจอที่ใช้ (PS)" ทุกเส้น + sheet Screen_API_Matrix เชื่อมกับ Program Spec 42 หน้าจอ</td></tr>
+<tr><td>8</td><td><b>ไม่ระบุกฎธุรกิจ</b></td><td>เส้น 5.1 (เพิ่มการเช่า) ไม่บอกว่าต้องมีเงื่อนไขอะไรก่อน จึงเกิดสัญญาที่ข้อมูลไม่ครบในระบบจริง</td><td>ระบุกฎในช่อง OPTIMIZE / REMARK และมีเส้นตรวจแยก (3.1.2) + ตอบ 409 ชัดเจน</td></tr>
+<tr><td>9</td><td><b>เอกสารแยกเป็น 2 ไฟล์ เลขซ้ำกัน</b></td><td>API-SHRINEv2 มี 1.1 และ API-SHRINEREQ ก็มี 1.1 — อ้างอิงข้ามเอกสารแล้วสับสน</td><td>ใช้เลข 3 ระดับ X.X.X (กลุ่ม.โมดูล.ลำดับ) ไม่ซ้ำกันทั้ง 63 เส้นในไฟล์เดียว</td></tr>
+<tr><td>10</td><td><b>เอกสารไม่ได้อัปเดตตามโค้ด</b></td><td>ปรับปรุงล่าสุด 24/04/2024 แต่โค้ดมีการแก้หลังจากนั้น (เช่น FROM_FLAG_DESC ลูกค้าขอปรับ 22/3/67)</td><td>กำหนดกฎใน CLAUDE.md : แก้ API ต้องแก้ที่ xlsx ก่อน แล้ว generate ../01-spec/openapi.yaml ตาม</td></tr>
+</tbody></table>
+</div>
+<footer>เอกสารอ้างอิง : <b>ApiSpec_MOI3/API-SHRINEv2.xlsx</b> + <b>API-SHRINEREQ.xlsx</b> (ระบบเก่า) ·
+<b>docs/API-Spec_SHRINE_v1.xlsx</b> (ระบบใหม่ 63 เส้น) · <b>docs/API-SPEC.md</b> (สรุป) ·
+<b>docs/openapi.yaml</b> (Swagger) · <b>docs/comparison.html</b> (เทียบ flow และสถาปัตยกรรม)<br>
+การนับ "API ที่มีในโค้ดเก่าแต่ไม่มีในเอกสาร" มาจากการอ่าน Java controller ใน
+<b>SourceCode_MOI3/API-GEN-SHRINE</b> และการเรียก API ในหน้าจอ Vue ทั้ง 4 แอป</footer>
+</div>
+<script>
+document.getElementById('sw').addEventListener('click',e=>{
+ const id=e.target.dataset.s; if(!id)return;
+ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));
+ document.querySelectorAll('#sw button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+ window.scrollTo({top:0,behavior:'smooth'});
+});
+</script></body></html>

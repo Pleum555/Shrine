@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ผังปุ่ม → API · ระบบทะเบียนศาลเจ้า (DRAFT)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#5E35B1; --primary-soft:#EDE7F6; --ink:#1f1b2e; --muted:#6b6580;
+  --bg:#f7f6fb; --card:#ffffff; --line:#e4e0ee; --warn-bg:#FFF8E1; --warn-line:#FFC107;
+  --g1:#2196F3; --g2:#5E35B1; --g3:#00897B;
+}
+@media (prefers-color-scheme:dark){
+  :root{--primary:#B39DDB;--primary-soft:#2a2440;--ink:#ece9f5;--muted:#a49dbb;
+  --bg:#161320;--card:#1e1a2c;--line:#322c47;--warn-bg:#3a3016;--warn-line:#FFC107;
+  --g1:#64B5F6;--g2:#B39DDB;--g3:#4DB6AC;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Bai Jamjuree",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:15px;line-height:1.65}
+code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+header.top{background:linear-gradient(135deg,var(--primary),#7E57C2);color:#fff;padding:34px 0 30px;margin-bottom:26px}
+header.top .wrap{padding-bottom:0}
+h1{margin:0 0 6px;font-size:27px;font-weight:700;letter-spacing:-.01em}
+.badge{display:inline-block;background:#FFC107;color:#3d2c00;font-weight:700;font-size:12px;
+  padding:3px 10px;border-radius:99px;vertical-align:middle;margin-left:10px;letter-spacing:.04em}
+.lede{opacity:.93;max-width:72ch;margin:10px 0 0;font-size:14.5px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.stat{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);
+  border-radius:10px;padding:9px 15px;min-width:104px}
+.stat b{display:block;font-size:21px;line-height:1.2}
+.stat span{font-size:12px;opacity:.9}
+.toolbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 12px;
+  border-bottom:1px solid var(--line);margin-bottom:22px}
+#q{width:100%;padding:11px 15px;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+#q:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:transparent}
+.nav{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.nav a{font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--line);
+  background:var(--card);color:var(--muted);text-decoration:none}
+.nav a:hover{border-color:var(--primary);color:var(--primary)}
+.count{font-size:12.5px;color:var(--primary);font-weight:600;align-self:center;margin-right:4px}
+.count:empty{display:none}
+h2.grp{font-size:17px;margin:36px 0 14px;scroll-margin-top:120px;padding-bottom:8px;
+  border-bottom:2px solid var(--primary);display:flex;align-items:baseline;gap:10px}
+h2.grp .cnt{font-size:12.5px;font-weight:400;color:var(--muted)}
+section.screen{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  margin-bottom:16px;overflow:hidden;scroll-margin-top:130px}
+section.screen>header{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;
+  background:var(--primary-soft);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ps{font-weight:700;color:var(--primary);font-size:15px;min-width:52px;padding-top:1px}
+.meta{flex:1;min-width:220px}
+.meta h3{margin:0;font-size:15.5px;font-weight:600}
+.sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start;max-width:360px;justify-content:flex-end}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);
+  padding:9px 16px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.03em}
+td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+tbody tr:last-child td{border-bottom:none}
+td.trig{width:232px} td.apis{width:150px;text-align:right}
+td.act{color:var(--muted);font-size:13.5px}
+.kind{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 8px;border-radius:99px;
+  letter-spacing:.03em;margin-bottom:3px}
+.k-btn{background:var(--primary);color:#fff}
+.k-field{background:#E1F5FE;color:#01579B} .k-event{background:#FFF3E0;color:#E65100}
+.k-load{background:#ECEFF1;color:#37474F} .k-row{background:#E8F5E9;color:#1B5E20}
+@media (prefers-color-scheme:dark){
+  .k-field{background:#12374a;color:#81D4FA} .k-event{background:#4a3218;color:#FFCC80}
+  .k-load{background:#2c3238;color:#B0BEC5} .k-row{background:#1c3a20;color:#A5D6A7}
+}
+a.api{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:500;
+  padding:2px 7px;border-radius:6px;text-decoration:none;white-space:nowrap;
+  background:var(--primary-soft);color:var(--primary);border:1px solid transparent}
+a.api:hover{border-color:currentColor}
+a.api.g1{color:var(--g1)} a.api.g3{color:var(--g3)}
+.noapi{padding:9px 16px;font-size:12.5px;color:var(--muted);background:var(--bg);
+  border-top:1px solid var(--line)}
+.noapi span{font-weight:600;color:var(--ink);margin-right:6px}
+.warn{padding:9px 16px;font-size:12.5px;background:var(--warn-bg);border-top:2px solid var(--warn-line)}
+.none{color:var(--muted);font-size:13px;padding:12px 16px;margin:0}
+.apirow{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:12px 16px;margin-bottom:9px;scroll-margin-top:130px}
+.apirow.unused{border-style:dashed}
+.ah{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.ah b{font-size:14.5px;font-weight:600}
+code.mt{background:var(--primary-soft);padding:1px 6px;border-radius:5px;font-weight:500}
+code.url{color:var(--muted);font-size:11.5px}
+.apirow ul{margin:0;padding-left:20px}
+.apirow li{font-size:13px;margin:2px 0;color:var(--muted)}
+.apirow li a{color:var(--primary);font-weight:600;text-decoration:none}
+.rn{color:var(--ink)}
+table.issues{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.issues th{padding:10px 14px} table.issues td{font-size:13.5px}
+table.issues td a{color:var(--primary);font-weight:600;text-decoration:none}
+table.issues td a:hover{text-decoration:underline}
+.hide{display:none !important}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--primary);
+  border-radius:8px;padding:14px 18px;margin:16px 0;font-size:14px}
+.note b{color:var(--primary)}
+.note ul{margin:8px 0 0;padding-left:20px} .note li{margin:3px 0}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
+  font-size:12.5px;color:var(--muted)}
+@media(max-width:720px){
+  td.trig,td.apis{width:auto} td.apis{text-align:left}
+  .tags{max-width:none;justify-content:flex-start}
+  section.screen>header{flex-direction:column;gap:8px}
+}
+</style></head><body>
+
+<header class="top"><div class="wrap">
+  <h1>ผังปุ่ม → API <span class="badge">DRAFT</span></h1>
+  <p class="lede">สรุปจาก <b>Program Specification</b> ให้เห็นในตาราง/หน้าเดียวว่า <b>แต่ละปุ่มหรือแต่ละเหตุการณ์บนหน้าจอ เรียก API เส้นไหน</b>
+  — ทำขึ้นเพื่อให้ทีม Frontend หยิบไปใช้ได้ทันทีโดยไม่ต้องไล่อ่าน Exit criteria ทีละหน้า
+  · ข้อมูลทั้งหมด generate จาก <code>Program-Spec_SHRINE_v1.docx</code> + <code>API-Spec_SHRINE_v1.xlsx</code></p>
+  <div class="stats">
+    <div class="stat"><b>42</b><span>หน้าจอ (PS-01…PS-42)</span></div>
+    <div class="stat"><b>63</b><span>API ทั้งหมด</span></div>
+    <div class="stat"><b>60</b><span>API ที่โยงถึงหน้าจอได้</span></div>
+    <div class="stat"><b>134</b><span>จุดเรียก API</span></div>
+    <div class="stat"><b>108</b><span>ปุ่มทั้งหมด</span></div>
+  </div>
+</div></header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="ค้นหา… พิมพ์ชื่อหน้าจอ / PS-19 / 2.2.4 / ชื่อ API แล้วกรองทั้งหน้า">
+    <div class="nav"><span id="count" class="count"></span>
+      <a href="#sys-req">ระบบคำขอทะเบียนศาลเจ้า</a> <a href="#sys-chk">ระบบจัดการข้อมูลศาลเจ้า</a> <a href="#sys-rep">ระบบรายงานศาลเจ้า</a> <a href="#sys-rwd">ระบบศาลเจ้าดีเด่น</a>
+      <a href="#index">ดัชนี API → หน้าจอ</a><a href="#issues">จุดที่ต้องตรวจ</a>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>อ่านตารางนี้อย่างไร</b>
+    <ul>
+      <li>คอลัมน์ <b>ทริกเกอร์</b> บอกว่าอะไรเป็นตัวสั่งให้เรียก API — <span class="kind k-btn">ปุ่ม</span> คือผู้ใช้กดปุ่มนั้น ·
+      <span class="kind k-field">ช่อง / Dropdown</span> คือโหลดตัวเลือกหรือ auto-fill ตอนแตะช่องนั้น ·
+      <span class="kind k-event">เหตุการณ์</span> เช่น กรอกเลขบัตรครบ 13 หลัก ·
+      <span class="kind k-row">ตาราง</span> คือกดแถวในตาราง ·
+      <span class="kind k-load">โหลดหน้าจอ</span> คือเรียกอัตโนมัติตอนเปิดหน้า</li>
+      <li>คอลัมน์ <b>สิ่งที่เกิดขึ้น</b> คือข้อความ Exit criteria ต้นฉบับ ไม่ได้เรียบเรียงใหม่ เพื่อให้ตรวจย้อนกับเอกสารหลักได้</li>
+      <li>แถบเหลืองท้ายหน้าจอ = จุดที่ตาราง “API ที่ใช้งาน” กับ Exit criteria ไม่ตรงกัน ต้องให้ SA ยืนยัน</li>
+      <li>เอกสารนี้เป็น <b>Draft</b> และเป็นเอกสาร <b>อนุพันธ์</b> — แหล่งความจริงยังคงเป็น
+      <code>Program-Spec_SHRINE_v1.docx</code> และ <code>API-Spec_SHRINE_v1.xlsx</code>
+      แก้ที่ต้นทางแล้วรัน <code>python3 docs/01-spec/generate-screen-api-map.py</code> ใหม่</li>
+    </ul>
+  </div>
+
+<h2 class="grp req" id="sys-req">ระบบคำขอทะเบียนศาลเจ้า (GEN-SHRINEREQ) <span class="cnt">14 หน้าจอ</span></h2>
+<section class="screen req" id="PS-01" data-search="ps-01 หน้าจอเริ่มต้น และค้นหารายการคำขอทะเบียนศาลเจ้า requests/index.vue 1.1.1 1.1.2 2.1.2">
+  <header>
+    <div class="ps">PS-01</div>
+    <div class="meta"><h3>หน้าจอเริ่มต้น และค้นหารายการคำขอทะเบียนศาลเจ้า</h3>
+      <div class="sub"><code>requests/index.vue</code> · เดิม: Home.vue + GetDocument.vue (dialog)</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.1" title="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)">1.1.1</a> <a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a> <a class="api g2" href="#api-2.1.2" title="2.1.2 ค้นหารายละเอียดคำขอ">2.1.2</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>ออกให้ ณ (จังหวัด) และ อำเภอ/เขต</b></td><td class="act">ช่อง ออกให้ ณ (จังหวัด) และ อำเภอ/เขต ดึงข้อมูลจาก Api : 1.1.2</td><td class="apis"><a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใ…</b></td><td class="act">เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใช้งาน (นายทะเบียน / สำนักทะเบียน) ที่แถบด้านบน ดึงข้อมูลจาก Api : 1.1.1</td><td class="apis"><a class="api g1" href="#api-1.1.1" title="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)">1.1.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ตกลง</b> <code>ok</code></td><td class="act">กดปุ่ม ตกลง ส่งไปค้นหาข้อมูลคำขอ ดึงข้อมูลจาก Api : 2.1.2</td><td class="apis"><a class="api g2" href="#api-2.1.2" title="2.1.2 ค้นหารายละเอียดคำขอ">2.1.2</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ยกเลิก</b> <code>cancel</code> — ปิดกรอบค้นหา</div>
+</section>
+<section class="screen req" id="PS-02" data-search="ps-02 รายการคำขอทะเบียนศาลเจ้า / รายการที่รอบันทึกผลพิจารณา requests/list.vue 2.1.2 2.1.3">
+  <header>
+    <div class="ps">PS-02</div>
+    <div class="meta"><h3>รายการคำขอทะเบียนศาลเจ้า / รายการที่รอบันทึกผลพิจารณา</h3>
+      <div class="sub"><code>requests/list.vue</code> · เดิม: ListsDocument.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.1.2" title="2.1.2 ค้นหารายละเอียดคำขอ">2.1.2</a> <a class="api g2" href="#api-2.1.3" title="2.1.3 ค้นหารายการคำขอ (ตามสถานะ)">2.1.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงผลการค้นหาในตาราง ดึงข้อมูลจาก Api : 2.1.3 โดยส่ง recordStatus ตามเมนูที่เลือก</td><td class="apis"><a class="api g2" href="#api-2.1.3" title="2.1.3 ค้นหารายการคำขอ (ตามสถานะ)">2.1.3</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">รองรับการแบ่งหน้าด้วย page และ size จาก Api : 2.1.3 — ระบบเดิมดึงข้อมูลทั้งหมดมาแสดงในครั้งเดียว</td><td class="apis"><a class="api g2" href="#api-2.1.3" title="2.1.3 ค้นหารายการคำขอ (ตามสถานะ)">2.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>แสดงรายการ</b> <code>show</code></td><td class="act">กดปุ่ม แสดงรายการ ที่แถวใด ให้ดึงรายละเอียดคำขอจาก Api : 2.1.2 แล้วไปยังหน้าจอ PS-03</td><td class="apis"><a class="api g2" href="#api-2.1.2" title="2.1.2 ค้นหารายละเอียดคำขอ">2.1.2</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ย้อนกลับ</b> <code>back</code> — กลับไปหน้าค้นหา</div>
+</section>
+<section class="screen req" id="PS-03" data-search="ps-03 คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ) requests/[id].vue 1.1.7 2.1.1 2.1.4 2.1.5 2.1.7 2.2.3">
+  <header>
+    <div class="ps">PS-03</div>
+    <div class="meta"><h3>คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ)</h3>
+      <div class="sub"><code>requests/[id].vue</code> · เดิม: Shrine.vue + dialog พิมพ์ + dialog จำหน่าย</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.7" title="1.1.7 ขอเลขที่ใบคำร้อง (Document Control)">1.1.7</a> <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a> <a class="api g2" href="#api-2.1.4" title="2.1.4 ปรับปรุงข้อมูลคำขอ">2.1.4</a> <a class="api g2" href="#api-2.1.5" title="2.1.5 ส่งคำขอเพื่อพิจารณา">2.1.5</a> <a class="api g2" href="#api-2.1.7" title="2.1.7 จำหน่าย/ยกเลิกคำขอ">2.1.7</a> <a class="api g2" href="#api-2.2.3" title="2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่">2.2.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">กรณีเป็นการขอตั้งศาลเจ้า ให้ขอเลขทะเบียนศาลเจ้าจาก Api : 2.2.3</td><td class="apis"><a class="api g2" href="#api-2.2.3" title="2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่">2.2.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>save</code></td><td class="act">กรณีบันทึกคำขอใหม่ ให้ขอเลขที่ใบคำร้องจาก Api : 1.1.7 ก่อนบันทึก</td><td class="apis"><a class="api g1" href="#api-1.1.7" title="1.1.7 ขอเลขที่ใบคำร้อง (Document Control)">1.1.7</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>save</code></td><td class="act">กดปุ่ม บันทึก กรณีเพิ่มรายการใหม่ ส่งข้อมูลไปที่ Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>update</code></td><td class="act">กดปุ่ม ปรับปรุง กรณีแก้ไขรายการ ส่งข้อมูลไปที่ Api : 2.1.4</td><td class="apis"><a class="api g2" href="#api-2.1.4" title="2.1.4 ปรับปรุงข้อมูลคำขอ">2.1.4</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>save</code></td><td class="act">กรณีเข้าจากเมนูบันทึกผลพิจารณา กดปุ่ม บันทึก ให้ส่งไปที่ Api : 2.1.5 เพื่อปรับสถานะการส่งคำขอ</td><td class="apis"><a class="api g2" href="#api-2.1.5" title="2.1.5 ส่งคำขอเพื่อพิจารณา">2.1.5</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>จำหน่าย</b> <code>cancelDoc</code></td><td class="act">กดปุ่ม จำหน่าย ให้เปิดกรอบระบุสาเหตุการจำหน่าย เมื่อกดตกลงส่งไปที่ Api : 2.1.7 โดยส่ง source = office</td><td class="apis"><a class="api g2" href="#api-2.1.7" title="2.1.7 จำหน่าย/ยกเลิกคำขอ">2.1.7</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>พิมพ์</b> <code>print</code> — เปิดกรอบเลือกเอกสารที่ต้องการพิมพ์ · <b>ย้อนกลับ</b> <code>back</code> — กลับไปหน้ารายการ</div>
+</section>
+<section class="screen req" id="PS-04" data-search="ps-04 ผู้ยื่นคำขอ (แท็บที่ 1) requests/components/requestortab.vue 1.1.2 1.1.3 1.1.4 1.1.5 1.1.6 1.1.8">
+  <header>
+    <div class="ps">PS-04</div>
+    <div class="meta"><h3>ผู้ยื่นคำขอ (แท็บที่ 1)</h3>
+      <div class="sub"><code>requests/components/RequestorTab.vue</code> · เดิม: Requestor1.vue + ReadSMCard.vue (dialog)</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a> <a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a> <a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a> <a class="api g1" href="#api-1.1.6" title="1.1.6 ค้นหารหัสอาชีพ">1.1.6</a> <a class="api g1" href="#api-1.1.8" title="1.1.8 ตรวจสอบบัตรประจำตัวประชาชน (Smart Card)">1.1.8</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด / อำเภอ-เขต / ตำบล-แขวง</b></td><td class="act">ช่อง จังหวัด / อำเภอ-เขต / ตำบล-แขวง ดึงข้อมูลจาก Api : 1.1.3 และผูกกันเป็นลำดับชั้น (เลือกจังหวัดแล้วกรองอำเภอ, เลือกอำเภอแล้วกรองตำบล)</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>สำนักทะเบียน</b></td><td class="act">ช่อง สำนักทะเบียน ดึงข้อมูลจาก Api : 1.1.2</td><td class="apis"><a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>อาชีพ</b></td><td class="act">ช่อง อาชีพ ดึงข้อมูลจาก Api : 1.1.6</td><td class="apis"><a class="api g1" href="#api-1.1.6" title="1.1.6 ค้นหารหัสอาชีพ">1.1.6</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อระบุเลขประจำตัวประชาชนครบ 13…</b></td><td class="act">เมื่อระบุเลขประจำตัวประชาชนครบ 13 หลัก ให้ดึงข้อมูลบุคคลมาแสดงอัตโนมัติจาก Api : 1.1.4</td><td class="apis"><a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อม…</b></td><td class="act">เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อมูลที่อยู่ตามทะเบียนบ้านจาก Api : 1.1.5</td><td class="apis"><a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>อ่านบัตรประจำตัวประชาชน</b> <code>readCard</code></td><td class="act">กดปุ่ม อ่านบัตรประจำตัวประชาชน ให้เปิดกรอบตรวจสอบบัตร ระบุเลขประจำตัวประชาชนและหมายเลขเลเซอร์หลังบัตร แล้วส่งตรวจสอบที่ Api : 1.1.8</td><td class="apis"><a class="api g1" href="#api-1.1.8" title="1.1.8 ตรวจสอบบัตรประจำตัวประชาชน (Smart Card)">1.1.8</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ตรวจสอบ</b> <code>checkLaser</code> — ตรวจสอบบัตรจากหมายเลขเลเซอร์ · <b>ปิด</b> <code>closeCard</code> — ปิดกรอบตรวจสอบบัตร</div>
+</section>
+<section class="screen req" id="PS-05" data-search="ps-05 รายละเอียดศาลเจ้า (แท็บที่ 2) requests/components/shrineinfotab.vue 2.2.1 2.2.2 2.3.1 2.4.1">
+  <header>
+    <div class="ps">PS-05</div>
+    <div class="meta"><h3>รายละเอียดศาลเจ้า (แท็บที่ 2)</h3>
+      <div class="sub"><code>requests/components/ShrineInfoTab.vue</code> · เดิม: Requestor2.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a> <a class="api g2" href="#api-2.2.2" title="2.2.2 ค้นหารายละเอียดศาลเจ้า">2.2.2</a> <a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a> <a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายชื่อผู้จัดการปกครองของศาลเจ้าจาก Api : 2.3.1 เพื่อใช้ในแท็บความประสงค์ (กรณีขอถอดถอนผู้จัดการ)</td><td class="apis"><a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการทรัพย์สินของศาลเจ้าจาก Api : 2.4.1 เพื่อใช้ในแท็บความประสงค์ (กรณีขออุทิศ / ขอทำสัญญาเช่า)</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>ศาลเจ้าที่ดำเนินการ</b></td><td class="act">ช่อง ศาลเจ้าที่ดำเนินการ ดึงรายการศาลเจ้าในจังหวัดจาก Api : 2.2.1 โดยส่ง provinceCode ตามพื้นที่ของผู้ใช้งาน</td><td class="apis"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>เลือกศาลเจ้า</b> <code>selectShrine</code></td><td class="act">กรณีเลือกศาลเจ้าแล้ว ให้ดึงรายละเอียดศาลเจ้ามาแสดงจาก Api : 2.2.2 โดยทุกช่องเป็นแบบอ่านเท่านั้น</td><td class="apis"><a class="api g2" href="#api-2.2.2" title="2.2.2 ค้นหารายละเอียดศาลเจ้า">2.2.2</a></td></tr></tbody></table>
+</section>
+<section class="screen req" id="PS-06" data-search="ps-06 ความประสงค์ดำเนินการ (แท็บที่ 3) requests/components/purposetab.vue ">
+  <header>
+    <div class="ps">PS-06</div>
+    <div class="meta"><h3>ความประสงค์ดำเนินการ (แท็บที่ 3)</h3>
+      <div class="sub"><code>requests/components/PurposeTab.vue</code> · เดิม: Requestor3.vue</div></div>
+    <div class="tags"><span class="none">ไม่เรียก API</span></div>
+  </header>
+  <p class="none">หน้าจอนี้ไม่มีการเรียก API</p><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เลือกความประสงค์</b> <code>selectType</code> — แสดงกรอบข้อมูลที่สอดคล้อง</div>
+</section>
+<section class="screen req" id="PS-07" data-search="ps-07 รายละเอียดศาลเจ้า (กรณีขอตั้งศาลเจ้า) requests/components/newshrineform.vue 1.1.2 1.1.3 1.1.5 2.1.1">
+  <header>
+    <div class="ps">PS-07</div>
+    <div class="meta"><h3>รายละเอียดศาลเจ้า (กรณีขอตั้งศาลเจ้า)</h3>
+      <div class="sub"><code>requests/components/NewShrineForm.vue</code> · เดิม: Process1.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a> <a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a> <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ข้อมูลในหน้าจอนี้จะถูกส่งไปพร้อมคำขอในรูป newShrineReg ผ่าน Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด / อำเภอ-เขต / ตำบล-แขวง ที…</b></td><td class="act">ช่อง จังหวัด / อำเภอ-เขต / ตำบล-แขวง ที่ตั้งศาลเจ้า ดึงข้อมูลจาก Api : 1.1.3 และผูกกันเป็นลำดับชั้น</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>รหัสสำนักทะเบียน</b></td><td class="act">ช่อง รหัสสำนักทะเบียน ดึงข้อมูลจาก Api : 1.1.2</td><td class="apis"><a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อระบุ เลขรหัสประจำบ้าน ให้ดึงข…</b></td><td class="act">เมื่อระบุ เลขรหัสประจำบ้าน ให้ดึงข้อมูลที่ตั้งมาแสดงอัตโนมัติจาก Api : 1.1.5</td><td class="apis"><a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ค้นหาจากเลขรหัสประจำบ้าน</b> <code>searchHouse</code> — ดึงข้อมูลที่ตั้งอัตโนมัติ</div><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+</section>
+<section class="screen req" id="PS-08" data-search="ps-08 ประวัติความเป็นมา (กรณีขอตั้งศาลเจ้า) requests/components/historyform.vue 2.1.1">
+  <header>
+    <div class="ps">PS-08</div>
+    <div class="meta"><h3>ประวัติความเป็นมา (กรณีขอตั้งศาลเจ้า)</h3>
+      <div class="sub"><code>requests/components/HistoryForm.vue</code> · เดิม: Requestor3.vue (ส่วน inline — ไม่มีไฟล์แยก)</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ข้อมูลในหน้าจอนี้จะถูกส่งไปพร้อมคำขอในรูป newShrineReg.history ผ่าน Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr></tbody></table><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+</section>
+<section class="screen req" id="PS-09" data-search="ps-09 ข้อมูลทรัพย์สิน / ขออุทิศที่ดิน อาคาร requests/components/assetform.vue 1.1.3 2.1.1">
+  <header>
+    <div class="ps">PS-09</div>
+    <div class="meta"><h3>ข้อมูลทรัพย์สิน / ขออุทิศที่ดิน อาคาร</h3>
+      <div class="sub"><code>requests/components/AssetForm.vue</code> · เดิม: Process2.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">รายการทรัพย์สินทั้งหมดจะถูกส่งไปพร้อมคำขอในรูป newAsset[] ผ่าน Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด / อำเภอ / ตำบล ที่ตั้งทรัพ…</b></td><td class="act">ช่อง จังหวัด / อำเภอ / ตำบล ที่ตั้งทรัพย์สิน ดึงข้อมูลจาก Api : 1.1.3</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เพิ่มข้อมูล</b> <code>addAsset</code> — เพิ่มทรัพย์สินเข้าตาราง · <b>แก้ไข</b> <code>editAsset</code> — นำข้อมูลแถวที่เลือกมาแก้ไข · <b>ยกเลิก</b> <code>clearAsset</code> — ล้างข้อมูลในกรอบ</div><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+</section>
+<section class="screen req" id="PS-10" data-search="ps-10 ข้อมูลผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง / ขอแต่งตั้งผู้จัดการศาลเจ้า requests/components/officerform.vue 1.1.4 1.1.5 1.1.6 2.1.1">
+  <header>
+    <div class="ps">PS-10</div>
+    <div class="meta"><h3>ข้อมูลผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง / ขอแต่งตั้งผู้จัดการศาลเจ้า</h3>
+      <div class="sub"><code>requests/components/OfficerForm.vue</code> · เดิม: Process3.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a> <a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a> <a class="api g1" href="#api-1.1.6" title="1.1.6 ค้นหารหัสอาชีพ">1.1.6</a> <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">รายชื่อทั้งหมดจะถูกส่งไปพร้อมคำขอในรูป reqOfficers[] ผ่าน Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>อาชีพ</b></td><td class="act">ช่อง อาชีพ ดึงข้อมูลจาก Api : 1.1.6</td><td class="apis"><a class="api g1" href="#api-1.1.6" title="1.1.6 ค้นหารหัสอาชีพ">1.1.6</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อระบุเลขประจำตัวประชาชนครบ 13…</b></td><td class="act">เมื่อระบุเลขประจำตัวประชาชนครบ 13 หลัก ให้ดึงข้อมูลบุคคลมาแสดงอัตโนมัติจาก Api : 1.1.4</td><td class="apis"><a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อม…</b></td><td class="act">เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อมูลที่อยู่ตามทะเบียนบ้านจาก Api : 1.1.5</td><td class="apis"><a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เพิ่มข้อมูล</b> <code>addOfficer</code> — เพิ่มรายชื่อเข้าตาราง · <b>แก้ไข</b> <code>editOfficer</code> — นำข้อมูลแถวที่เลือกมาแก้ไข · <b>ยกเลิก</b> <code>clearOfficer</code> — ล้างข้อมูลในกรอบ</div><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+</section>
+<section class="screen req" id="PS-11" data-search="ps-11 ขอถอดถอนผู้จัดการศาลเจ้า requests/components/removeofficerform.vue 2.1.1 2.3.1">
+  <header>
+    <div class="ps">PS-11</div>
+    <div class="meta"><h3>ขอถอดถอนผู้จัดการศาลเจ้า</h3>
+      <div class="sub"><code>requests/components/RemoveOfficerForm.vue</code> · เดิม: Process4.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a> <a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงรายชื่อผู้จัดการปกครองปัจจุบันของศาลเจ้าที่เลือกในหน้าจอ PS-05 ดึงข้อมูลจาก Api : 2.3.1</td><td class="apis"><a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">รายชื่อที่เลือกจะถูกส่งไปพร้อมคำขอในรูป reqOfficers[] (พร้อมสถานะถอดถอน) ผ่าน Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เลือกทั้งหมด</b> <code>selectAll</code> — เลือกรายชื่อทุกรายการ</div><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+</section>
+<section class="screen req" id="PS-12" data-search="ps-12 ขอทำสัญญาเช่า requests/components/rentalrequestform.vue 2.1.1 2.4.1">
+  <header>
+    <div class="ps">PS-12</div>
+    <div class="meta"><h3>ขอทำสัญญาเช่า</h3>
+      <div class="sub"><code>requests/components/RentalRequestForm.vue</code> · เดิม: Process5.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a> <a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงรายการทรัพย์สินของศาลเจ้าที่เลือกในหน้าจอ PS-05 ดึงข้อมูลจาก Api : 2.4.1</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">รายการที่เลือกจะถูกส่งไปพร้อมคำขอในรูป reqRental[] ผ่าน Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เลือกทรัพย์สิน</b> <code>selectAsset</code> — เลือกรายการที่ขอเช่า</div><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+</section>
+<section class="screen req" id="PS-13" data-search="ps-13 ขอเบิกจ่าย requests/components/withdrawform.vue 2.1.1 2.8.1">
+  <header>
+    <div class="ps">PS-13</div>
+    <div class="meta"><h3>ขอเบิกจ่าย</h3>
+      <div class="sub"><code>requests/components/WithdrawForm.vue</code> · เดิม: Process6.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a> <a class="api g2" href="#api-2.8.1" title="2.8.1 ค้นหารายการบัญชีรายรับ-รายจ่าย">2.8.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ข้อมูลในหน้าจอนี้จะถูกส่งไปพร้อมคำขอในรูป withdrawRequest ผ่าน Api : 2.1.1</td><td class="apis"><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>ยอดเงินคงเหลือ ณ วันขอเบิก</b></td><td class="act">ช่อง ยอดเงินคงเหลือ ณ วันขอเบิก ให้แสดงยอดคงเหลือล่าสุดของศาลเจ้า ดึงข้อมูลจาก Api : 2.8.1 (รายการบัญชีล่าสุด)</td><td class="apis"><a class="api g2" href="#api-2.8.1" title="2.8.1 ค้นหารายการบัญชีรายรับ-รายจ่าย">2.8.1</a></td></tr></tbody></table><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></div>
+</section>
+<section class="screen req" id="PS-14" data-search="ps-14 สำหรับเจ้าหน้าที่ (แท็บที่ 4) requests/components/officialtab.vue 2.1.5 2.1.6">
+  <header>
+    <div class="ps">PS-14</div>
+    <div class="meta"><h3>สำหรับเจ้าหน้าที่ (แท็บที่ 4)</h3>
+      <div class="sub"><code>requests/components/OfficialTab.vue</code> · เดิม: Requestor4.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.1.5" title="2.1.5 ส่งคำขอเพื่อพิจารณา">2.1.5</a> <a class="api g2" href="#api-2.1.6" title="2.1.6 บันทึกผลการพิจารณาคำขอ">2.1.6</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>saveResult</code></td><td class="act">กดบันทึกที่หน้าจอ PS-03 กรณีเป็นการส่งคำขอเพื่อพิจารณา ให้ส่งข้อมูลไปที่ Api : 2.1.5</td><td class="apis"><a class="api g2" href="#api-2.1.5" title="2.1.5 ส่งคำขอเพื่อพิจารณา">2.1.5</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>saveResult</code></td><td class="act">กรณีเป็นการบันทึกผลการพิจารณา ให้ส่งข้อมูลไปที่ Api : 2.1.6 โดยส่ง decision = approved หรือ rejected</td><td class="apis"><a class="api g2" href="#api-2.1.6" title="2.1.6 บันทึกผลการพิจารณาคำขอ">2.1.6</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>คืนค่าเดิม</b> <code>clearOfficial</code> — ล้างข้อมูลที่กรอก</div>
+</section><h2 class="grp chk" id="sys-chk">ระบบจัดการข้อมูลศาลเจ้า (GEN-CHECK-SHRINE) <span class="cnt">22 หน้าจอ</span></h2>
+<section class="screen chk" id="PS-15" data-search="ps-15 หน้าจอเริ่มต้นระบบจัดการข้อมูลศาลเจ้า shrines/index.vue 1.1.1">
+  <header>
+    <div class="ps">PS-15</div>
+    <div class="meta"><h3>หน้าจอเริ่มต้นระบบจัดการข้อมูลศาลเจ้า</h3>
+      <div class="sub"><code>shrines/index.vue</code> · เดิม: Home.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.1" title="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)">1.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใ…</b></td><td class="act">เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใช้งาน (นายทะเบียน / สำนักทะเบียน) ที่แถบด้านบน ดึงข้อมูลจาก Api : 1.1.1</td><td class="apis"><a class="api g1" href="#api-1.1.1" title="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)">1.1.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>นำเข้าข้อมูล</b> <code>menuCreate</code> — ไปหน้าจอ PS-19 · <b>ค้นหา/แก้ไขข้อมูล</b> <code>menuSearch</code> — ไปหน้าจอ PS-16 · <b>ตารางรหัส</b> <code>menuTable</code> — ไปหน้าจอ PS-34 / PS-35 / PS-36 · <b>คู่มือระบบ</b> <code>manual</code> — เปิดคู่มือการใช้งาน</div>
+</section>
+<section class="screen chk" id="PS-16" data-search="ps-16 ค้นหา/แก้ไขข้อมูลทะเบียนศาลเจ้า shrines/search.vue 1.1.3 2.2.1 3.1.1">
+  <header>
+    <div class="ps">PS-16</div>
+    <div class="meta"><h3>ค้นหา/แก้ไขข้อมูลทะเบียนศาลเจ้า</h3>
+      <div class="sub"><code>shrines/search.vue</code> · เดิม: searchAndEdit.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a> <a class="api g3" href="#api-3.1.1" title="3.1.1 ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)">3.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด และ อำเภอ</b></td><td class="act">ช่อง จังหวัด และ อำเภอ ดึงข้อมูลจาก Api : 1.1.3 โดยช่องอำเภอมีตัวเลือก &quot;ทุกอำเภอ&quot; เพิ่ม</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ค้นหา</b> <code>search</code></td><td class="act">กดปุ่ม ค้นหา กรณีค้นด้วยเลขทะเบียนศาลเจ้า ให้ดึงข้อมูลทั้งหมดของศาลเจ้าจาก Api : 3.1.1 ในครั้งเดียว (ระบบเดิมเรียก 5 เส้นแยกกัน)</td><td class="apis"><a class="api g3" href="#api-3.1.1" title="3.1.1 ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)">3.1.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ค้นหา</b> <code>search</code></td><td class="act">กดปุ่ม ค้นหา กรณีค้นด้วยจังหวัด/อำเภอ หรือ ชื่อศาลเจ้า ให้ดึงรายการจาก Api : 2.2.1 แล้วแสดงแท็บ ตาราง (PS-17)</td><td class="apis"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a></td></tr></tbody></table><div class="warn">ประกาศไว้ในตาราง API แต่ไม่พบการอ้างถึงใน Exit criteria: <a class="api g2" href="#api-2.2.2" title="2.2.2 ค้นหารายละเอียดศาลเจ้า">2.2.2</a></div>
+</section>
+<section class="screen chk" id="PS-17" data-search="ps-17 ตาราง (ผลการค้นหาศาลเจ้า) shrines/components/searchresulttable.vue 2.2.1 2.2.2">
+  <header>
+    <div class="ps">PS-17</div>
+    <div class="meta"><h3>ตาราง (ผลการค้นหาศาลเจ้า)</h3>
+      <div class="sub"><code>shrines/components/SearchResultTable.vue</code> · เดิม: TabTableSearchAndEdit.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a> <a class="api g2" href="#api-2.2.2" title="2.2.2 ค้นหารายละเอียดศาลเจ้า">2.2.2</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงผลการค้นหาที่ได้จาก Api : 2.2.1 ในตาราง</td><td class="apis"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">รองรับการแบ่งหน้าด้วย page และ size จาก Api : 2.2.1</td><td class="apis"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ตกลง</b> <code>ok</code></td><td class="act">กดปุ่ม ตกลง (กรณีวัตถุประสงค์เป็น 1 หรือ 2) ให้ไปยังหน้าจอ PS-19 พร้อมข้อมูลศาลเจ้าที่เลือก ดึงข้อมูลจาก Api : 2.2.2</td><td class="apis"><a class="api g2" href="#api-2.2.2" title="2.2.2 ค้นหารายละเอียดศาลเจ้า">2.2.2</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>พิมพ์</b> <code>print</code> — ออกรายงานผลการค้นหา · <b>แสดงข้อมูล</b> <code>showData</code> — นำข้อมูลไปแท็บแก้ไข</div>
+</section>
+<section class="screen chk" id="PS-18" data-search="ps-18 แก้ไขข้อมูล (เลขทะเบียนศาลเจ้า / ยอดเงินยกมา) shrines/components/editidbalancetab.vue 1.1.3 2.2.7 2.2.8">
+  <header>
+    <div class="ps">PS-18</div>
+    <div class="meta"><h3>แก้ไขข้อมูล (เลขทะเบียนศาลเจ้า / ยอดเงินยกมา)</h3>
+      <div class="sub"><code>shrines/components/EditIdBalanceTab.vue</code> · เดิม: TabEditShrineIdAndMoney.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g2" href="#api-2.2.7" title="2.2.7 ปรับปรุงยอดเงินยกมา">2.2.7</a> <a class="api g2" href="#api-2.2.8" title="2.2.8 ปรับปรุงเลขทะเบียนศาลเจ้า">2.2.8</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด และ อำเภอ</b></td><td class="act">ช่อง จังหวัด และ อำเภอ ดึงข้อมูลจาก Api : 1.1.3</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>update</code></td><td class="act">กดปุ่ม บันทึก กรณีปรับปรุงเลขทะเบียน ให้ส่งข้อมูลไปที่ Api : 2.2.8</td><td class="apis"><a class="api g2" href="#api-2.2.8" title="2.2.8 ปรับปรุงเลขทะเบียนศาลเจ้า">2.2.8</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>update</code></td><td class="act">กดปุ่ม บันทึก กรณีปรับปรุงยอดยกมา ให้ส่งข้อมูลไปที่ Api : 2.2.7</td><td class="apis"><a class="api g2" href="#api-2.2.7" title="2.2.7 ปรับปรุงยอดเงินยกมา">2.2.7</a></td></tr></tbody></table>
+</section>
+<section class="screen chk" id="PS-19" data-search="ps-19 หน้าจอรวมข้อมูลศาลเจ้า (6 แท็บ) shrines/[id]/index.vue 1.1.7 2.2.3 2.2.4 3.1.1">
+  <header>
+    <div class="ps">PS-19</div>
+    <div class="meta"><h3>หน้าจอรวมข้อมูลศาลเจ้า (6 แท็บ)</h3>
+      <div class="sub"><code>shrines/[id]/index.vue</code> · เดิม: createData.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.7" title="1.1.7 ขอเลขที่ใบคำร้อง (Document Control)">1.1.7</a> <a class="api g2" href="#api-2.2.3" title="2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่">2.2.3</a> <a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g3" href="#api-3.1.1" title="3.1.1 ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)">3.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">กรณีนำเข้าข้อมูลใหม่ ให้ขอเลขทะเบียนศาลเจ้าจาก Api : 2.2.3 และขอเลขที่เอกสารจาก Api : 1.1.7</td><td class="apis"><a class="api g2" href="#api-2.2.3" title="2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่">2.2.3</a> <a class="api g1" href="#api-1.1.7" title="1.1.7 ขอเลขที่ใบคำร้อง (Document Control)">1.1.7</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">กรณีเข้าจากหน้าจอ PS-16 หรือ PS-17 ให้ดึงข้อมูลศาลเจ้าทั้งหมดจาก Api : 3.1.1 มาแสดงในทุกแท็บ</td><td class="apis"><a class="api g3" href="#api-3.1.1" title="3.1.1 ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)">3.1.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ยืนยันบันทึกศาลเจ้าทั้งหมด</b> <code>saveAll</code></td><td class="act">เฉพาะโหมดนำเข้าข้อมูลใหม่: แทนที่จะมีปุ่มบันทึกแยกในแต่ละแท็บ (1-4) ให้มีปุ่ม &quot;ยืนยันบันทึกศาลเจ้าทั้งหมด&quot; ปุ่มเดียวที่ท้ายหน้าจอ PS-19 ส่งข้อมูลทุกแท็บรวมกันไปที่ Api : 2.2.4 (payload ขยาย มี officers[]/assets[]/assets[].rentals[]) ในคำขอเดียว — ฝั่ง server insert ต่อเนื่อง (ศาลเจ้า → ผู้จัดการปกครอง → ทรัพย์สิน → สัญญาเช่า) ในทรานแซกชันเดียวแบบ all-or-nothing พังจุดใดจุดหนึ่ง rollback ทั้งหมด ไม่มีข้อมูลค้างครึ่งเดียว · เมื่อพัง ให้อ่านค่า failedStep จาก response (เช่น &quot;assets[1].rentals[0]&quot;) แล้วสลับไปแท็บ/เลื่อนไปแถวที่ผิดให้ผู้ใช้แก้ พร้อมแสดง errorMessage ด้วย MessageBox · สำเร็จแล้วจึงนำ shrineId ที่ได้กลับไปเปิดแท็บ 5-6 (บัญชี/รูปภาพ) ให้ใช้งานได้ต่อ</td><td class="apis"><a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ย้อนกลับ</b> <code>back</code> — กลับไปหน้าค้นหา (PS-16)</div>
+</section>
+<section class="screen chk" id="PS-20" data-search="ps-20 ข้อมูลศาลเจ้า (แท็บที่ 1) shrines/components/shrinedatatab.vue 1.1.3 1.1.7 2.2.3 2.2.4 2.2.5 2.2.6 2.2.9">
+  <header>
+    <div class="ps">PS-20</div>
+    <div class="meta"><h3>ข้อมูลศาลเจ้า (แท็บที่ 1)</h3>
+      <div class="sub"><code>shrines/components/ShrineDataTab.vue</code> · เดิม: TabAddShrine.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g1" href="#api-1.1.7" title="1.1.7 ขอเลขที่ใบคำร้อง (Document Control)">1.1.7</a> <a class="api g2" href="#api-2.2.3" title="2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่">2.2.3</a> <a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a> <a class="api g2" href="#api-2.2.6" title="2.2.6 ปรับปรุงสถานะศาลเจ้า">2.2.6</a> <a class="api g2" href="#api-2.2.9" title="2.2.9 จำหน่ายทะเบียนศาลเจ้า">2.2.9</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">กดขอเลขทะเบียนศาลเจ้า ให้ดึงเลขถัดไปจาก Api : 2.2.3 (กรณีไม่พบเลขจาก Api : 1.1.7)</td><td class="apis"><a class="api g2" href="#api-2.2.3" title="2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่">2.2.3</a> <a class="api g1" href="#api-1.1.7" title="1.1.7 ขอเลขที่ใบคำร้อง (Document Control)">1.1.7</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด และ อำเภอ</b></td><td class="act">ช่อง จังหวัด และ อำเภอ ดึงข้อมูลจาก Api : 1.1.3</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>เพิ่มข้อมูล</b> <code>addShrine</code></td><td class="act">กดปุ่ม เพิ่มข้อมูล กรณีนำเข้าข้อมูลใหม่ — เก็บข้อมูลแท็บนี้ไว้ใน state ชั่วคราวของหน้าจอแม่ PS-19 ก่อน ยังไม่ยิง Api ทันที จนกว่าจะกดปุ่ม &quot;ยืนยันบันทึกศาลเจ้าทั้งหมด&quot; ที่ PS-19 ซึ่งจะส่งรวมทุกแท็บไปที่ Api : 2.2.4 ในคำขอเดียว (ดู PS-19 ข้อ 11-13)</td><td class="apis"><a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>editShrine</code></td><td class="act">กดปุ่ม ปรับปรุง กรณีวัตถุประสงค์เป็น 1 ปรับปรุงข้อมูลทะเบียน ส่งข้อมูลไปที่ Api : 2.2.5</td><td class="apis"><a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>editShrine</code></td><td class="act">กดปุ่ม ปรับปรุง กรณีวัตถุประสงค์เป็น 2 ปรับปรุงสถานะศาลเจ้า ส่งข้อมูลไปที่ Api : 2.2.6</td><td class="apis"><a class="api g2" href="#api-2.2.6" title="2.2.6 ปรับปรุงสถานะศาลเจ้า">2.2.6</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>จำหน่าย</b> <code>cancelShrine</code></td><td class="act">กดปุ่ม จำหน่าย ให้ระบุสาเหตุแล้วส่งไปที่ Api : 2.2.9 โดยส่ง source ตามสิทธิ์ผู้ใช้ (office หรือ center)</td><td class="apis"><a class="api g2" href="#api-2.2.9" title="2.2.9 จำหน่ายทะเบียนศาลเจ้า">2.2.9</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ก่อนหน้า</b> <code>back</code> — กลับไปหน้าค้นหา · <b>คืนค่าเดิม</b> <code>clearData</code> — ล้างข้อมูลกลับเป็นค่าเดิม · <b>พิมพ์</b> <code>print</code> — ออกเอกสารทะเบียนศาลเจ้า</div>
+</section>
+<section class="screen chk" id="PS-21" data-search="ps-21 ข้อมูลศาลเจ้า (รายละเอียด) shrines/components/shrinedetailsubtab.vue 1.1.2 1.1.3 1.1.5 2.2.4 2.2.5">
+  <header>
+    <div class="ps">PS-21</div>
+    <div class="meta"><h3>ข้อมูลศาลเจ้า (รายละเอียด)</h3>
+      <div class="sub"><code>shrines/components/ShrineDetailSubTab.vue</code> · เดิม: SubTabDataShrine.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a> <a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a> <a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">การบันทึกข้อมูลดำเนินการที่ปุ่มของหน้าจอแม่ PS-20 ผ่าน Api : 2.2.4 หรือ Api : 2.2.5</td><td class="apis"><a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด / อำเภอ-เขต / ตำบล-แขวง ที…</b></td><td class="act">ช่อง จังหวัด / อำเภอ-เขต / ตำบล-แขวง ที่ตั้งศาลเจ้า ดึงข้อมูลจาก Api : 1.1.3 และผูกกันเป็นลำดับชั้น</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>รหัสสำนักทะเบียน</b></td><td class="act">ช่อง รหัสสำนักทะเบียน ดึงข้อมูลจาก Api : 1.1.2</td><td class="apis"><a class="api g1" href="#api-1.1.2" title="1.1.2 ค้นหาสำนักทะเบียน (Rcode)">1.1.2</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อระบุ เลขรหัสประจำบ้าน ให้ดึงข…</b></td><td class="act">เมื่อระบุ เลขรหัสประจำบ้าน ให้ดึงข้อมูลที่ตั้งมาแสดงอัตโนมัติจาก Api : 1.1.5</td><td class="apis"><a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ค้นหาจากเลขรหัสประจำบ้าน</b> <code>searchHouse</code> — ดึงข้อมูลที่ตั้งอัตโนมัติ</div><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></div>
+</section>
+<section class="screen chk" id="PS-22" data-search="ps-22 ประวัติความเป็นมา (ศาลเจ้า) shrines/components/historysubtab.vue 2.2.4 2.2.5">
+  <header>
+    <div class="ps">PS-22</div>
+    <div class="meta"><h3>ประวัติความเป็นมา (ศาลเจ้า)</h3>
+      <div class="sub"><code>shrines/components/HistorySubTab.vue</code> · เดิม: SubTabHistory.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">การบันทึกข้อมูลดำเนินการที่ปุ่มของหน้าจอแม่ PS-20 ผ่าน Api : 2.2.4 หรือ Api : 2.2.5</td><td class="apis"><a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></td></tr></tbody></table><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></div>
+</section>
+<section class="screen chk" id="PS-23" data-search="ps-23 ผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง (แท็บที่ 2) shrines/components/officertab.vue 2.3.1">
+  <header>
+    <div class="ps">PS-23</div>
+    <div class="meta"><h3>ผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง (แท็บที่ 2)</h3>
+      <div class="sub"><code>shrines/components/OfficerTab.vue</code> · เดิม: TabAddOfficer.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายชื่อผู้จัดการปกครองของศาลเจ้าจาก Api : 2.3.1 โดยเรียงลำดับตามวันที่แต่งตั้ง</td><td class="apis"><a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a></td></tr></tbody></table>
+</section>
+<section class="screen chk" id="PS-24" data-search="ps-24 รายชื่อผู้จัดการปกครองทั้งหมด shrines/components/officerlistsubtab.vue 2.3.1">
+  <header>
+    <div class="ps">PS-24</div>
+    <div class="meta"><h3>รายชื่อผู้จัดการปกครองทั้งหมด</h3>
+      <div class="sub"><code>shrines/components/OfficerListSubTab.vue</code> · เดิม: SubTableOfficer.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงรายชื่อที่ดึงจาก Api : 2.3.1 ในตาราง</td><td class="apis"><a class="api g2" href="#api-2.3.1" title="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">2.3.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>พิมพ์</b> <code>print</code> — ออกรายงานรายชื่อผู้จัดการปกครอง · <b>Export Excel</b> <code>exportExcel</code> — ส่งออกข้อมูลเป็นไฟล์ Excel · <b>แสดงรายละเอียด</b> <code>showData</code> — แก้ไขรายชื่อที่เลือก · <b>รายการใหม่</b> <code>newItem</code> — เพิ่มรายชื่อใหม่</div>
+</section>
+<section class="screen chk" id="PS-25" data-search="ps-25 รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง shrines/components/officerdetailsubtab.vue 1.1.3 1.1.4 1.1.5 1.1.6 2.3.2 2.3.3">
+  <header>
+    <div class="ps">PS-25</div>
+    <div class="meta"><h3>รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</h3>
+      <div class="sub"><code>shrines/components/OfficerDetailSubTab.vue</code> · เดิม: SubTabDataOfficer.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a> <a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a> <a class="api g1" href="#api-1.1.6" title="1.1.6 ค้นหารหัสอาชีพ">1.1.6</a> <a class="api g2" href="#api-2.3.2" title="2.3.2 เพิ่มข้อมูลผู้จัดการปกครอง">2.3.2</a> <a class="api g2" href="#api-2.3.3" title="2.3.3 ปรับปรุงข้อมูลผู้จัดการปกครอง">2.3.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด / อำเภอ / ตำบล</b></td><td class="act">ช่อง จังหวัด / อำเภอ / ตำบล ดึงข้อมูลจาก Api : 1.1.3 และผูกกันเป็นลำดับชั้น</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>อาชีพ</b></td><td class="act">ช่อง อาชีพ ดึงข้อมูลจาก Api : 1.1.6</td><td class="apis"><a class="api g1" href="#api-1.1.6" title="1.1.6 ค้นหารหัสอาชีพ">1.1.6</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อระบุเลขประจำตัวประชาชนครบ 13…</b></td><td class="act">เมื่อระบุเลขประจำตัวประชาชนครบ 13 หลัก ให้ดึงข้อมูลบุคคลมาแสดงอัตโนมัติจาก Api : 1.1.4</td><td class="apis"><a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อม…</b></td><td class="act">เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อมูลที่อยู่ตามทะเบียนบ้านจาก Api : 1.1.5</td><td class="apis"><a class="api g1" href="#api-1.1.5" title="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)">1.1.5</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึกข้อมูล</b> <code>saveOfficer</code></td><td class="act">กดปุ่ม บันทึกข้อมูล กรณีเพิ่มรายการใหม่ (ลำดับ = 0) — โหมดแก้ไขข้อมูล (editData) ส่งข้อมูลไปที่ Api : 2.3.2 ทันที · โหมดนำเข้าข้อมูลใหม่ (createData) เก็บไว้ใน state ชั่วคราวของ PS-19 ก่อน รอส่งรวมตอนกด &quot;ยืนยันบันทึกศาลเจ้าทั้งหมด&quot; (ดู PS-19 ข้อ 11-13)</td><td class="apis"><a class="api g2" href="#api-2.3.2" title="2.3.2 เพิ่มข้อมูลผู้จัดการปกครอง">2.3.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>editOfficer</code></td><td class="act">กดปุ่ม ปรับปรุง กรณีแก้ไขรายการ (ลำดับ &gt; 0) ส่งข้อมูลไปที่ Api : 2.3.3</td><td class="apis"><a class="api g2" href="#api-2.3.3" title="2.3.3 ปรับปรุงข้อมูลผู้จัดการปกครอง">2.3.3</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>รายการใหม่</b> <code>newItem</code> — ล้างข้อมูลในกรอบ · <b>พิมพ์</b> <code>print</code> — ออกเอกสารรายบุคคล</div>
+</section>
+<section class="screen chk" id="PS-26" data-search="ps-26 ข้อมูลทรัพย์สิน (แท็บที่ 3) shrines/components/assettab.vue 2.4.1">
+  <header>
+    <div class="ps">PS-26</div>
+    <div class="meta"><h3>ข้อมูลทรัพย์สิน (แท็บที่ 3)</h3>
+      <div class="sub"><code>shrines/components/AssetTab.vue</code> · เดิม: TabAsset.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการทรัพย์สินของศาลเจ้าจาก Api : 2.4.1</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr></tbody></table>
+</section>
+<section class="screen chk" id="PS-27" data-search="ps-27 รายการทรัพย์สินทั้งหมด shrines/components/assetlistsubtab.vue 2.4.1 2.5.1">
+  <header>
+    <div class="ps">PS-27</div>
+    <div class="meta"><h3>รายการทรัพย์สินทั้งหมด</h3>
+      <div class="sub"><code>shrines/components/AssetListSubTab.vue</code> · เดิม: SubTableAsset.vue + dialog แสดงรูปทรัพย์สิน</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a> <a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงรายการทรัพย์สินที่ดึงจาก Api : 2.4.1 ในตาราง</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">คอลัมน์ พร้อมให้เช่า แสดงป้ายสถานะจากฟิลด์ rentable ของ Api : 2.4.1 (สีเขียว = พร้อมให้เช่า, สีเหลือง = ยังกำหนดอัตราไม่ครบ) — เป็นข้อมูลใหม่ที่ระบบเดิมไม่มี</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>แสดงรูป</b> <code>showImage</code></td><td class="act">กดปุ่มรูปภาพในคอลัมน์ แสดงรูป ให้เปิดกรอบแสดงรูปภาพของทรัพย์สินรายการนั้น ดึงข้อมูลจาก Api : 2.5.1 โดยส่ง assetId</td><td class="apis"><a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>รีเฟรช</b> <code>refresh</code></td><td class="act">กดปุ่ม รีเฟรช ให้ดึงรายการทรัพย์สินใหม่จาก Api : 2.4.1 (ซ่อนปุ่มกรณีเป็นโหมดนำเข้าข้อมูลใหม่)</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายละเอียด</b> <code>showData</code> — แก้ไขทรัพย์สินที่เลือก · <b>รายการใหม่</b> <code>newItem</code> — เพิ่มทรัพย์สินใหม่ · <b>ปิด</b> <code>closeImage</code> — ปิดกรอบแสดงรูปภาพ</div>
+</section>
+<section class="screen chk" id="PS-28" data-search="ps-28 รายละเอียดทรัพย์สิน shrines/components/assetdetailsubtab.vue 1.1.3 2.4.3 2.4.4 2.7.1">
+  <header>
+    <div class="ps">PS-28</div>
+    <div class="meta"><h3>รายละเอียดทรัพย์สิน</h3>
+      <div class="sub"><code>shrines/components/AssetDetailSubTab.vue</code> · เดิม: SubTabDataAsset.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g2" href="#api-2.4.3" title="2.4.3 เพิ่มข้อมูลทรัพย์สิน">2.4.3</a> <a class="api g2" href="#api-2.4.4" title="2.4.4 ปรับปรุงข้อมูลทรัพย์สิน">2.4.4</a> <a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด / อำเภอ / ตำบล ที่ตั้งทรัพ…</b></td><td class="act">ช่อง จังหวัด / อำเภอ / ตำบล ที่ตั้งทรัพย์สิน ดึงข้อมูลจาก Api : 1.1.3</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อเลือกประเภททรัพย์สิน ให้ดึงวั…</b></td><td class="act">เมื่อเลือกประเภททรัพย์สิน ให้ดึงวัตถุประสงค์การเช่าที่สอดคล้องกันจาก Api : 2.7.1 โดยส่ง groupType</td><td class="apis"><a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>รายการใหม่</b> <code>newItem</code></td><td class="act">กดปุ่ม บันทึก กรณีเพิ่มรายการใหม่ — โหมดแก้ไขข้อมูล (editData) ส่งข้อมูลไปที่ Api : 2.4.3 ทันที · โหมดนำเข้าข้อมูลใหม่ (createData) เก็บไว้ใน state ชั่วคราวของ PS-19 ก่อน รอส่งรวมตอนกด &quot;ยืนยันบันทึกศาลเจ้าทั้งหมด&quot; (ดู PS-19 ข้อ 11-13)</td><td class="apis"><a class="api g2" href="#api-2.4.3" title="2.4.3 เพิ่มข้อมูลทรัพย์สิน">2.4.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>editAsset</code></td><td class="act">กดปุ่ม ปรับปรุง กรณีแก้ไขรายการ ส่งข้อมูลไปที่ Api : 2.4.4</td><td class="apis"><a class="api g2" href="#api-2.4.4" title="2.4.4 ปรับปรุงข้อมูลทรัพย์สิน">2.4.4</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>บันทึก</b> <code>saveAsset</code> — เพิ่มทรัพย์สินใหม่</div><div class="warn">ประกาศไว้ในตาราง API แต่ไม่พบการอ้างถึงใน Exit criteria: <a class="api g2" href="#api-2.4.2" title="2.4.2 ค้นหารายละเอียดทรัพย์สิน">2.4.2</a></div>
+</section>
+<section class="screen chk" id="PS-29" data-search="ps-29 ข้อมูลการเช่าทรัพย์สิน (แท็บที่ 4) shrines/components/rentaltab.vue 2.6.2 3.1.2">
+  <header>
+    <div class="ps">PS-29</div>
+    <div class="meta"><h3>ข้อมูลการเช่าทรัพย์สิน (แท็บที่ 4)</h3>
+      <div class="sub"><code>shrines/components/RentalTab.vue</code> · เดิม: TabRental.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.6.2" title="2.6.2 ค้นหารายการเช่าทั้งหมดของศาลเจ้า">2.6.2</a> <a class="api g3" href="#api-3.1.2" title="3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน">3.1.2</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการสัญญาเช่าทั้งหมดของศาลเจ้าจาก Api : 2.6.2</td><td class="apis"><a class="api g2" href="#api-2.6.2" title="2.6.2 ค้นหารายการเช่าทั้งหมดของศาลเจ้า">2.6.2</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ตรวจสอบความพร้อมให้เช่าของทรัพย์สินที่เลือกจาก Api : 3.1.2 เพื่อควบคุมการเปิด/ปิดปุ่มบันทึกในแท็บย่อย PS-31</td><td class="apis"><a class="api g3" href="#api-3.1.2" title="3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน">3.1.2</a></td></tr></tbody></table>
+</section>
+<section class="screen chk" id="PS-30" data-search="ps-30 รายการเช่าทั้งหมด shrines/components/rentallistsubtab.vue 2.6.2 2.7.1 2.7.4 3.1.2 3.1.3">
+  <header>
+    <div class="ps">PS-30</div>
+    <div class="meta"><h3>รายการเช่าทั้งหมด</h3>
+      <div class="sub"><code>shrines/components/RentalListSubTab.vue</code> · เดิม: SubTableRental.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.6.2" title="2.6.2 ค้นหารายการเช่าทั้งหมดของศาลเจ้า">2.6.2</a> <a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a> <a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a> <a class="api g3" href="#api-3.1.2" title="3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน">3.1.2</a> <a class="api g3" href="#api-3.1.3" title="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)">3.1.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงรายการสัญญาเช่าที่ดึงจาก Api : 2.6.2 ในตาราง</td><td class="apis"><a class="api g2" href="#api-2.6.2" title="2.6.2 ค้นหารายการเช่าทั้งหมดของศาลเจ้า">2.6.2</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ก่อนเปิดกรอบเพิ่มสัญญาใหม่ ให้ตรวจสอบความพร้อมให้เช่าของทรัพย์สินจาก Api : 3.1.2 หากยังไม่พร้อมให้แสดงข้อความเตือนและปิดปุ่มบันทึก</td><td class="apis"><a class="api g3" href="#api-3.1.2" title="3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน">3.1.2</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อเลือกรายการ ให้ดึงข้อมูลตาราง…</b></td><td class="act">เมื่อเลือกรายการ ให้ดึงข้อมูลตารางรหัสการเช่ามาเตรียมไว้จาก Api : 3.1.3 ในครั้งเดียว (ระบบเดิมเรียก Api : 2.7.1, 2.7.4 และ 2.7.7 ต่อเนื่องกัน 3 ครั้ง)</td><td class="apis"><a class="api g3" href="#api-3.1.3" title="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)">3.1.3</a> <a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a> <a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายละเอียด</b> <code>showData</code> — แก้ไขสัญญาเช่าที่เลือก · <b>รายการใหม่</b> <code>newItem</code> — เพิ่มสัญญาเช่าใหม่</div><div class="warn">ประกาศไว้ในตาราง API แต่ไม่พบการอ้างถึงใน Exit criteria: <a class="api g2" href="#api-2.6.1" title="2.6.1 ค้นหารายการเช่าของทรัพย์สิน">2.6.1</a></div><div class="warn">อ้างถึงใน Exit criteria แต่ไม่ได้ประกาศในตาราง API: <a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a> <a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a></div>
+</section>
+<section class="screen chk" id="PS-31" data-search="ps-31 รายละเอียดสัญญาเช่า shrines/components/rentaldetailsubtab.vue 1.1.4 2.6.3 2.6.4 2.6.5 2.7.10 3.1.2 3.1.3">
+  <header>
+    <div class="ps">PS-31</div>
+    <div class="meta"><h3>รายละเอียดสัญญาเช่า</h3>
+      <div class="sub"><code>shrines/components/RentalDetailSubTab.vue</code> · เดิม: SubTabDataRental.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a> <a class="api g2" href="#api-2.6.3" title="2.6.3 เพิ่มข้อมูลการเช่า">2.6.3</a> <a class="api g2" href="#api-2.6.4" title="2.6.4 ปรับปรุงข้อมูลการเช่า">2.6.4</a> <a class="api g2" href="#api-2.6.5" title="2.6.5 จำหน่ายข้อมูลการเช่า">2.6.5</a> <a class="api g2" href="#api-2.7.10" title="2.7.10 ค้นหาอายุสัญญาเช่า">2.7.10</a> <a class="api g3" href="#api-3.1.2" title="3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน">3.1.2</a> <a class="api g3" href="#api-3.1.3" title="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)">3.1.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">กรณี Api : 2.6.3 ตอบรหัส 409 ให้แสดงข้อความจาก errorMessage ด้วย MessageBox เช่น &quot;ทรัพย์สินยังไม่ได้กำหนดอัตราค่าเช่า&quot; (ระบบเดิมไม่มีการตรวจสอบนี้)</td><td class="apis"><a class="api g2" href="#api-2.6.3" title="2.6.3 เพิ่มข้อมูลการเช่า">2.6.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>เช่าเพื่อ (วัตถุประสงค์) / อัตรา /…</b></td><td class="act">ช่อง เช่าเพื่อ (วัตถุประสงค์) / อัตรา / ทำเล ผูกกันเป็นลำดับชั้น 3 ชั้น โดยดึงข้อมูลทั้งหมดครั้งเดียวจาก Api : 3.1.3</td><td class="apis"><a class="api g3" href="#api-3.1.3" title="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)">3.1.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>ต่ออายุ (จำนวนปี)</b></td><td class="act">ช่อง ต่ออายุ (จำนวนปี) ดึงข้อมูลจาก Api : 2.7.10 หรือจากฟิลด์ rentalAges ของ Api : 3.1.3 และเมื่อเลือกให้แสดงค่า คิด % ที่สอดคล้องกัน</td><td class="apis"><a class="api g2" href="#api-2.7.10" title="2.7.10 ค้นหาอายุสัญญาเช่า">2.7.10</a> <a class="api g3" href="#api-3.1.3" title="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)">3.1.3</a></td></tr><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อระบุเลขประจำตัวประชาชนผู้เช่า…</b></td><td class="act">เมื่อระบุเลขประจำตัวประชาชนผู้เช่าครบ 13 หลัก ให้ดึงข้อมูลบุคคลมาแสดงอัตโนมัติจาก Api : 1.1.4</td><td class="apis"><a class="api g1" href="#api-1.1.4" title="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)">1.1.4</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>saveRental</code></td><td class="act">ตรวจสอบความพร้อมให้เช่าของทรัพย์สินจาก Api : 3.1.2 ก่อนเปิดให้บันทึก — กรณี rentable เป็น false ให้ปิดปุ่ม บันทึก และแสดงข้อความจากฟิลด์ message เช่น &quot;ทรัพย์สินยังไม่ได้กำหนดอัตราค่าเช่าและทำเล&quot;</td><td class="apis"><a class="api g3" href="#api-3.1.2" title="3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน">3.1.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>รายการใหม่</b> <code>newItem</code></td><td class="act">กดปุ่ม บันทึก กรณีเพิ่มรายการใหม่ (ลำดับการเช่า = 0) — โหมดแก้ไขข้อมูล (editData) ส่งข้อมูลไปที่ Api : 2.6.3 ทันที (ตรวจ 3.1.2 ก่อนเปิดปุ่มตามข้อ 2) · โหมดนำเข้าข้อมูลใหม่ (createData) เก็บไว้ใน state ชั่วคราวของ PS-19 ก่อน (ข้ามการเรียก 3.1.2 เพราะ asset ยังไม่ถูกสร้างจริง ใช้ผลจาก 3.1.3 ที่โหลดไว้ตรวจแทน) รอส่งรวมตอนกด &quot;ยืนยันบันทึกศาลเจ้าทั้งหมด&quot; (ดู PS-19 ข้อ 11-13)</td><td class="apis"><a class="api g2" href="#api-2.6.3" title="2.6.3 เพิ่มข้อมูลการเช่า">2.6.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>editRental</code></td><td class="act">กดปุ่ม ปรับปรุง กรณีแก้ไขรายการ ส่งข้อมูลไปที่ Api : 2.6.4</td><td class="apis"><a class="api g2" href="#api-2.6.4" title="2.6.4 ปรับปรุงข้อมูลการเช่า">2.6.4</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>จำหน่าย</b> <code>cancelRental</code></td><td class="act">กดปุ่ม จำหน่าย ให้ระบุสาเหตุแล้วส่งไปที่ Api : 2.6.5</td><td class="apis"><a class="api g2" href="#api-2.6.5" title="2.6.5 จำหน่ายข้อมูลการเช่า">2.6.5</a></td></tr></tbody></table>
+</section>
+<section class="screen chk" id="PS-32" data-search="ps-32 ข้อมูลรายรับ-รายจ่าย (แท็บที่ 5) shrines/components/accounttab.vue 2.8.1 2.8.2 2.8.3">
+  <header>
+    <div class="ps">PS-32</div>
+    <div class="meta"><h3>ข้อมูลรายรับ-รายจ่าย (แท็บที่ 5)</h3>
+      <div class="sub"><code>shrines/components/AccountTab.vue</code> · เดิม: TabBalance.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.8.1" title="2.8.1 ค้นหารายการบัญชีรายรับ-รายจ่าย">2.8.1</a> <a class="api g2" href="#api-2.8.2" title="2.8.2 เพิ่มรายการบัญชีรายรับ-รายจ่าย">2.8.2</a> <a class="api g2" href="#api-2.8.3" title="2.8.3 ปรับปรุงรายการบัญชีรายรับ-รายจ่าย">2.8.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการบัญชีของศาลเจ้าจาก Api : 2.8.1 โดยส่ง detailYear และ detailMm ตามที่ระบุ (ระบบเดิมดึงทุกรายการมากรองที่หน้าจอ)</td><td class="apis"><a class="api g2" href="#api-2.8.1" title="2.8.1 ค้นหารายการบัญชีรายรับ-รายจ่าย">2.8.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึกข้อมูล</b> <code>saveAccount</code></td><td class="act">กดปุ่ม บันทึกข้อมูล กรณีไม่ได้เลือกแถวใด ส่งข้อมูลไปที่ Api : 2.8.2</td><td class="apis"><a class="api g2" href="#api-2.8.2" title="2.8.2 เพิ่มรายการบัญชีรายรับ-รายจ่าย">2.8.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึกข้อมูล</b> <code>saveAccount</code></td><td class="act">กดปุ่ม บันทึกข้อมูล กรณีเลือกแถวอยู่ ส่งข้อมูลไปที่ Api : 2.8.3</td><td class="apis"><a class="api g2" href="#api-2.8.3" title="2.8.3 ปรับปรุงรายการบัญชีรายรับ-รายจ่าย">2.8.3</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>คืนค่าเดิม</b> <code>clearData</code> — ล้างข้อมูลในกรอบ</div>
+</section>
+<section class="screen chk" id="PS-33" data-search="ps-33 รูปภาพศาลเจ้า (แท็บที่ 6) shrines/components/imagetab.vue 2.5.1 2.5.2 2.5.3 2.5.4">
+  <header>
+    <div class="ps">PS-33</div>
+    <div class="meta"><h3>รูปภาพศาลเจ้า (แท็บที่ 6)</h3>
+      <div class="sub"><code>shrines/components/ImageTab.vue</code> · เดิม: TabGetPicture.vue</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a> <a class="api g2" href="#api-2.5.2" title="2.5.2 เพิ่มรูปภาพ">2.5.2</a> <a class="api g2" href="#api-2.5.3" title="2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ">2.5.3</a> <a class="api g2" href="#api-2.5.4" title="2.5.4 ลบรูปภาพ">2.5.4</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการรูปภาพที่มีอยู่จาก Api : 2.5.1 โดยส่ง imageType และ assetId เป็นเงื่อนไข (ระบบเดิมดึงทั้งหมดมากรองที่หน้าจอ)</td><td class="apis"><a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>จัดเก็บ</b> <code>submit</code></td><td class="act">กดปุ่ม จัดเก็บ ให้แปลงไฟล์เป็น Base64 แล้วส่งไปที่ Api : 2.5.2</td><td class="apis"><a class="api g2" href="#api-2.5.2" title="2.5.2 เพิ่มรูปภาพ">2.5.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>updateAsset</code></td><td class="act">กดปุ่ม ปรับปรุง ให้ส่งข้อมูลไปที่ Api : 2.5.3 เพื่อแก้ไขลักษณะภาพหรือรหัสทรัพย์สินที่ผูกไว้</td><td class="apis"><a class="api g2" href="#api-2.5.3" title="2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ">2.5.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ลบรูปภาพ</b> <code>deleteImg</code></td><td class="act">กดปุ่ม ลบรูปภาพ ให้ยืนยันก่อนแล้วส่งไปที่ Api : 2.5.4 (ระบบตอบรหัส 204)</td><td class="apis"><a class="api g2" href="#api-2.5.4" title="2.5.4 ลบรูปภาพ">2.5.4</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ค้นหารูปภาพ</b> <code>pickFile</code> — เลือกไฟล์ภาพจากเครื่อง · <b>+</b> <code>zoomIn</code> — ขยายภาพ · <b>-</b> <code>zoomOut</code> — ย่อภาพ · <b>100%</b> <code>zoomReset</code> — ขนาดปกติ · <b>พิมพ์</b> <code>print</code> — ออกเอกสารรูปภาพ · <b>ล้างหน้าจอ</b> <code>clearScreen</code> — ล้างภาพที่เลือกทั้งหมด · <b>ย้อนกลับ</b> <code>back</code> — กลับหน้าก่อนหน้า</div>
+</section>
+<section class="screen chk" id="PS-34" data-search="ps-34 ตารางรหัส : วัตถุประสงค์การเช่าทรัพย์สิน rental-config/purposes.vue 2.7.1 2.7.2 2.7.3">
+  <header>
+    <div class="ps">PS-34</div>
+    <div class="meta"><h3>ตารางรหัส : วัตถุประสงค์การเช่าทรัพย์สิน</h3>
+      <div class="sub"><code>rental-config/purposes.vue</code> · เดิม: tables/editTable.vue + dialog วัตถุประสงค์</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a> <a class="api g2" href="#api-2.7.2" title="2.7.2 เพิ่มวัตถุประสงค์การเช่า">2.7.2</a> <a class="api g2" href="#api-2.7.3" title="2.7.3 ปรับปรุงวัตถุประสงค์การเช่า">2.7.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการวัตถุประสงค์จาก Api : 2.7.1 โดยส่ง groupType ตามที่เลือก (ชื่อ query แก้จาก groudType เดิมที่พิมพ์ผิด)</td><td class="apis"><a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>เพิ่มข้อมูล</b> <code>openAdd</code></td><td class="act">กดปุ่ม เพิ่มข้อมูล ในกรอบ ให้ส่งข้อมูลไปที่ Api : 2.7.2</td><td class="apis"><a class="api g2" href="#api-2.7.2" title="2.7.2 เพิ่มวัตถุประสงค์การเช่า">2.7.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุงข้อมูล</b> <code>editData</code></td><td class="act">กดแถวในตารางเพื่อแก้ไข ให้เปิดกรอบพร้อมข้อมูลเดิม เมื่อกด ปรับปรุงข้อมูล ให้ส่งไปที่ Api : 2.7.3</td><td class="apis"><a class="api g2" href="#api-2.7.3" title="2.7.3 ปรับปรุงวัตถุประสงค์การเช่า">2.7.3</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เพิ่มข้อมูล (ในกรอบ)</b> <code>addData</code> — บันทึกวัตถุประสงค์ใหม่ · <b>ล้างข้อมูล</b> <code>clearData</code> — ล้างข้อมูลในกรอบ · <b>ปิด</b> <code>close</code> — ปิดกรอบ</div>
+</section>
+<section class="screen chk" id="PS-35" data-search="ps-35 ตารางรหัส : อัตราค่าเช่า rental-config/rates.vue 2.7.1 2.7.4 2.7.5 2.7.6">
+  <header>
+    <div class="ps">PS-35</div>
+    <div class="meta"><h3>ตารางรหัส : อัตราค่าเช่า</h3>
+      <div class="sub"><code>rental-config/rates.vue</code> · เดิม: tables/editTable2.vue + dialog อัตรา</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a> <a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a> <a class="api g2" href="#api-2.7.5" title="2.7.5 เพิ่มอัตราค่าเช่า">2.7.5</a> <a class="api g2" href="#api-2.7.6" title="2.7.6 ปรับปรุงอัตราค่าเช่า">2.7.6</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการอัตราค่าเช่าจาก Api : 2.7.4 โดยส่ง purposeId ตามที่เลือก</td><td class="apis"><a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>วัตถุประสงค์การเช่า</b></td><td class="act">ช่อง วัตถุประสงค์การเช่า ดึงข้อมูลจาก Api : 2.7.1 โดยส่ง groupType = 99 (ทุกประเภท)</td><td class="apis"><a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>เพิ่มข้อมูล</b> <code>openAdd</code></td><td class="act">กดปุ่ม เพิ่มข้อมูล ในกรอบ ให้ส่งข้อมูลไปที่ Api : 2.7.5</td><td class="apis"><a class="api g2" href="#api-2.7.5" title="2.7.5 เพิ่มอัตราค่าเช่า">2.7.5</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุงข้อมูล</b> <code>editData</code></td><td class="act">กดแถวในตารางเพื่อแก้ไข เมื่อกด ปรับปรุงข้อมูล ให้ส่งไปที่ Api : 2.7.6</td><td class="apis"><a class="api g2" href="#api-2.7.6" title="2.7.6 ปรับปรุงอัตราค่าเช่า">2.7.6</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เพิ่มข้อมูล (ในกรอบ)</b> <code>addData</code> — บันทึกอัตราใหม่ · <b>ล้างข้อมูล</b> <code>clearData</code> — ล้างข้อมูลในกรอบ · <b>ปิด</b> <code>close</code> — ปิดกรอบ</div>
+</section>
+<section class="screen chk" id="PS-36" data-search="ps-36 ตารางรหัส : ทำเล rental-config/sites.vue 2.7.1 2.7.7 2.7.8 2.7.9 3.1.3">
+  <header>
+    <div class="ps">PS-36</div>
+    <div class="meta"><h3>ตารางรหัส : ทำเล</h3>
+      <div class="sub"><code>rental-config/sites.vue</code> · เดิม: tables/editTable3.vue + dialog ทำเล</div></div>
+    <div class="tags"><a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a> <a class="api g2" href="#api-2.7.7" title="2.7.7 ค้นหาอัตราตามทำเล">2.7.7</a> <a class="api g2" href="#api-2.7.8" title="2.7.8 เพิ่มทำเล">2.7.8</a> <a class="api g2" href="#api-2.7.9" title="2.7.9 ปรับปรุงทำเล">2.7.9</a> <a class="api g3" href="#api-3.1.3" title="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)">3.1.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">สามารถดึงข้อมูลทั้ง 3 ชั้นในครั้งเดียวจาก Api : 3.1.3 (ระบบเดิมเรียก Api : 2.7.1 และ 2.7.4 ต่อเนื่องกัน)</td><td class="apis"><a class="api g3" href="#api-3.1.3" title="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)">3.1.3</a> <a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการทำเลจาก Api : 2.7.7 โดยส่ง rateId ตามที่เลือก</td><td class="apis"><a class="api g2" href="#api-2.7.7" title="2.7.7 ค้นหาอัตราตามทำเล">2.7.7</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>เพิ่มข้อมูล</b> <code>openAdd</code></td><td class="act">กดปุ่ม เพิ่มข้อมูล ในกรอบ ให้ส่งข้อมูลไปที่ Api : 2.7.8</td><td class="apis"><a class="api g2" href="#api-2.7.8" title="2.7.8 เพิ่มทำเล">2.7.8</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุงข้อมูล</b> <code>editData</code></td><td class="act">กดแถวในตารางเพื่อแก้ไข เมื่อกด ปรับปรุงข้อมูล ให้ส่งไปที่ Api : 2.7.9</td><td class="apis"><a class="api g2" href="#api-2.7.9" title="2.7.9 ปรับปรุงทำเล">2.7.9</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>เพิ่มข้อมูล (ในกรอบ)</b> <code>addData</code> — บันทึกทำเลใหม่ · <b>ล้างข้อมูล</b> <code>clearData</code> — ล้างข้อมูลในกรอบ · <b>ปิด</b> <code>close</code> — ปิดกรอบ</div><div class="warn">ประกาศไว้ในตาราง API แต่ไม่พบการอ้างถึงใน Exit criteria: <a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a></div>
+</section><h2 class="grp rep" id="sys-rep">ระบบรายงานศาลเจ้า (GEN-SHRINE-REPORT) <span class="cnt">5 หน้าจอ</span></h2>
+<section class="screen rep" id="PS-37" data-search="ps-37 หน้าจอเริ่มต้นระบบรายงานศาลเจ้า reports/index.vue 1.1.1">
+  <header>
+    <div class="ps">PS-37</div>
+    <div class="meta"><h3>หน้าจอเริ่มต้นระบบรายงานศาลเจ้า</h3>
+      <div class="sub"><code>reports/index.vue</code> · เดิม: Home.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.1" title="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)">1.1.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-event">เหตุการณ์</span><br><b>เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใ…</b></td><td class="act">เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใช้งาน (นายทะเบียน / สำนักทะเบียน) ที่แถบด้านบน ดึงข้อมูลจาก Api : 1.1.1</td><td class="apis"><a class="api g1" href="#api-1.1.1" title="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)">1.1.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>สารบัญศาลเจ้า</b> <code>menuShrineIndex</code> — ไปหน้าจอ PS-38 · <b>รายงานทะเบียนทรัพย์สิน</b> <code>menuAssetRegister</code> — ไปหน้าจอ PS-39 · <b>รายการส่งเก็บกรม</b> <code>menuAccSubmission</code> — ไปหน้าจอ PS-40 · <b>รายงานบัญชีรายรับ-รายจ่าย</b> <code>menuAccDetail</code> — ไปหน้าจอ PS-41</div>
+</section>
+<section class="screen rep" id="PS-38" data-search="ps-38 รายงานสารบัญศาลเจ้า reports/shrine-index.vue 1.1.3 3.2.1">
+  <header>
+    <div class="ps">PS-38</div>
+    <div class="meta"><h3>รายงานสารบัญศาลเจ้า</h3>
+      <div class="sub"><code>reports/shrine-index.vue</code> · เดิม: Shrine.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g3" href="#api-3.2.1" title="3.2.1 รายงานสารบัญศาลเจ้า">3.2.1</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงข้อมูลรายงานจาก Api : 3.2.1 โดยส่ง provinceCode และ amphurCode (00 = ทุกอำเภอ)</td><td class="apis"><a class="api g3" href="#api-3.2.1" title="3.2.1 รายงานสารบัญศาลเจ้า">3.2.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงจำนวนศาลเจ้าทั้งหมดจากฟิลด์ summary.totalShrines ของ Api : 3.2.1 ที่ส่วนท้ายรายงาน</td><td class="apis"><a class="api g3" href="#api-3.2.1" title="3.2.1 รายงานสารบัญศาลเจ้า">3.2.1</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด</b></td><td class="act">ช่อง จังหวัด ดึงข้อมูลจาก Api : 1.1.3 · เมื่อเลือกจังหวัดให้ดึงข้อมูลรายงานทันที</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>พิมพ์</b> <code>print</code></td><td class="act">กดปุ่ม พิมพ์ ให้ออกรายงานด้วย pdfmake ตามรูปแบบรายงานสารบัญศาลเจ้า หรือเรียก Api : 3.2.1 พร้อม format = pdf</td><td class="apis"><a class="api g3" href="#api-3.2.1" title="3.2.1 รายงานสารบัญศาลเจ้า">3.2.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายงาน</b> <code>search</code> — ดึงข้อมูลรายงาน</div>
+</section>
+<section class="screen rep" id="PS-39" data-search="ps-39 รายงานทะเบียนทรัพย์สิน reports/asset-register.vue 1.1.3 2.2.1 3.2.2">
+  <header>
+    <div class="ps">PS-39</div>
+    <div class="meta"><h3>รายงานทะเบียนทรัพย์สิน</h3>
+      <div class="sub"><code>reports/asset-register.vue</code> · เดิม: Asset.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a> <a class="api g3" href="#api-3.2.2" title="3.2.2 รายงานทะเบียนทรัพย์สิน">3.2.2</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงข้อมูลรายงานจาก Api : 3.2.2 โดยส่ง shrineId ตามที่เลือก</td><td class="apis"><a class="api g3" href="#api-3.2.2" title="3.2.2 รายงานทะเบียนทรัพย์สิน">3.2.2</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงผลรวมมูลค่าทรัพย์สินและเนื้อที่รวมจากฟิลด์ summary ของ Api : 3.2.2 ที่ส่วนท้ายรายงาน</td><td class="apis"><a class="api g3" href="#api-3.2.2" title="3.2.2 รายงานทะเบียนทรัพย์สิน">3.2.2</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด</b></td><td class="act">ช่อง จังหวัด ดึงข้อมูลจาก Api : 1.1.3</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>ศาลเจ้า</b></td><td class="act">ช่อง ศาลเจ้า ดึงรายการศาลเจ้าในจังหวัดที่เลือกจาก Api : 2.2.1 (ผูกกันเป็นลำดับชั้นกับช่องจังหวัด)</td><td class="apis"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>พิมพ์</b> <code>print</code></td><td class="act">กดปุ่ม พิมพ์ ให้ออกรายงานด้วย pdfmake หรือเรียก Api : 3.2.2 พร้อม format = pdf</td><td class="apis"><a class="api g3" href="#api-3.2.2" title="3.2.2 รายงานทะเบียนทรัพย์สิน">3.2.2</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายงาน</b> <code>search</code> — ดึงข้อมูลรายงาน</div>
+</section>
+<section class="screen rep" id="PS-40" data-search="ps-40 รายงานรายการส่งเก็บกรม reports/acc-submission.vue 1.1.3 3.2.3">
+  <header>
+    <div class="ps">PS-40</div>
+    <div class="meta"><h3>รายงานรายการส่งเก็บกรม</h3>
+      <div class="sub"><code>reports/acc-submission.vue</code> · เดิม: Acc.vue (ระบบเดิมยังพัฒนาไม่เสร็จ)</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g3" href="#api-3.2.3" title="3.2.3 รายงานรายการส่งเก็บกรม">3.2.3</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงข้อมูลรายงานจาก Api : 3.2.3 โดยส่ง provinceCode และ detailYear</td><td class="apis"><a class="api g3" href="#api-3.2.3" title="3.2.3 รายงานรายการส่งเก็บกรม">3.2.3</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด</b></td><td class="act">ช่อง จังหวัด ดึงข้อมูลจาก Api : 1.1.3</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>พิมพ์</b> <code>print</code></td><td class="act">กดปุ่ม พิมพ์ ให้ออกรายงานด้วย pdfmake หรือเรียก Api : 3.2.3 พร้อม format = pdf</td><td class="apis"><a class="api g3" href="#api-3.2.3" title="3.2.3 รายงานรายการส่งเก็บกรม">3.2.3</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายงาน</b> <code>search</code> — ดึงข้อมูลรายงาน</div>
+</section>
+<section class="screen rep" id="PS-41" data-search="ps-41 รายงานบัญชีรายรับ-รายจ่าย reports/acc-detail.vue 1.1.3 3.2.4">
+  <header>
+    <div class="ps">PS-41</div>
+    <div class="meta"><h3>รายงานบัญชีรายรับ-รายจ่าย</h3>
+      <div class="sub"><code>reports/acc-detail.vue</code> · เดิม: AccDetail.vue (ระบบเดิมยังพัฒนาไม่เสร็จ)</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g3" href="#api-3.2.4" title="3.2.4 รายงานบัญชีรายรับ-รายจ่าย">3.2.4</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงข้อมูลรายงานจาก Api : 3.2.4 โดยส่ง provinceCode, detailYear และ detailMm</td><td class="apis"><a class="api g3" href="#api-3.2.4" title="3.2.4 รายงานบัญชีรายรับ-รายจ่าย">3.2.4</a></td></tr><tr><td class="trig"><span class="kind k-field">ช่อง / Dropdown</span><br><b>จังหวัด</b></td><td class="act">ช่อง จังหวัด ดึงข้อมูลจาก Api : 1.1.3</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>พิมพ์</b> <code>print</code></td><td class="act">กดปุ่ม พิมพ์ ให้ออกรายงานด้วย pdfmake หรือเรียก Api : 3.2.4 พร้อม format = pdf</td><td class="apis"><a class="api g3" href="#api-3.2.4" title="3.2.4 รายงานบัญชีรายรับ-รายจ่าย">3.2.4</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายงาน</b> <code>search</code> — ดึงข้อมูลรายงาน</div>
+</section><h2 class="grp rwd" id="sys-rwd">ระบบศาลเจ้าดีเด่น (GEN-SHRINE-REWARD) <span class="cnt">1 หน้าจอ</span></h2>
+<section class="screen rwd" id="PS-42" data-search="ps-42 ศาลเจ้าดีเด่น (ประกาศรางวัลประจำปี) rewards/index.vue 1.1.3 2.2.1 2.9.1 2.9.2">
+  <header>
+    <div class="ps">PS-42</div>
+    <div class="meta"><h3>ศาลเจ้าดีเด่น (ประกาศรางวัลประจำปี)</h3>
+      <div class="sub"><code>rewards/index.vue</code> · เดิม: Reward.vue</div></div>
+    <div class="tags"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a> <a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a> <a class="api g2" href="#api-2.9.1" title="2.9.1 ค้นหารายการศาลเจ้าดีเด่น">2.9.1</a> <a class="api g2" href="#api-2.9.2" title="2.9.2 บันทึกรายการศาลเจ้าดีเด่น">2.9.2</a></div>
+  </header>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">กรณี Api : 2.9.2 ตอบรหัส 409 (รายการซ้ำ) ให้แสดงข้อความจาก errorMessage ด้วย MessageBox</td><td class="apis"><a class="api g2" href="#api-2.9.2" title="2.9.2 บันทึกรายการศาลเจ้าดีเด่น">2.9.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>save</code></td><td class="act">กดปุ่ม ค้นหา ให้ดึงรายการศาลเจ้าดีเด่นที่บันทึกไว้แล้วของปีนั้นจาก Api : 2.9.1</td><td class="apis"><a class="api g2" href="#api-2.9.1" title="2.9.1 ค้นหารายการศาลเจ้าดีเด่น">2.9.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ค้นหา</b> <code>search</code></td><td class="act">เมื่อค้นหาแล้ว ให้แสดงช่อง จังหวัด ดึงข้อมูลจาก Api : 1.1.3 เพื่อกรองรายการศาลเจ้าที่จะเลือก</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>เลือก</b> <code>selectShrine</code></td><td class="act">ตารางด้านซ้าย (รายการศาลเจ้าที่เลือกได้) ดึงข้อมูลจาก Api : 2.2.1 แสดงคอลัมน์ ศาลเจ้า / ที่อยู่ / (ปุ่มเลือก)</td><td class="apis"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>save</code></td><td class="act">กดปุ่ม บันทึก ให้ส่งรายการทั้งหมดไปที่ Api : 2.9.2 ในรูปแบบ array ครั้งเดียว</td><td class="apis"><a class="api g2" href="#api-2.9.2" title="2.9.2 บันทึกรายการศาลเจ้าดีเด่น">2.9.2</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ลบ</b> <code>deleteShrine</code> — นำศาลเจ้าออกจากรายการศาลเจ้าดีเด่น</div>
+</section>
+
+  <h2 class="grp" id="index">ดัชนี API → หน้าจอที่เรียกใช้ <span class="cnt">63 เส้น · โยงถึงหน้าจอได้ 60 เส้น</span></h2>
+<div class="apirow" id="api-1.1.1" data-search="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (sso login info)">
+  <div class="ah"><span class="api g1">1.1.1</span> <b>ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/sso/login/v1/info</code></div>
+  <ul><li><a href="#PS-01">PS-01</a> <span class="rn">หน้าจอเริ่มต้น และค้นหารายการคำขอทะเบียนศาลเจ้า</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใ…</li><li><a href="#PS-15">PS-15</a> <span class="rn">หน้าจอเริ่มต้นระบบจัดการข้อมูลศาลเจ้า</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใ…</li><li><a href="#PS-37">PS-37</a> <span class="rn">หน้าจอเริ่มต้นระบบรายงานศาลเจ้า</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อเข้าสู่ระบบ ให้แสดงข้อมูลผู้ใ…</li></ul>
+</div><div class="apirow" id="api-1.1.2" data-search="1.1.2 ค้นหาสำนักทะเบียน (rcode)">
+  <div class="ah"><span class="api g1">1.1.2</span> <b>ค้นหาสำนักทะเบียน (Rcode)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/tabdb/v1/rcode/</code></div>
+  <ul><li><a href="#PS-01">PS-01</a> <span class="rn">หน้าจอเริ่มต้น และค้นหารายการคำขอทะเบียนศาลเจ้า</span> — <span class="kind k-field">ช่อง / Dropdown</span> ออกให้ ณ (จังหวัด) และ อำเภอ/เขต</li><li><a href="#PS-04">PS-04</a> <span class="rn">ผู้ยื่นคำขอ (แท็บที่ 1)</span> — <span class="kind k-field">ช่อง / Dropdown</span> สำนักทะเบียน</li><li><a href="#PS-07">PS-07</a> <span class="rn">รายละเอียดศาลเจ้า (กรณีขอตั้งศาลเจ้า)</span> — <span class="kind k-field">ช่อง / Dropdown</span> รหัสสำนักทะเบียน</li><li><a href="#PS-21">PS-21</a> <span class="rn">ข้อมูลศาลเจ้า (รายละเอียด)</span> — <span class="kind k-field">ช่อง / Dropdown</span> รหัสสำนักทะเบียน</li></ul>
+</div><div class="apirow" id="api-1.1.3" data-search="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (catm)">
+  <div class="ah"><span class="api g1">1.1.3</span> <b>ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/tabdb-desc/v1/catm/list/cc/{cc}</code></div>
+  <ul><li><a href="#PS-04">PS-04</a> <span class="rn">ผู้ยื่นคำขอ (แท็บที่ 1)</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด / อำเภอ-เขต / ตำบล-แขวง</li><li><a href="#PS-07">PS-07</a> <span class="rn">รายละเอียดศาลเจ้า (กรณีขอตั้งศาลเจ้า)</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด / อำเภอ-เขต / ตำบล-แขวง ที่ตั้งศาลเจ้า</li><li><a href="#PS-09">PS-09</a> <span class="rn">ข้อมูลทรัพย์สิน / ขออุทิศที่ดิน อาคาร</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด / อำเภอ / ตำบล ที่ตั้งทรัพย์สิน</li><li><a href="#PS-16">PS-16</a> <span class="rn">ค้นหา/แก้ไขข้อมูลทะเบียนศาลเจ้า</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด และ อำเภอ</li><li><a href="#PS-18">PS-18</a> <span class="rn">แก้ไขข้อมูล (เลขทะเบียนศาลเจ้า / ยอดเงินยกมา)</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด และ อำเภอ</li><li><a href="#PS-20">PS-20</a> <span class="rn">ข้อมูลศาลเจ้า (แท็บที่ 1)</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด และ อำเภอ</li><li><a href="#PS-21">PS-21</a> <span class="rn">ข้อมูลศาลเจ้า (รายละเอียด)</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด / อำเภอ-เขต / ตำบล-แขวง ที่ตั้งศาลเจ้า</li><li><a href="#PS-25">PS-25</a> <span class="rn">รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด / อำเภอ / ตำบล</li><li><a href="#PS-28">PS-28</a> <span class="rn">รายละเอียดทรัพย์สิน</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด / อำเภอ / ตำบล ที่ตั้งทรัพย์สิน</li><li><a href="#PS-38">PS-38</a> <span class="rn">รายงานสารบัญศาลเจ้า</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด</li><li><a href="#PS-39">PS-39</a> <span class="rn">รายงานทะเบียนทรัพย์สิน</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด</li><li><a href="#PS-40">PS-40</a> <span class="rn">รายงานรายการส่งเก็บกรม</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด</li><li><a href="#PS-41">PS-41</a> <span class="rn">รายงานบัญชีรายรับ-รายจ่าย</span> — <span class="kind k-field">ช่อง / Dropdown</span> จังหวัด</li><li><a href="#PS-42">PS-42</a> <span class="rn">ศาลเจ้าดีเด่น (ประกาศรางวัลประจำปี)</span> — <span class="kind k-btn">ปุ่ม</span> ค้นหา</li></ul>
+</div><div class="apirow" id="api-1.1.4" data-search="1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ors)">
+  <div class="ah"><span class="api g1">1.1.4</span> <b>ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/ors/pop/v1/{pid}</code></div>
+  <ul><li><a href="#PS-04">PS-04</a> <span class="rn">ผู้ยื่นคำขอ (แท็บที่ 1)</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อระบุเลขประจำตัวประชาชนครบ 13…</li><li><a href="#PS-10">PS-10</a> <span class="rn">ข้อมูลผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง / ขอแต่งตั้งผู้จัดการศาลเจ้า</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อระบุเลขประจำตัวประชาชนครบ 13…</li><li><a href="#PS-25">PS-25</a> <span class="rn">รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อระบุเลขประจำตัวประชาชนครบ 13…</li><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อระบุเลขประจำตัวประชาชนผู้เช่า…</li></ul>
+</div><div class="apirow" id="api-1.1.5" data-search="1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ors)">
+  <div class="ah"><span class="api g1">1.1.5</span> <b>ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/ors/house/v1/{hid}</code></div>
+  <ul><li><a href="#PS-04">PS-04</a> <span class="rn">ผู้ยื่นคำขอ (แท็บที่ 1)</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อม…</li><li><a href="#PS-07">PS-07</a> <span class="rn">รายละเอียดศาลเจ้า (กรณีขอตั้งศาลเจ้า)</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อระบุ เลขรหัสประจำบ้าน ให้ดึงข…</li><li><a href="#PS-10">PS-10</a> <span class="rn">ข้อมูลผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง / ขอแต่งตั้งผู้จัดการศาลเจ้า</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อม…</li><li><a href="#PS-21">PS-21</a> <span class="rn">ข้อมูลศาลเจ้า (รายละเอียด)</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อระบุ เลขรหัสประจำบ้าน ให้ดึงข…</li><li><a href="#PS-25">PS-25</a> <span class="rn">รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อได้ข้อมูลบุคคลแล้ว ให้ดึงข้อม…</li></ul>
+</div><div class="apirow" id="api-1.1.6" data-search="1.1.6 ค้นหารหัสอาชีพ">
+  <div class="ah"><span class="api g1">1.1.6</span> <b>ค้นหารหัสอาชีพ</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/tabdb-desc/v1/occu/</code></div>
+  <ul><li><a href="#PS-04">PS-04</a> <span class="rn">ผู้ยื่นคำขอ (แท็บที่ 1)</span> — <span class="kind k-field">ช่อง / Dropdown</span> อาชีพ</li><li><a href="#PS-10">PS-10</a> <span class="rn">ข้อมูลผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง / ขอแต่งตั้งผู้จัดการศาลเจ้า</span> — <span class="kind k-field">ช่อง / Dropdown</span> อาชีพ</li><li><a href="#PS-25">PS-25</a> <span class="rn">รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</span> — <span class="kind k-field">ช่อง / Dropdown</span> อาชีพ</li></ul>
+</div><div class="apirow" id="api-1.1.7" data-search="1.1.7 ขอเลขที่ใบคำร้อง (document control)">
+  <div class="ah"><span class="api g1">1.1.7</span> <b>ขอเลขที่ใบคำร้อง (Document Control)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/gen/gendocctl/v1/{rcode}/5/0/0/</code></div>
+  <ul><li><a href="#PS-03">PS-03</a> <span class="rn">คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li><li><a href="#PS-19">PS-19</a> <span class="rn">หน้าจอรวมข้อมูลศาลเจ้า (6 แท็บ)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-20">PS-20</a> <span class="rn">ข้อมูลศาลเจ้า (แท็บที่ 1)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-1.1.8" data-search="1.1.8 ตรวจสอบบัตรประจำตัวประชาชน (smart card)">
+  <div class="ah"><span class="api g1">1.1.8</span> <b>ตรวจสอบบัตรประจำตัวประชาชน (Smart Card)</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/idcard/ccs/v1/checkcard/checkcardbylaser/</code></div>
+  <ul><li><a href="#PS-04">PS-04</a> <span class="rn">ผู้ยื่นคำขอ (แท็บที่ 1)</span> — <span class="kind k-btn">ปุ่ม</span> อ่านบัตรประจำตัวประชาชน</li></ul>
+</div><div class="apirow" id="api-2.1.1" data-search="2.1.1 เพิ่มข้อมูลคำขอ">
+  <div class="ah"><span class="api g2">2.1.1</span> <b>เพิ่มข้อมูลคำขอ</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/requests</code></div>
+  <ul><li><a href="#PS-03">PS-03</a> <span class="rn">คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li><li><a href="#PS-07">PS-07</a> <span class="rn">รายละเอียดศาลเจ้า (กรณีขอตั้งศาลเจ้า)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-08">PS-08</a> <span class="rn">ประวัติความเป็นมา (กรณีขอตั้งศาลเจ้า)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-09">PS-09</a> <span class="rn">ข้อมูลทรัพย์สิน / ขออุทิศที่ดิน อาคาร</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-10">PS-10</a> <span class="rn">ข้อมูลผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง / ขอแต่งตั้งผู้จัดการศาลเจ้า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-11">PS-11</a> <span class="rn">ขอถอดถอนผู้จัดการศาลเจ้า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-12">PS-12</a> <span class="rn">ขอทำสัญญาเช่า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-13">PS-13</a> <span class="rn">ขอเบิกจ่าย</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.1.2" data-search="2.1.2 ค้นหารายละเอียดคำขอ">
+  <div class="ah"><span class="api g2">2.1.2</span> <b>ค้นหารายละเอียดคำขอ</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/requests/{requestRcode}/{requestId}</code></div>
+  <ul><li><a href="#PS-01">PS-01</a> <span class="rn">หน้าจอเริ่มต้น และค้นหารายการคำขอทะเบียนศาลเจ้า</span> — <span class="kind k-btn">ปุ่ม</span> ตกลง</li><li><a href="#PS-02">PS-02</a> <span class="rn">รายการคำขอทะเบียนศาลเจ้า / รายการที่รอบันทึกผลพิจารณา</span> — <span class="kind k-btn">ปุ่ม</span> แสดงรายการ</li></ul>
+</div><div class="apirow" id="api-2.1.3" data-search="2.1.3 ค้นหารายการคำขอ (ตามสถานะ)">
+  <div class="ah"><span class="api g2">2.1.3</span> <b>ค้นหารายการคำขอ (ตามสถานะ)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/requests</code></div>
+  <ul><li><a href="#PS-02">PS-02</a> <span class="rn">รายการคำขอทะเบียนศาลเจ้า / รายการที่รอบันทึกผลพิจารณา</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-02">PS-02</a> <span class="rn">รายการคำขอทะเบียนศาลเจ้า / รายการที่รอบันทึกผลพิจารณา</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.1.4" data-search="2.1.4 ปรับปรุงข้อมูลคำขอ">
+  <div class="ah"><span class="api g2">2.1.4</span> <b>ปรับปรุงข้อมูลคำขอ</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/requests/{requestRcode}/{requestId}</code></div>
+  <ul><li><a href="#PS-03">PS-03</a> <span class="rn">คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ)</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
+</div><div class="apirow" id="api-2.1.5" data-search="2.1.5 ส่งคำขอเพื่อพิจารณา">
+  <div class="ah"><span class="api g2">2.1.5</span> <b>ส่งคำขอเพื่อพิจารณา</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/requests/{requestRcode}/{requestId}/submission</code></div>
+  <ul><li><a href="#PS-03">PS-03</a> <span class="rn">คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li><li><a href="#PS-14">PS-14</a> <span class="rn">สำหรับเจ้าหน้าที่ (แท็บที่ 4)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li></ul>
+</div><div class="apirow" id="api-2.1.6" data-search="2.1.6 บันทึกผลการพิจารณาคำขอ">
+  <div class="ah"><span class="api g2">2.1.6</span> <b>บันทึกผลการพิจารณาคำขอ</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/requests/{requestRcode}/{requestId}/result</code></div>
+  <ul><li><a href="#PS-14">PS-14</a> <span class="rn">สำหรับเจ้าหน้าที่ (แท็บที่ 4)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li></ul>
+</div><div class="apirow" id="api-2.1.7" data-search="2.1.7 จำหน่าย/ยกเลิกคำขอ">
+  <div class="ah"><span class="api g2">2.1.7</span> <b>จำหน่าย/ยกเลิกคำขอ</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/requests/{requestRcode}/{requestId}/cancellation</code></div>
+  <ul><li><a href="#PS-03">PS-03</a> <span class="rn">คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ)</span> — <span class="kind k-btn">ปุ่ม</span> จำหน่าย</li></ul>
+</div><div class="apirow" id="api-2.2.1" data-search="2.2.1 ค้นหารายการศาลเจ้า">
+  <div class="ah"><span class="api g2">2.2.1</span> <b>ค้นหารายการศาลเจ้า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines</code></div>
+  <ul><li><a href="#PS-05">PS-05</a> <span class="rn">รายละเอียดศาลเจ้า (แท็บที่ 2)</span> — <span class="kind k-field">ช่อง / Dropdown</span> ศาลเจ้าที่ดำเนินการ</li><li><a href="#PS-16">PS-16</a> <span class="rn">ค้นหา/แก้ไขข้อมูลทะเบียนศาลเจ้า</span> — <span class="kind k-btn">ปุ่ม</span> ค้นหา</li><li><a href="#PS-17">PS-17</a> <span class="rn">ตาราง (ผลการค้นหาศาลเจ้า)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-17">PS-17</a> <span class="rn">ตาราง (ผลการค้นหาศาลเจ้า)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-39">PS-39</a> <span class="rn">รายงานทะเบียนทรัพย์สิน</span> — <span class="kind k-field">ช่อง / Dropdown</span> ศาลเจ้า</li><li><a href="#PS-42">PS-42</a> <span class="rn">ศาลเจ้าดีเด่น (ประกาศรางวัลประจำปี)</span> — <span class="kind k-btn">ปุ่ม</span> เลือก</li></ul>
+</div><div class="apirow" id="api-2.2.2" data-search="2.2.2 ค้นหารายละเอียดศาลเจ้า">
+  <div class="ah"><span class="api g2">2.2.2</span> <b>ค้นหารายละเอียดศาลเจ้า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}</code></div>
+  <ul><li><a href="#PS-05">PS-05</a> <span class="rn">รายละเอียดศาลเจ้า (แท็บที่ 2)</span> — <span class="kind k-btn">ปุ่ม</span> เลือกศาลเจ้า</li><li><a href="#PS-17">PS-17</a> <span class="rn">ตาราง (ผลการค้นหาศาลเจ้า)</span> — <span class="kind k-btn">ปุ่ม</span> ตกลง</li></ul>
+</div><div class="apirow" id="api-2.2.3" data-search="2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่">
+  <div class="ah"><span class="api g2">2.2.3</span> <b>ขอเลขทะเบียนศาลเจ้าใหม่</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/next-id</code></div>
+  <ul><li><a href="#PS-03">PS-03</a> <span class="rn">คำขอทะเบียนศาลเจ้า (หน้าจอรวม 4 แท็บ)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-19">PS-19</a> <span class="rn">หน้าจอรวมข้อมูลศาลเจ้า (6 แท็บ)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-20">PS-20</a> <span class="rn">ข้อมูลศาลเจ้า (แท็บที่ 1)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.2.4" data-search="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">
+  <div class="ah"><span class="api g2">2.2.4</span> <b>เพิ่มข้อมูลทะเบียนศาลเจ้า</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines</code></div>
+  <ul><li><a href="#PS-19">PS-19</a> <span class="rn">หน้าจอรวมข้อมูลศาลเจ้า (6 แท็บ)</span> — <span class="kind k-btn">ปุ่ม</span> ยืนยันบันทึกศาลเจ้าทั้งหมด</li><li><a href="#PS-20">PS-20</a> <span class="rn">ข้อมูลศาลเจ้า (แท็บที่ 1)</span> — <span class="kind k-btn">ปุ่ม</span> เพิ่มข้อมูล</li><li><a href="#PS-21">PS-21</a> <span class="rn">ข้อมูลศาลเจ้า (รายละเอียด)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-22">PS-22</a> <span class="rn">ประวัติความเป็นมา (ศาลเจ้า)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.2.5" data-search="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">
+  <div class="ah"><span class="api g2">2.2.5</span> <b>ปรับปรุงข้อมูลทะเบียนศาลเจ้า</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}</code></div>
+  <ul><li><a href="#PS-20">PS-20</a> <span class="rn">ข้อมูลศาลเจ้า (แท็บที่ 1)</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li><li><a href="#PS-21">PS-21</a> <span class="rn">ข้อมูลศาลเจ้า (รายละเอียด)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-22">PS-22</a> <span class="rn">ประวัติความเป็นมา (ศาลเจ้า)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.2.6" data-search="2.2.6 ปรับปรุงสถานะศาลเจ้า">
+  <div class="ah"><span class="api g2">2.2.6</span> <b>ปรับปรุงสถานะศาลเจ้า</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/status</code></div>
+  <ul><li><a href="#PS-20">PS-20</a> <span class="rn">ข้อมูลศาลเจ้า (แท็บที่ 1)</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
+</div><div class="apirow" id="api-2.2.7" data-search="2.2.7 ปรับปรุงยอดเงินยกมา">
+  <div class="ah"><span class="api g2">2.2.7</span> <b>ปรับปรุงยอดเงินยกมา</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/beginning-balance</code></div>
+  <ul><li><a href="#PS-18">PS-18</a> <span class="rn">แก้ไขข้อมูล (เลขทะเบียนศาลเจ้า / ยอดเงินยกมา)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li></ul>
+</div><div class="apirow" id="api-2.2.8" data-search="2.2.8 ปรับปรุงเลขทะเบียนศาลเจ้า">
+  <div class="ah"><span class="api g2">2.2.8</span> <b>ปรับปรุงเลขทะเบียนศาลเจ้า</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/registration-number</code></div>
+  <ul><li><a href="#PS-18">PS-18</a> <span class="rn">แก้ไขข้อมูล (เลขทะเบียนศาลเจ้า / ยอดเงินยกมา)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li></ul>
+</div><div class="apirow" id="api-2.2.9" data-search="2.2.9 จำหน่ายทะเบียนศาลเจ้า">
+  <div class="ah"><span class="api g2">2.2.9</span> <b>จำหน่ายทะเบียนศาลเจ้า</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/cancellation</code></div>
+  <ul><li><a href="#PS-20">PS-20</a> <span class="rn">ข้อมูลศาลเจ้า (แท็บที่ 1)</span> — <span class="kind k-btn">ปุ่ม</span> จำหน่าย</li></ul>
+</div><div class="apirow" id="api-2.3.1" data-search="2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง">
+  <div class="ah"><span class="api g2">2.3.1</span> <b>ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/officers</code></div>
+  <ul><li><a href="#PS-05">PS-05</a> <span class="rn">รายละเอียดศาลเจ้า (แท็บที่ 2)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-11">PS-11</a> <span class="rn">ขอถอดถอนผู้จัดการศาลเจ้า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-23">PS-23</a> <span class="rn">ผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง (แท็บที่ 2)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-24">PS-24</a> <span class="rn">รายชื่อผู้จัดการปกครองทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.3.2" data-search="2.3.2 เพิ่มข้อมูลผู้จัดการปกครอง">
+  <div class="ah"><span class="api g2">2.3.2</span> <b>เพิ่มข้อมูลผู้จัดการปกครอง</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/officers</code></div>
+  <ul><li><a href="#PS-25">PS-25</a> <span class="rn">รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</span> — <span class="kind k-btn">ปุ่ม</span> บันทึกข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.3.3" data-search="2.3.3 ปรับปรุงข้อมูลผู้จัดการปกครอง">
+  <div class="ah"><span class="api g2">2.3.3</span> <b>ปรับปรุงข้อมูลผู้จัดการปกครอง</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/officers/{officerId}</code></div>
+  <ul><li><a href="#PS-25">PS-25</a> <span class="rn">รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
+</div><div class="apirow" id="api-2.4.1" data-search="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">
+  <div class="ah"><span class="api g2">2.4.1</span> <b>ค้นหารายการทรัพย์สินของศาลเจ้า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/assets</code></div>
+  <ul><li><a href="#PS-05">PS-05</a> <span class="rn">รายละเอียดศาลเจ้า (แท็บที่ 2)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-12">PS-12</a> <span class="rn">ขอทำสัญญาเช่า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-26">PS-26</a> <span class="rn">ข้อมูลทรัพย์สิน (แท็บที่ 3)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-btn">ปุ่ม</span> รีเฟรช</li></ul>
+</div><div class="apirow unused" id="api-2.4.2" data-search="2.4.2 ค้นหารายละเอียดทรัพย์สิน">
+  <div class="ah"><span class="api g2">2.4.2</span> <b>ค้นหารายละเอียดทรัพย์สิน</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/assets/{assetId}</code></div>
+  <p class="none">ยังไม่พบการอ้างถึงใน Exit criteria ของหน้าจอใด — ต้องตรวจกับ SA</p>
+</div><div class="apirow" id="api-2.4.3" data-search="2.4.3 เพิ่มข้อมูลทรัพย์สิน">
+  <div class="ah"><span class="api g2">2.4.3</span> <b>เพิ่มข้อมูลทรัพย์สิน</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/assets</code></div>
+  <ul><li><a href="#PS-28">PS-28</a> <span class="rn">รายละเอียดทรัพย์สิน</span> — <span class="kind k-btn">ปุ่ม</span> รายการใหม่</li></ul>
+</div><div class="apirow" id="api-2.4.4" data-search="2.4.4 ปรับปรุงข้อมูลทรัพย์สิน">
+  <div class="ah"><span class="api g2">2.4.4</span> <b>ปรับปรุงข้อมูลทรัพย์สิน</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/assets/{assetId}</code></div>
+  <ul><li><a href="#PS-28">PS-28</a> <span class="rn">รายละเอียดทรัพย์สิน</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
+</div><div class="apirow" id="api-2.5.1" data-search="2.5.1 ค้นหารายการรูปภาพ">
+  <div class="ah"><span class="api g2">2.5.1</span> <b>ค้นหารายการรูปภาพ</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images</code></div>
+  <ul><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-btn">ปุ่ม</span> แสดงรูป</li><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.5.2" data-search="2.5.2 เพิ่มรูปภาพ">
+  <div class="ah"><span class="api g2">2.5.2</span> <b>เพิ่มรูปภาพ</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images</code></div>
+  <ul><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-btn">ปุ่ม</span> จัดเก็บ</li></ul>
+</div><div class="apirow" id="api-2.5.3" data-search="2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ">
+  <div class="ah"><span class="api g2">2.5.3</span> <b>ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images/{fileId}</code></div>
+  <ul><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
+</div><div class="apirow" id="api-2.5.4" data-search="2.5.4 ลบรูปภาพ">
+  <div class="ah"><span class="api g2">2.5.4</span> <b>ลบรูปภาพ</b>
+    <code class="mt">DELETE</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images/{fileId}</code></div>
+  <ul><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-btn">ปุ่ม</span> ลบรูปภาพ</li></ul>
+</div><div class="apirow unused" id="api-2.6.1" data-search="2.6.1 ค้นหารายการเช่าของทรัพย์สิน">
+  <div class="ah"><span class="api g2">2.6.1</span> <b>ค้นหารายการเช่าของทรัพย์สิน</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/assets/{assetId}/rentals</code></div>
+  <p class="none">ยังไม่พบการอ้างถึงใน Exit criteria ของหน้าจอใด — ต้องตรวจกับ SA</p>
+</div><div class="apirow" id="api-2.6.2" data-search="2.6.2 ค้นหารายการเช่าทั้งหมดของศาลเจ้า">
+  <div class="ah"><span class="api g2">2.6.2</span> <b>ค้นหารายการเช่าทั้งหมดของศาลเจ้า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/rentals</code></div>
+  <ul><li><a href="#PS-29">PS-29</a> <span class="rn">ข้อมูลการเช่าทรัพย์สิน (แท็บที่ 4)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-30">PS-30</a> <span class="rn">รายการเช่าทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.6.3" data-search="2.6.3 เพิ่มข้อมูลการเช่า">
+  <div class="ah"><span class="api g2">2.6.3</span> <b>เพิ่มข้อมูลการเช่า</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/assets/{assetId}/rentals</code></div>
+  <ul><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-btn">ปุ่ม</span> รายการใหม่</li></ul>
+</div><div class="apirow" id="api-2.6.4" data-search="2.6.4 ปรับปรุงข้อมูลการเช่า">
+  <div class="ah"><span class="api g2">2.6.4</span> <b>ปรับปรุงข้อมูลการเช่า</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/assets/{assetId}/rentals/{rentalId}</code></div>
+  <ul><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
+</div><div class="apirow" id="api-2.6.5" data-search="2.6.5 จำหน่ายข้อมูลการเช่า">
+  <div class="ah"><span class="api g2">2.6.5</span> <b>จำหน่ายข้อมูลการเช่า</b>
+    <code class="mt">PATCH</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/assets/{assetId}/rentals/{rentalId}/cancellation</code></div>
+  <ul><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-btn">ปุ่ม</span> จำหน่าย</li></ul>
+</div><div class="apirow" id="api-2.7.1" data-search="2.7.1 ค้นหาวัตถุประสงค์การเช่า">
+  <div class="ah"><span class="api g2">2.7.1</span> <b>ค้นหาวัตถุประสงค์การเช่า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-purposes</code></div>
+  <ul><li><a href="#PS-28">PS-28</a> <span class="rn">รายละเอียดทรัพย์สิน</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อเลือกประเภททรัพย์สิน ให้ดึงวั…</li><li><a href="#PS-30">PS-30</a> <span class="rn">รายการเช่าทั้งหมด</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อเลือกรายการ ให้ดึงข้อมูลตาราง…</li><li><a href="#PS-34">PS-34</a> <span class="rn">ตารางรหัส : วัตถุประสงค์การเช่าทรัพย์สิน</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-35">PS-35</a> <span class="rn">ตารางรหัส : อัตราค่าเช่า</span> — <span class="kind k-field">ช่อง / Dropdown</span> วัตถุประสงค์การเช่า</li><li><a href="#PS-36">PS-36</a> <span class="rn">ตารางรหัส : ทำเล</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.7.2" data-search="2.7.2 เพิ่มวัตถุประสงค์การเช่า">
+  <div class="ah"><span class="api g2">2.7.2</span> <b>เพิ่มวัตถุประสงค์การเช่า</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-purposes</code></div>
+  <ul><li><a href="#PS-34">PS-34</a> <span class="rn">ตารางรหัส : วัตถุประสงค์การเช่าทรัพย์สิน</span> — <span class="kind k-btn">ปุ่ม</span> เพิ่มข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.7.3" data-search="2.7.3 ปรับปรุงวัตถุประสงค์การเช่า">
+  <div class="ah"><span class="api g2">2.7.3</span> <b>ปรับปรุงวัตถุประสงค์การเช่า</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-purposes/{purposeId}</code></div>
+  <ul><li><a href="#PS-34">PS-34</a> <span class="rn">ตารางรหัส : วัตถุประสงค์การเช่าทรัพย์สิน</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุงข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.7.4" data-search="2.7.4 ค้นหาอัตราค่าเช่า">
+  <div class="ah"><span class="api g2">2.7.4</span> <b>ค้นหาอัตราค่าเช่า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-rates</code></div>
+  <ul><li><a href="#PS-30">PS-30</a> <span class="rn">รายการเช่าทั้งหมด</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อเลือกรายการ ให้ดึงข้อมูลตาราง…</li><li><a href="#PS-35">PS-35</a> <span class="rn">ตารางรหัส : อัตราค่าเช่า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.7.5" data-search="2.7.5 เพิ่มอัตราค่าเช่า">
+  <div class="ah"><span class="api g2">2.7.5</span> <b>เพิ่มอัตราค่าเช่า</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-rates</code></div>
+  <ul><li><a href="#PS-35">PS-35</a> <span class="rn">ตารางรหัส : อัตราค่าเช่า</span> — <span class="kind k-btn">ปุ่ม</span> เพิ่มข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.7.6" data-search="2.7.6 ปรับปรุงอัตราค่าเช่า">
+  <div class="ah"><span class="api g2">2.7.6</span> <b>ปรับปรุงอัตราค่าเช่า</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-rates/{rateId}</code></div>
+  <ul><li><a href="#PS-35">PS-35</a> <span class="rn">ตารางรหัส : อัตราค่าเช่า</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุงข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.7.7" data-search="2.7.7 ค้นหาอัตราตามทำเล">
+  <div class="ah"><span class="api g2">2.7.7</span> <b>ค้นหาอัตราตามทำเล</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-sites</code></div>
+  <ul><li><a href="#PS-36">PS-36</a> <span class="rn">ตารางรหัส : ทำเล</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.7.8" data-search="2.7.8 เพิ่มทำเล">
+  <div class="ah"><span class="api g2">2.7.8</span> <b>เพิ่มทำเล</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-sites</code></div>
+  <ul><li><a href="#PS-36">PS-36</a> <span class="rn">ตารางรหัส : ทำเล</span> — <span class="kind k-btn">ปุ่ม</span> เพิ่มข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.7.9" data-search="2.7.9 ปรับปรุงทำเล">
+  <div class="ah"><span class="api g2">2.7.9</span> <b>ปรับปรุงทำเล</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-sites/{siteId}</code></div>
+  <ul><li><a href="#PS-36">PS-36</a> <span class="rn">ตารางรหัส : ทำเล</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุงข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.7.10" data-search="2.7.10 ค้นหาอายุสัญญาเช่า">
+  <div class="ah"><span class="api g2">2.7.10</span> <b>ค้นหาอายุสัญญาเช่า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-ages</code></div>
+  <ul><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-field">ช่อง / Dropdown</span> ต่ออายุ (จำนวนปี)</li></ul>
+</div><div class="apirow" id="api-2.8.1" data-search="2.8.1 ค้นหารายการบัญชีรายรับ-รายจ่าย">
+  <div class="ah"><span class="api g2">2.8.1</span> <b>ค้นหารายการบัญชีรายรับ-รายจ่าย</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/account-entries</code></div>
+  <ul><li><a href="#PS-13">PS-13</a> <span class="rn">ขอเบิกจ่าย</span> — <span class="kind k-field">ช่อง / Dropdown</span> ยอดเงินคงเหลือ ณ วันขอเบิก</li><li><a href="#PS-32">PS-32</a> <span class="rn">ข้อมูลรายรับ-รายจ่าย (แท็บที่ 5)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-2.8.2" data-search="2.8.2 เพิ่มรายการบัญชีรายรับ-รายจ่าย">
+  <div class="ah"><span class="api g2">2.8.2</span> <b>เพิ่มรายการบัญชีรายรับ-รายจ่าย</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/account-entries</code></div>
+  <ul><li><a href="#PS-32">PS-32</a> <span class="rn">ข้อมูลรายรับ-รายจ่าย (แท็บที่ 5)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึกข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.8.3" data-search="2.8.3 ปรับปรุงรายการบัญชีรายรับ-รายจ่าย">
+  <div class="ah"><span class="api g2">2.8.3</span> <b>ปรับปรุงรายการบัญชีรายรับ-รายจ่าย</b>
+    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/account-entries/{submitId}</code></div>
+  <ul><li><a href="#PS-32">PS-32</a> <span class="rn">ข้อมูลรายรับ-รายจ่าย (แท็บที่ 5)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึกข้อมูล</li></ul>
+</div><div class="apirow" id="api-2.9.1" data-search="2.9.1 ค้นหารายการศาลเจ้าดีเด่น">
+  <div class="ah"><span class="api g2">2.9.1</span> <b>ค้นหารายการศาลเจ้าดีเด่น</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rewards</code></div>
+  <ul><li><a href="#PS-42">PS-42</a> <span class="rn">ศาลเจ้าดีเด่น (ประกาศรางวัลประจำปี)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li></ul>
+</div><div class="apirow" id="api-2.9.2" data-search="2.9.2 บันทึกรายการศาลเจ้าดีเด่น">
+  <div class="ah"><span class="api g2">2.9.2</span> <b>บันทึกรายการศาลเจ้าดีเด่น</b>
+    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rewards</code></div>
+  <ul><li><a href="#PS-42">PS-42</a> <span class="rn">ศาลเจ้าดีเด่น (ประกาศรางวัลประจำปี)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-42">PS-42</a> <span class="rn">ศาลเจ้าดีเด่น (ประกาศรางวัลประจำปี)</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li></ul>
+</div><div class="apirow" id="api-3.1.1" data-search="3.1.1 ดึงข้อมูลศาลเจ้าแบบรวม (shrine summary)">
+  <div class="ah"><span class="api g3">3.1.1</span> <b>ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/summary</code></div>
+  <ul><li><a href="#PS-16">PS-16</a> <span class="rn">ค้นหา/แก้ไขข้อมูลทะเบียนศาลเจ้า</span> — <span class="kind k-btn">ปุ่ม</span> ค้นหา</li><li><a href="#PS-19">PS-19</a> <span class="rn">หน้าจอรวมข้อมูลศาลเจ้า (6 แท็บ)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-3.1.2" data-search="3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน">
+  <div class="ah"><span class="api g3">3.1.2</span> <b>ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/assets/{assetId}/rental-eligibility</code></div>
+  <ul><li><a href="#PS-29">PS-29</a> <span class="rn">ข้อมูลการเช่าทรัพย์สิน (แท็บที่ 4)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-30">PS-30</a> <span class="rn">รายการเช่าทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-btn">ปุ่ม</span> บันทึก</li></ul>
+</div><div class="apirow" id="api-3.1.3" data-search="3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (cascade)">
+  <div class="ah"><span class="api g3">3.1.3</span> <b>ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/rental-config</code></div>
+  <ul><li><a href="#PS-30">PS-30</a> <span class="rn">รายการเช่าทั้งหมด</span> — <span class="kind k-event">เหตุการณ์</span> เมื่อเลือกรายการ ให้ดึงข้อมูลตาราง…</li><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-field">ช่อง / Dropdown</span> เช่าเพื่อ (วัตถุประสงค์) / อัตรา / ทำเล</li><li><a href="#PS-31">PS-31</a> <span class="rn">รายละเอียดสัญญาเช่า</span> — <span class="kind k-field">ช่อง / Dropdown</span> ต่ออายุ (จำนวนปี)</li><li><a href="#PS-36">PS-36</a> <span class="rn">ตารางรหัส : ทำเล</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
+</div><div class="apirow" id="api-3.2.1" data-search="3.2.1 รายงานสารบัญศาลเจ้า">
+  <div class="ah"><span class="api g3">3.2.1</span> <b>รายงานสารบัญศาลเจ้า</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/reports/shrine-index</code></div>
+  <ul><li><a href="#PS-38">PS-38</a> <span class="rn">รายงานสารบัญศาลเจ้า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-38">PS-38</a> <span class="rn">รายงานสารบัญศาลเจ้า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-38">PS-38</a> <span class="rn">รายงานสารบัญศาลเจ้า</span> — <span class="kind k-btn">ปุ่ม</span> พิมพ์</li></ul>
+</div><div class="apirow" id="api-3.2.2" data-search="3.2.2 รายงานทะเบียนทรัพย์สิน">
+  <div class="ah"><span class="api g3">3.2.2</span> <b>รายงานทะเบียนทรัพย์สิน</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/reports/asset-register</code></div>
+  <ul><li><a href="#PS-39">PS-39</a> <span class="rn">รายงานทะเบียนทรัพย์สิน</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-39">PS-39</a> <span class="rn">รายงานทะเบียนทรัพย์สิน</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-39">PS-39</a> <span class="rn">รายงานทะเบียนทรัพย์สิน</span> — <span class="kind k-btn">ปุ่ม</span> พิมพ์</li></ul>
+</div><div class="apirow" id="api-3.2.3" data-search="3.2.3 รายงานรายการส่งเก็บกรม">
+  <div class="ah"><span class="api g3">3.2.3</span> <b>รายงานรายการส่งเก็บกรม</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/reports/acc-submission</code></div>
+  <ul><li><a href="#PS-40">PS-40</a> <span class="rn">รายงานรายการส่งเก็บกรม</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-40">PS-40</a> <span class="rn">รายงานรายการส่งเก็บกรม</span> — <span class="kind k-btn">ปุ่ม</span> พิมพ์</li></ul>
+</div><div class="apirow" id="api-3.2.4" data-search="3.2.4 รายงานบัญชีรายรับ-รายจ่าย">
+  <div class="ah"><span class="api g3">3.2.4</span> <b>รายงานบัญชีรายรับ-รายจ่าย</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/reports/acc-detail</code></div>
+  <ul><li><a href="#PS-41">PS-41</a> <span class="rn">รายงานบัญชีรายรับ-รายจ่าย</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-41">PS-41</a> <span class="rn">รายงานบัญชีรายรับ-รายจ่าย</span> — <span class="kind k-btn">ปุ่ม</span> พิมพ์</li></ul>
+</div><div class="apirow unused" id="api-3.3.1" data-search="3.3.1 ตรวจสอบสถานะระบบ (health check)">
+  <div class="ah"><span class="api g3">3.3.1</span> <b>ตรวจสอบสถานะระบบ (Health Check)</b>
+    <code class="mt">GET</code> <code class="url">https://{{URL}}/health/live</code></div>
+  <p class="none">ยังไม่พบการอ้างถึงใน Exit criteria ของหน้าจอใด — ต้องตรวจกับ SA</p>
+</div>
+
+  <h2 class="grp" id="issues">จุดที่ต้องตรวจกับ SA <span class="cnt">13 หน้าจอ</span></h2>
+  <div class="note">พบเฉพาะจุดที่ <b>ตาราง “API ที่ใช้งาน” ของหน้าจอ</b> กับ <b>เลข API ที่อ้างใน Exit criteria</b> ไม่ตรงกัน
+  — ไม่ใช่ข้อผิดพลาดเสมอไป (บางเส้นถูกเรียกโดยหน้าจอแม่หรือ component กลาง) แต่ควรยืนยันก่อนส่งมอบ</div>
+  <table class="issues"><thead><tr><th>หน้าจอ</th><th>ชื่อ</th>
+  <th>ประกาศไว้ แต่ไม่พบใน EXIT CRITERIA</th><th>อ้างใน EXIT CRITERIA แต่ไม่ได้ประกาศ</th></tr></thead>
+  <tbody><tr><td><a href="#PS-07">PS-07</a></td><td>รายละเอียดศาลเจ้า (กรณีขอตั้งศาลเจ้า)</td><td>—</td><td><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td><a href="#PS-08">PS-08</a></td><td>ประวัติความเป็นมา (กรณีขอตั้งศาลเจ้า)</td><td>—</td><td><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td><a href="#PS-09">PS-09</a></td><td>ข้อมูลทรัพย์สิน / ขออุทิศที่ดิน อาคาร</td><td>—</td><td><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td><a href="#PS-10">PS-10</a></td><td>ข้อมูลผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง / ขอแต่งตั้งผู้จัดการศาลเจ้า</td><td>—</td><td><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td><a href="#PS-11">PS-11</a></td><td>ขอถอดถอนผู้จัดการศาลเจ้า</td><td>—</td><td><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td><a href="#PS-12">PS-12</a></td><td>ขอทำสัญญาเช่า</td><td>—</td><td><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td><a href="#PS-13">PS-13</a></td><td>ขอเบิกจ่าย</td><td>—</td><td><a class="api g2" href="#api-2.1.1" title="2.1.1 เพิ่มข้อมูลคำขอ">2.1.1</a></td></tr><tr><td><a href="#PS-16">PS-16</a></td><td>ค้นหา/แก้ไขข้อมูลทะเบียนศาลเจ้า</td><td><a class="api g2" href="#api-2.2.2" title="2.2.2 ค้นหารายละเอียดศาลเจ้า">2.2.2</a></td><td>—</td></tr><tr><td><a href="#PS-21">PS-21</a></td><td>ข้อมูลศาลเจ้า (รายละเอียด)</td><td>—</td><td><a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></td></tr><tr><td><a href="#PS-22">PS-22</a></td><td>ประวัติความเป็นมา (ศาลเจ้า)</td><td>—</td><td><a class="api g2" href="#api-2.2.4" title="2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า">2.2.4</a> <a class="api g2" href="#api-2.2.5" title="2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า">2.2.5</a></td></tr><tr><td><a href="#PS-28">PS-28</a></td><td>รายละเอียดทรัพย์สิน</td><td><a class="api g2" href="#api-2.4.2" title="2.4.2 ค้นหารายละเอียดทรัพย์สิน">2.4.2</a></td><td>—</td></tr><tr><td><a href="#PS-30">PS-30</a></td><td>รายการเช่าทั้งหมด</td><td><a class="api g2" href="#api-2.6.1" title="2.6.1 ค้นหารายการเช่าของทรัพย์สิน">2.6.1</a></td><td><a class="api g2" href="#api-2.7.1" title="2.7.1 ค้นหาวัตถุประสงค์การเช่า">2.7.1</a> <a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a></td></tr><tr><td><a href="#PS-36">PS-36</a></td><td>ตารางรหัส : ทำเล</td><td><a class="api g2" href="#api-2.7.4" title="2.7.4 ค้นหาอัตราค่าเช่า">2.7.4</a></td><td>—</td></tr></tbody></table>
+  <div class="note" style="border-left-color:var(--warn-line)"><b>API ที่ยังโยงไม่ถึงหน้าจอใดเลย (3 เส้น):</b> <a class="api g2" href="#api-2.4.2" title="2.4.2 ค้นหารายละเอียดทรัพย์สิน">2.4.2</a> <a class="api g2" href="#api-2.6.1" title="2.6.1 ค้นหารายการเช่าของทรัพย์สิน">2.6.1</a> <a class="api g3" href="#api-3.3.1" title="3.3.1 ตรวจสอบสถานะระบบ (Health Check)">3.3.1</a> — ส่วนใหญ่เป็นเส้นที่ถูกเรียกโดยระบบหรือ middleware ไม่ใช่จากปุ่มบนหน้าจอ ควรระบุให้ชัดในสเปก</div>
+
+  <footer>
+    Generate จาก <code>docs/01-spec/Program-Spec_SHRINE_v1.docx</code> และ <code>docs/01-spec/API-Spec_SHRINE_v1.xlsx</code>
+    ด้วย <code>docs/01-spec/generate-screen-api-map.py</code> · สถานะ <b>DRAFT</b> · 11 กันยายน 2569
+    · โครงการพัฒนาระบบทะเบียนศาลเจ้า (MOI4-SHRINE) — สำนักบริหารการทะเบียน กรมการปกครอง
+  </footer>
+</div>
+
+<script>
+const q=document.getElementById("q");
+const screens=[...document.querySelectorAll("section.screen")];
+const apirows=[...document.querySelectorAll(".apirow")];
+const issues=[...document.querySelectorAll("table.issues tbody tr")];
+const groups=[...document.querySelectorAll("h2.grp")];
+const count=document.getElementById("count");
+q.addEventListener("input",()=>{
+  const v=q.value.trim().toLowerCase();
+  const test=el=>!v||(el.dataset.search||"").includes(v)||el.textContent.toLowerCase().includes(v);
+  let shown=0;
+  screens.forEach(s=>{ const ok=test(s); s.classList.toggle("hide",!ok); if(ok) shown++; });
+  apirows.forEach(a=>a.classList.toggle("hide",!test(a)));
+  issues.forEach(t=>t.classList.toggle("hide",!test(t)));
+  groups.forEach(g=>{
+    if(g.id==="issues"||g.id==="index") return;
+    let n=g.nextElementSibling,found=false;
+    while(n&&n.tagName!=="H2"){ if((n.matches("section.screen")||n.matches(".apirow"))&&!n.classList.contains("hide")) found=true; n=n.nextElementSibling; }
+    g.classList.toggle("hide",!!v&&!found);
+  });
+  count.textContent = v ? `พบ ${shown} หน้าจอ` : "";
+});
+</script>
+</body></html>

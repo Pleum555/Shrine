@@ -1,0 +1,5423 @@
+# openapi.yaml — ระบบทะเบียนศาลเจ้า
+# ไฟล์นี้สร้างจาก API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ (อย่าแก้ด้วยมือ)
+# แหล่งความจริงของสเปก API คือไฟล์ API-Spec_SHRINE_v1.xlsx
+# import เข้า Swagger UI / Postman ได้ทันที
+openapi: 3.1.0
+info:
+  title: ระบบทะเบียนศาลเจ้า API
+  version: 2.0.0
+  description: 'REST API สำหรับระบบทะเบียนศาลเจ้า (Shrine Registry System)
+
+
+    เอกสารนี้สร้างจากไฟล์ API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ — รวม 63 เส้น
+
+
+    - กลุ่มที่ 1 : API ที่มีอยู่แล้ว (ใช้งานต่อได้)
+
+    - กลุ่มที่ 2 : API เดิมที่ปรับปรุงเป็น RESTful
+
+    - กลุ่มที่ 3 : API พัฒนาใหม่
+
+
+    ทุกเส้นต้องผ่านการเข้าสู่ระบบ (JWT ใน Cookie) ยกเว้น Health Check
+
+    ข้อมูลผู้ทำรายการ (employeePid / officerPid) ระบบเติมจาก JWT ไม่รับจาก body'
+  contact:
+    name: ทีม SA — สำนักบริหารการทะเบียน กรมการปกครอง (BORA)
+servers:
+- url: /api/civil-relational/shrine/v1
+  description: 'ผ่าน gateway (api-app) — สำหรับ web (production: https://e-service4.bora.dopa.go.th/api/civil-relational/shrine/v1)'
+- url: /v1
+  description: api-internal (ภายในเท่านั้น)
+tags:
+- name: ระบบร่วม
+  description: API ที่มีอยู่แล้ว
+- name: คำขอ (Request)
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: ทะเบียนศาลเจ้า
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: ผู้จัดการปกครอง
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: ทรัพย์สิน
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: รูปภาพ
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: การเช่า
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: ตารางรหัสการเช่า
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: บัญชีรายรับ-รายจ่าย
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: ศาลเจ้าดีเด่น
+  description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: เพิ่มประสิทธิภาพ
+  description: API พัฒนาใหม่
+- name: รายงาน
+  description: API พัฒนาใหม่
+- name: ระบบ
+  description: API พัฒนาใหม่
+security:
+- cookieAuth: []
+paths:
+  /api/sso/login/v1/info:
+    get:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_1
+      summary: 1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)
+      description: '**API เดิม (MOI3):** `/api/sso/login/v1/info`
+
+
+        **หมายเหตุ:** api-app เรียกเพื่อสร้าง session และส่งข้อมูลผู้ใช้ให้ web · ใช้เติม employeePid/officerPid แทนการรับจาก
+        body
+
+
+        **หน้าจอที่ใช้:** PS-01, PS-15, PS-37'
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                  boraEmployee:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/tabdb/v1/rcode/:
+    get:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_2
+      summary: 1.1.2 ค้นหาสำนักทะเบียน (Rcode)
+      description: '**API เดิม (MOI3):** `/api/tabdb/v1/rcode/`
+
+
+        **หน้าจอที่ใช้:** PS-01, PS-04, PS-07, PS-21
+
+
+        **ตารางที่เกี่ยวข้อง:** TABDB.RCODE
+
+
+        **⚠️ Implementation จริง (แก้ไข 9/9/2026 รอบ 2):** web เรียกตรงเองที่ prefix กลาง /api/tabdb/tabdb/v1/...
+        (ดู web-request-family/app/api/tabdb.ts) ไม่ผ่าน api-shrine เลย — ไม่ต้อง build repository ฝั่ง
+        api-shrine-internal สำหรับ dropdown/lookup กรณีนี้ ส่วน Oracle cross-schema JOIN ไปที่ schema TABDB
+        ที่พบใน api-request-family-internal (TABDB.RCODE/TABDB.VRCODE, ดู abroad-repository.ts) เป็นคนละกรณี
+        ใช้เฉพาะตอน enrich ข้อมูลที่บันทึกไว้แล้วตอนดึงกลับมาแสดง ไม่ใช่ dropdown search'
+      parameters:
+      - name: code_like
+        in: query
+        required: false
+        description: รหัสสำนักทะเบียนที่ต้องการค้นหา (ค้นแบบขึ้นต้น)
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: รหัสสำนักทะเบียน
+                  description:
+                    type: string
+                    description: ชื่อสำนักทะเบียน
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/tabdb-desc/v1/catm/list/cc/{cc}:
+    get:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_3
+      summary: 1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)
+      description: '**API เดิม (MOI3):** `/api/tabdb-desc/v1/catm/list/cc/{cc}`
+
+
+        **หน้าจอที่ใช้:** PS-04, PS-07, PS-09, PS-16, PS-18, PS-20, PS-21, PS-25, PS-28, PS-38, PS-39, PS-40, PS-41, PS-42
+
+
+        **ตารางที่เกี่ยวข้อง:** TABDB.CATM
+
+
+        **⚠️ Implementation จริง (แก้ไข 9/9/2026 รอบ 2):** web เรียกตรงเองที่ prefix กลาง /api/tabdb/tabdb/v1/...
+        (ดู web-request-family/app/api/tabdb.ts getDistricts()) ไม่ผ่าน api-shrine — ไม่ต้อง build repository
+        ฝั่ง api-shrine-internal สำหรับ dropdown/lookup กรณีนี้ ชื่อตาราง/view ฝั่ง Oracle (TABDB.CATM) ที่ใช้
+        กรณี enrich ข้อมูลที่บันทึกแล้วยังไม่มีตัวอย่างโค้ดยืนยัน ต้องตรวจกับ DBA/SA ก่อนเขียน SQL จริง'
+      parameters:
+      - name: cc
+        in: path
+        required: true
+        description: รหัสจังหวัด
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  catm:
+                    type: number
+                    description: รหัส CCAATTMM
+                  ccDescription:
+                    type: string
+                    description: ชื่อจังหวัด
+                  aaDescription:
+                    type: string
+                    description: ชื่ออำเภอ
+                  ttDescription:
+                    type: string
+                    description: ชื่อตำบล
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/civil/cer-population/v1/population/{personalId}:
+    get:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_4
+      summary: 1.1.4 ค้นหาข้อมูลบุคคลจากเลขประจำตัวประชาชน (ORS)
+      description: '**API เดิม (MOI3):** `/api/ors/pop/v1/{pid}`
+
+
+        **หมายเหตุ:** ใช้ดึงชื่อ-สกุล/เพศ/วันเกิด/ที่อยู่ อัตโนมัติ เพื่อลดการคีย์ซ้ำ · แก้ไข 15/9/2026:
+        endpoint จริงยืนยันจาก web-request-family/app/api/population.ts (getPop()) — endpoint เดิมที่เขียน
+        ไว้ (/api/ors/pop/v1/{pid}) ไม่ตรงกับที่เรียกจริง
+
+
+        **หน้าจอที่ใช้:** PS-04, PS-10, PS-25, PS-31
+
+
+        **ตารางที่เกี่ยวข้อง:** ORS.POP'
+      parameters:
+      - name: personalId
+        in: path
+        required: true
+        description: เลขประจำตัวประชาชน
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pid:
+                    type: string
+                    description: เลขประจำตัวประชาชน
+                  titleCode:
+                    type: number
+                    description: รหัสคำนำหน้านาม
+                  firstName:
+                    type: string
+                    description: ชื่อตัว
+                  lastName:
+                    type: string
+                    description: ชื่อสกุล
+                  gender:
+                    type: number
+                    description: เพศ (1=ชาย, 2=หญิง)
+                  birthDate:
+                    type: number
+                    description: วันเดือนปีเกิด (พ.ศ.)
+                  hid:
+                    type: number
+                    description: เลขรหัสประจำบ้าน
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/ors/house/v1/{hid}:
+    get:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_5
+      summary: 1.1.5 ค้นหาข้อมูลบ้านจากเลขรหัสประจำบ้าน (ORS)
+      description: '**API เดิม (MOI3):** `/api/ors/house/v1/{hid}`
+
+
+        **หน้าจอที่ใช้:** PS-04, PS-07, PS-10, PS-21, PS-25
+
+
+        **ตารางที่เกี่ยวข้อง:** ORS.HOUSE'
+      parameters:
+      - name: hid
+        in: path
+        required: true
+        description: เลขรหัสประจำบ้าน
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hid:
+                    type: number
+                    description: เลขรหัสประจำบ้าน
+                  hno:
+                    type: string
+                    description: บ้านเลขที่
+                  catm:
+                    type: number
+                    description: รหัส CCAATTMM
+                  thanon:
+                    type: string
+                    description: ถนน
+                  soi:
+                    type: string
+                    description: ซอย
+                  trok:
+                    type: string
+                    description: ตรอก
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/tabdb-desc/v1/occu/:
+    get:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_6
+      summary: 1.1.6 ค้นหารหัสอาชีพ
+      description: '**API เดิม (MOI3):** `/api/tabdb-desc/v1/occu/`
+
+
+        **หน้าจอที่ใช้:** PS-04, PS-10, PS-25
+
+
+        **ตารางที่เกี่ยวข้อง:** TABDB.OCCU
+
+
+        **⚠️ Implementation จริง (แก้ไข 9/9/2026 รอบ 2):** web เรียกตรงเองที่ prefix กลาง /api/tabdb/tabdb/v1/...
+        (ดู web-request-family/app/api/tabdb.ts) ไม่ผ่าน api-shrine — ไม่ต้อง build repository ฝั่ง
+        api-shrine-internal สำหรับ dropdown/lookup กรณีนี้ ชื่อตาราง/view ฝั่ง Oracle (TABDB.OCCU) ที่ใช้
+        กรณี enrich ข้อมูลที่บันทึกแล้วยังไม่มีตัวอย่างโค้ดยืนยัน ต้องตรวจกับ DBA/SA ก่อนเขียน SQL จริง'
+      parameters:
+      - name: terminateDate
+        in: query
+        required: false
+        description: กรองรายการที่ยังใช้งาน (ส่ง 0)
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: number
+                    description: รหัสอาชีพ
+                  description:
+                    type: string
+                    description: ชื่ออาชีพ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/gen/gendocctl/v1/{rcode}/5/0/0/:
+    get:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_7
+      summary: 1.1.7 ขอเลขที่ใบคำร้อง (Document Control)
+      description: '**API เดิม (MOI3):** `/api/gen/gendocctl/v1/{rcode}/5/{sub}/0/?action=1`
+
+
+        **หมายเหตุ:** docReg = 5 (เลขระบบย่อยของ BORA สำหรับระบบทะเบียนศาลเจ้า — เดิมเอกสารนี้เขียนผิดว่า
+        docType) · เรียกก่อนบันทึกคำขอเพื่อจองเลขที่
+
+
+        **หน้าจอที่ใช้:** PS-03, PS-19, PS-20
+
+
+        **ตารางที่เกี่ยวข้อง:** GENDOCCTL
+
+
+        **⚠️ Implementation จริง (แก้ไข 9/9/2026 รอบ 2 — หลังตรวจ web-request-family):** มี 2 จังหวะเรียก
+        คนละที่ — (1) ขอเลข preview: **web เรียกตรงเองที่** GET https://{{URL}}/api/civil-relational/docctl/v1/next/{docPlace}/{docReg}/{docType}/{docTypeSub}
+        (ดู web-request-family/app/api/docctl.ts getDocId() + RegisterForm.vue acquireDocId(): web ขอเลขมา
+        โชว์ยืนยันกับผู้ใช้ก่อน แล้วแนบเลขนั้นไปกับ payload ตอนบันทึก) ไม่ผ่าน api-shrine เลย ไม่ต้อง build
+        อะไรฝั่ง backend สำหรับขั้นตอนนี้ (2) ยืนยัน/persist เลขจริงตอนบันทึกคำขอสำเร็จ: **ต้องทำฝั่ง
+        api-shrine-internal** ในโมดูล 2.1 คำขอ (ดูตัวอย่าง api-request-family-internal: request-service.ts
+        เรียก docctlService.addOrUpdateDocctl หลัง insert แถวคำขอสำเร็จ) endpoint อื่นในบริการเดียวกัน:
+        POST / เพิ่มใหม่ (201/400) · PUT /{docPlace}/{docReg}/{docType}/{docTypeSub} แก้ไข (202/400) ·
+        GET /{docPlace}/{docReg}/{docType}/{docTypeSub} ดึงข้อมูลตาม PK (200, body docctl_info) ·
+        GET /by-place-reg?docPlace=&docReg= ดึงรายการทั้งหมด · PK จริงคือ (DOC_PLACE char5, DOC_REG num2,
+        DOC_TYPE num2, DOC_TYPE_SUB num2) ตรงกับลำดับ path segment (ดู wfamly(GEN_DOCCTL).csv) · docReg มีค่าที่
+        นิยามแล้ว 1,2,3,4,5,6,9 (family=1 ยืนยันทั้งจาก backend และจาก web-request-family/app/api/docctl.ts
+        ที่ default docReg=1) แต่คำอธิบายภาษาไทยในไฟล์ csv ที่แนบเสียหาย (เป็น "?" ทั้งหมด) ยืนยัน docReg=5
+        สำหรับศาลเจ้าไม่ได้ 100% · DOC_LASTDOCID (num13) มีรูปแบบต่างกันตาม DOC_TYPE (เห็นอย่างน้อย 2 แบบ
+        ในไฟล์: running 6 หลัก+ปี พ.ศ. 7 หลัก, running 9 หลัก+เดือนปี 4 หลัก) — ต้องขอ SA/DBA ยืนยันรูปแบบ
+        ที่ใช้จริงสำหรับศาลเจ้าก่อนเขียนโค้ด · ห้าม cache ผลลัพธ์ /next/ เด็ดขาดเพราะเป็นการจองเลขรันแบบ
+        atomic ทุกครั้งที่เรียก'
+      parameters:
+      - name: rcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียนที่ออกใบคำร้อง
+        schema:
+          type: string
+      - name: action
+        in: query
+        required: true
+        description: 1 = ขอเลขใหม่
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documentId:
+                    type: number
+                    description: เลขที่ใบคำร้องถัดไป
+                  documentYear:
+                    type: number
+                    description: ปี พ.ศ. ของเลขที่
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/idcard/ccs/v1/checkcard/checkcardbylaser/:
+    post:
+      tags:
+      - ระบบร่วม
+      operationId: api_1_1_8
+      summary: 1.1.8 ตรวจสอบบัตรประจำตัวประชาชน (Smart Card)
+      description: '**API เดิม (MOI3):** `/api/idcard/ccs/v1/checkcard/checkcardbylaser/`
+
+
+        **หน้าจอที่ใช้:** PS-04
+
+
+        **ตารางที่เกี่ยวข้อง:** IDCARD.CCS'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pid:
+                  type: number
+                  description: เลขประจำตัวประชาชน
+                laser:
+                  type: string
+                  description: หมายเลขเลเซอร์หลังบัตร (AA#-#######-##)
+              required:
+              - laser
+              - pid
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    description: ผลการตรวจสอบ
+                  expireDate:
+                    type: number
+                    description: วันหมดอายุบัตร (พ.ศ.)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /requests:
+    post:
+      tags:
+      - คำขอ (Request)
+      operationId: api_2_1_1
+      summary: 2.1.1 เพิ่มข้อมูลคำขอ
+      description: '**API เดิม (MOI3):** `POST /reqshr/`
+
+
+        **สิ่งที่ปรับปรุง:** เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก
+        body)
+
+
+        **หมายเหตุ:** บันทึกคำขอพร้อมข้อมูลลูก (newShrineReg / reqOfficers[] / newAsset[] / reqRental[] / withdrawRequest)
+        ในทรานแซกชันเดียว
+
+
+        **หน้าจอที่ใช้:** PS-03
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR, TAB_REQ_NEW, TAB_SHRINE_OFFICER, TAB_REQ_ASSET, TAB_REQ_RENTDETAIL, TAB_REQ_WITHDRAW'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                requestRcode:
+                  type: string
+                  description: รหัสสำนักทะเบียนที่ออกใบคำร้อง
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                requestDate:
+                  type: number
+                  description: ปี เดือน วันที่ออกใบคำขอ
+                pid:
+                  type: number
+                  description: เลขประจำตัวประชาชนผู้ยื่นคำร้อง
+                passport:
+                  type: string
+                  description: เลขที่ใบสำคัญประจำตัวคนต่างด้าว / หนังสือเดินทาง
+                titleCode:
+                  type: number
+                  description: รหัสคำนำหน้านาม
+                firstName:
+                  type: string
+                  description: ชื่อตัว
+                middleName:
+                  type: string
+                  description: ชื่อกลาง
+                lastName:
+                  type: string
+                  description: ชื่อสกุล
+                gender:
+                  type: number
+                  description: 'รหัสเพศ (1: ชาย, 2: หญิง)'
+                birthDate:
+                  type: number
+                  description: ปี เดือน วันเกิด
+                nationalityCode:
+                  type: number
+                  description: สัญชาติ
+                hid:
+                  type: number
+                  description: เลขรหัสประจำบ้านผู้รับใบอนุญาต
+                hrcode:
+                  type: string
+                  description: รหัสสนท. ตามที่อยู่
+                catm:
+                  type: number
+                  description: จังหวัด,อำเภอ,ตำบล,หมู่ที่
+                hno:
+                  type: string
+                  description: บ้านเลขที่
+                telNo:
+                  type: string
+                  description: เบอร์โทรศัพท์
+                grantFlag:
+                  type: number
+                  description: 'รหัสการรับมอบอำนาจ (0: ดำเนินการด้วยตนเอง, 1:ผู้รับมอบอำนาจ)'
+                grantPid:
+                  type: number
+                  description: PID ผู้รับมอบอำนาจ
+                grantFlname:
+                  type: string
+                  description: ชื่อ ชื่อกลาง ชื่อสกุล ผู้ได้รับมอบอำนาจ
+                requestType:
+                  type: number
+                  description: 'เรื่องที่ยื่นคำร้อง 1: ขอตั้งศาลเจ้า, 2: ขออุทิศที่ดิน อาคาร, 3: ขอแต่งตั้งผู้จัดการ/ผู้ตรวจตราศาลเจ้า,
+                    4: ขอถอดถอนผู้จัดการศาลเจ้า/ผู้ตรวจตราสอดส่องศาลเจ้า, 5: ขอทำสัญญาเช่า, 6: ขอเบิกจ่าย'
+                requestTypeDetail:
+                  type: string
+                  description: รายละเอียดคำร้องกรณี อื่น ๆ
+                shrineId:
+                  type: number
+                  description: รหัสศาลเจ้า
+                recordStatus:
+                  type: number
+                  description: 'สถานะของคำร้อง 1: อยู่ระหว่างพิจารณา , 2: สนท ส่งข้อมูลเพื่อบันทึกผลการพิจารณา, 3: ผ่านการพิจาณา,
+                    9:ไม่ผ่านการพิจารณา'
+                remark:
+                  type: string
+                  description: หมายเหตุ
+              required:
+              - firstName
+              - lastName
+              - pid
+              - requestDate
+              - requestId
+              - requestRcode
+              - requestType
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestRcode:
+                    type: string
+                    description: รหัสสำนักทะเบียน
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags:
+      - คำขอ (Request)
+      operationId: api_2_1_3
+      summary: 2.1.3 ค้นหารายการคำขอ (ตามสถานะ)
+      description: '**API เดิม (MOI3):** `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}`
+
+
+        **สิ่งที่ปรับปรุง:** รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/size) ป้องกันดึงข้อมูลทั้งหมด
+
+
+        **หน้าจอที่ใช้:** PS-02
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: query
+        required: true
+        description: รหัสสำนักทะเบียน
+        schema:
+          type: string
+      - name: recordStatus
+        in: query
+        required: false
+        description: สถานะคำขอ (1:อยู่ระหว่างพิจารณา, 2:ส่งบันทึกผล, 3:ผ่าน, 9:ไม่ผ่าน)
+        schema:
+          type: number
+      - name: requestType
+        in: query
+        required: false
+        description: เรื่องที่ยื่นคำร้อง
+        schema:
+          type: number
+      - name: page
+        in: query
+        required: false
+        description: หน้าที่ต้องการ (เริ่ม 1)
+        schema:
+          type: number
+      - name: size
+        in: query
+        required: false
+        description: จำนวนรายการต่อหน้า (ค่าเริ่มต้น 20 สูงสุด 100)
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  pagination:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /requests/{requestRcode}/{requestId}:
+    get:
+      tags:
+      - คำขอ (Request)
+      operationId: api_2_1_2
+      summary: 2.1.2 ค้นหารายละเอียดคำขอ
+      description: '**API เดิม (MOI3):** `GET /reqshr/{rqRcode}/{rqId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action)
+
+
+        **หน้าจอที่ใช้:** PS-01, PS-02
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียนที่ออกใบคำร้อง
+        schema:
+          type: string
+      - name: requestId
+        in: path
+        required: true
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestRcode:
+                    type: string
+                    description: รหัสสำนักทะเบียนที่ออกใบคำร้อง
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  requestDate:
+                    type: number
+                    description: ปี เดือน วันที่ออกใบคำขอ
+                  pid:
+                    type: number
+                    description: เลขประจำตัวประชาชนผู้ยื่นคำร้อง
+                  firstName:
+                    type: string
+                    description: ชื่อตัว
+                  lastName:
+                    type: string
+                    description: ชื่อสกุล
+                  requestType:
+                    type: number
+                    description: 'เรื่องที่ยื่นคำร้อง 1: ขอตั้งศาลเจ้า, 2: ขออุทิศที่ดิน อาคาร, 3: ขอแต่งตั้งผู้จัดการ/ผู้ตรวจตราศาลเจ้า,
+                      4: ขอถอดถอนผู้จัดการศาลเจ้า/ผู้ตรวจตราสอดส่องศาลเจ้า, 5: ขอทำสัญญาเช่า, 6: ขอเบิกจ่าย'
+                  shrineId:
+                    type: number
+                    description: รหัสศาลเจ้า
+                  shrineName:
+                    type: string
+                    description: ชื่อศาลเจ้า
+                  recordStatus:
+                    type: number
+                    description: 'สถานะของคำร้อง 1: อยู่ระหว่างพิจารณา , 2: สนท ส่งข้อมูลเพื่อบันทึกผลการพิจารณา, 3: ผ่านการพิจาณา,
+                      9:ไม่ผ่านการพิจารณา'
+                  dateStatus:
+                    type: number
+                    description: ปี-เดือน-วันที่ ปรับสถานะรายการ
+                  approveNo:
+                    type: string
+                    description: เลขที่หนังสืออนุญาต (กรณีเป็นการขอดำเนินการรายการที่ไม่ต้องมีการลงนาม)
+                  approveDate:
+                    type: number
+                    description: ปีเดือนวันที่ลงหนังสือ (ผ่านการพิจารณา)
+                  rejectReason:
+                    type: string
+                    description: เหตุผลที่ไม่ผ่านการพิจารณา
+                  cancelCode:
+                    type: number
+                    description: 'สถานะ การจำหน่ายรายการ ( 0: ปกติ , 9: จำหน่าย )'
+                  cancelCause:
+                    type: string
+                    description: เหตุผลการยกเลิกรายการ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags:
+      - คำขอ (Request)
+      operationId: api_2_1_4
+      summary: 2.1.4 ปรับปรุงข้อมูลคำขอ
+      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว
+
+
+        **หน้าจอที่ใช้:** PS-03
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียน
+        schema:
+          type: string
+      - name: requestId
+        in: path
+        required: true
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                requestRcode:
+                  type: string
+                  description: รหัสสำนักทะเบียนที่ออกใบคำร้อง
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                requestDate:
+                  type: number
+                  description: ปี เดือน วันที่ออกใบคำขอ
+                pid:
+                  type: number
+                  description: เลขประจำตัวประชาชนผู้ยื่นคำร้อง
+                passport:
+                  type: string
+                  description: เลขที่ใบสำคัญประจำตัวคนต่างด้าว / หนังสือเดินทาง
+                titleCode:
+                  type: number
+                  description: รหัสคำนำหน้านาม
+                firstName:
+                  type: string
+                  description: ชื่อตัว
+                middleName:
+                  type: string
+                  description: ชื่อกลาง
+                lastName:
+                  type: string
+                  description: ชื่อสกุล
+                gender:
+                  type: number
+                  description: 'รหัสเพศ (1: ชาย, 2: หญิง)'
+                birthDate:
+                  type: number
+                  description: ปี เดือน วันเกิด
+                nationalityCode:
+                  type: number
+                  description: สัญชาติ
+                hid:
+                  type: number
+                  description: เลขรหัสประจำบ้านผู้รับใบอนุญาต
+                hrcode:
+                  type: string
+                  description: รหัสสนท. ตามที่อยู่
+                catm:
+                  type: number
+                  description: จังหวัด,อำเภอ,ตำบล,หมู่ที่
+                hno:
+                  type: string
+                  description: บ้านเลขที่
+                telNo:
+                  type: string
+                  description: เบอร์โทรศัพท์
+                grantFlag:
+                  type: number
+                  description: 'รหัสการรับมอบอำนาจ (0: ดำเนินการด้วยตนเอง, 1:ผู้รับมอบอำนาจ)'
+                grantPid:
+                  type: number
+                  description: PID ผู้รับมอบอำนาจ
+                grantFlname:
+                  type: string
+                  description: ชื่อ ชื่อกลาง ชื่อสกุล ผู้ได้รับมอบอำนาจ
+                requestType:
+                  type: number
+                  description: 'เรื่องที่ยื่นคำร้อง 1: ขอตั้งศาลเจ้า, 2: ขออุทิศที่ดิน อาคาร, 3: ขอแต่งตั้งผู้จัดการ/ผู้ตรวจตราศาลเจ้า,
+                    4: ขอถอดถอนผู้จัดการศาลเจ้า/ผู้ตรวจตราสอดส่องศาลเจ้า, 5: ขอทำสัญญาเช่า, 6: ขอเบิกจ่าย'
+                requestTypeDetail:
+                  type: string
+                  description: รายละเอียดคำร้องกรณี อื่น ๆ
+                shrineId:
+                  type: number
+                  description: รหัสศาลเจ้า
+                recordStatus:
+                  type: number
+                  description: 'สถานะของคำร้อง 1: อยู่ระหว่างพิจารณา , 2: สนท ส่งข้อมูลเพื่อบันทึกผลการพิจารณา, 3: ผ่านการพิจาณา,
+                    9:ไม่ผ่านการพิจารณา'
+                remark:
+                  type: string
+                  description: หมายเหตุ
+              required:
+              - firstName
+              - lastName
+              - pid
+              - requestDate
+              - requestId
+              - requestRcode
+              - requestType
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /requests/{requestRcode}/{requestId}/submission:
+    patch:
+      tags:
+      - คำขอ (Request)
+      operationId: api_2_1_5
+      summary: 2.1.5 ส่งคำขอเพื่อพิจารณา
+      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=2`
+
+
+        **สิ่งที่ปรับปรุง:** แยกเป็น sub-resource /submission แทน ?action=2 → อ่านโค้ดรู้เจตนาทันที และตรวจสิทธิ์แยกได้
+
+
+        **หน้าจอที่ใช้:** PS-03, PS-14
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียน
+        schema:
+          type: string
+      - name: requestId
+        in: path
+        required: true
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recordStatus:
+                  type: number
+                  description: 'สถานะของคำร้อง 1: อยู่ระหว่างพิจารณา , 2: สนท ส่งข้อมูลเพื่อบันทึกผลการพิจารณา, 3: ผ่านการพิจาณา,
+                    9:ไม่ผ่านการพิจารณา'
+                remark:
+                  type: string
+                  description: หมายเหตุ
+                commentFromAA:
+                  type: string
+                  description: ความเห็นของนายทะเบียน
+              required:
+              - recordStatus
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  recordStatus:
+                    type: number
+                    description: สถานะหลังปรับปรุง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /requests/{requestRcode}/{requestId}/result:
+    patch:
+      tags:
+      - คำขอ (Request)
+      operationId: api_2_1_6
+      summary: 2.1.6 บันทึกผลการพิจารณาคำขอ
+      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)`
+
+
+        **สิ่งที่ปรับปรุง:** รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข
+        status
+
+
+        **หน้าจอที่ใช้:** PS-14
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียน
+        schema:
+          type: string
+      - name: requestId
+        in: path
+        required: true
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  description: 'ผลพิจารณา: approved = ผ่าน (REC_STATUS=3), rejected = ไม่ผ่าน (REC_STATUS=9)'
+                rejectReason:
+                  type: string
+                  description: เหตุผลที่ไม่ผ่านการพิจารณา
+                approveNo:
+                  type: string
+                  description: เลขที่หนังสืออนุญาต (กรณีเป็นการขอดำเนินการรายการที่ไม่ต้องมีการลงนาม)
+                approveDate:
+                  type: number
+                  description: ปีเดือนวันที่ลงหนังสือ (ผ่านการพิจารณา)
+                approveReqDate:
+                  type: number
+                  description: ปีเดือนวันที่อนุญาต (ผ่านการพิจารณา)
+                approveFlname:
+                  type: string
+                  description: ชื่อตัว - ชื่อสกุลอนุมัติ (ผ่านการพิจารณา)
+                approvePosition:
+                  type: string
+                  description: ตำแหน่งผู้อนุมัติ (ผ่านการพิจารณา)
+              required:
+              - decision
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  recordStatus:
+                    type: number
+                    description: สถานะหลังบันทึกผล
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้าที่ออกให้ (กรณี approved และเป็นการขอตั้ง)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /requests/{requestRcode}/{requestId}/cancellation:
+    patch:
+      tags:
+      - คำขอ (Request)
+      operationId: api_2_1_7
+      summary: 2.1.7 จำหน่าย/ยกเลิกคำขอ
+      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=99 (สนท.) · ?action=90 (ส่วนกลาง)`
+
+
+        **สิ่งที่ปรับปรุง:** รวม action=90/99 เป็นเส้นเดียว ใช้ field source แยกผู้จำหน่าย + ตรวจสิทธิ์ที่ middleware (source=center
+        ต้องมีสิทธิ์ส่วนกลาง)
+
+
+        **หน้าจอที่ใช้:** PS-03
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียน
+        schema:
+          type: string
+      - name: requestId
+        in: path
+        required: true
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source:
+                  type: string
+                  description: 'ผู้จำหน่าย: office = สำนักทะเบียน (เดิม action=99), center = ส่วนกลาง (เดิม action=90)'
+                cancelCode:
+                  type: number
+                  description: 'สถานะ การจำหน่ายรายการ ( 0: ปกติ , 9: จำหน่าย )'
+                cancelCause:
+                  type: string
+                  description: เหตุผลการยกเลิกรายการ
+              required:
+              - cancelCause
+              - source
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  cancelCode:
+                    type: number
+                    description: สถานะการจำหน่าย
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines:
+    get:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_1
+      summary: 2.2.1 ค้นหารายการศาลเจ้า
+      description: '**API เดิม (MOI3):** `GET /list?action=1&shrineCC={cc}&shrineAA={aa} · GET /list?shrineName={name}`
+
+
+        **สิ่งที่ปรับปรุง:** รวม 3 เส้นค้นหาเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) เป็นเส้นเดียวด้วย query filter
+        + เพิ่ม paginate
+
+
+        **หน้าจอที่ใช้:** PS-05, PS-16, PS-17, PS-39, PS-42
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: shrineName
+        in: query
+        required: false
+        description: ชื่อศาลเจ้า (ค้นแบบมีคำนี้อยู่)
+        schema:
+          type: string
+      - name: provinceCode
+        in: query
+        required: false
+        description: รหัสจังหวัด (CC)
+        schema:
+          type: string
+      - name: amphurCode
+        in: query
+        required: false
+        description: รหัสอำเภอ (AA) · ส่ง 00 = ทุกอำเภอ
+        schema:
+          type: string
+      - name: recordStatus
+        in: query
+        required: false
+        description: สถานะศาลเจ้า
+        schema:
+          type: number
+      - name: page
+        in: query
+        required: false
+        description: หน้าที่ต้องการ
+        schema:
+          type: number
+      - name: size
+        in: query
+        required: false
+        description: จำนวนต่อหน้า
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  pagination:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_4
+      summary: 2.2.4 เพิ่มข้อมูลทะเบียนศาลเจ้า
+      description: '**API เดิม (MOI3):** `POST /`
+
+
+        **สิ่งที่ปรับปรุง:** ตรวจ duplicate SHRINE_ID → 409 (เดิมไม่ตรวจ), employeePid/officerPid เติมจาก JWT
+        · ★ 2026-09-10 ขยาย payload รองรับแนบ officers[]/assets[]/assets[].rentals[] มาพร้อมกันตอนสร้างศาลเจ้าใหม่
+
+
+        **หมายเหตุ:** เมื่อแนบ officers[]/assets[] (แต่ละ asset ซ้อน rentals[] ได้อีกชั้น) มาด้วย — เฉพาะกรณี
+        สร้างศาลเจ้าใหม่ที่ PS-19 เท่านั้น — จะ insert ต่อเนื่อง (ศาลเจ้า → ผู้จัดการปกครอง → ทรัพย์สิน →
+        สัญญาเช่า) ในทรานแซกชันเดียวแบบ all-or-nothing เหมือน 2.1.1 พังจุดใดจุดหนึ่ง rollback ทั้งหมด และ
+        response จะระบุ failedStep เป็น path บอกตำแหน่งที่พัง เช่น "assets[1].rentals[0]" · rentals[] ต้อง
+        อ้างอิง purposeId/rate/siteId ที่มีอยู่แล้วจาก 3.1.3 เท่านั้น ห้ามสร้างใหม่ผ่านเส้นนี้ · การแก้ไข
+        ศาลเจ้าที่มีอยู่แล้วไม่ได้รับผลกระทบ ยังคงบันทึกแยกทีละรายการผ่าน 2.2.5/2.3.2/2.4.3/2.6.3 เหมือนเดิม
+
+
+        **หน้าจอที่ใช้:** PS-19, PS-20
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE, TAB_SHRINE_OFFICER, TAB_ASSET, TAB_RENTAL'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shrineId:
+                  type: number
+                  description: รหัสศาลเจ้า
+                requestRcode:
+                  type: string
+                  description: รหัสสำนักทะเบียนที่จัดตั้งศาลเจ้า
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                shrineType:
+                  type: string
+                  description: ประเภทศาลเจ้า (มาจากการ Load) k= ศาลเจ้าที่ขึ้นทะเบียนเป็นศาลเจ้าตามกฎเสนาบดี a= ศาลเจ้าเอกชน
+                shrineName:
+                  type: string
+                  description: ชื่อศาลเจ้า
+                hno:
+                  type: string
+                  description: ที่ตั้งศาลเจ้า
+                thanon:
+                  type: string
+                  description: ถนนที่ตั้งศาลเจ้า
+                trok:
+                  type: string
+                  description: ตรอกที่ตั้งศาลเจ้า
+                soi:
+                  type: string
+                  description: ซอยที่ตั้งศาลเจ้า
+                catm:
+                  type: number
+                  description: CCAATTMM ที่ตั้งศาลเจ้า
+                hid:
+                  type: number
+                  description: รหัสบ้านของศาลเจ้า
+                shrineLatitude:
+                  type: string
+                  description: พิกัด ละติจูด
+                shrineLongitude:
+                  type: string
+                  description: พิกัด ลองจิจูด
+                deedFlag:
+                  type: number
+                  description: 'รหัสการมีเอกสารสิทธิ์ (0:ไม่ระบุ,1:มีเอกสารสิทธิ์, 2: ไม่มีเอกสารสิทธิ์)'
+                registerDate:
+                  type: number
+                  description: ปี เดือน วันที่ ขึ้นทะเบียนศาลเจ้า
+                northArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศเหนือ
+                southArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศใต้
+                eastArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศตะวันออก
+                westArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศตะวันตก
+                history:
+                  type: string
+                  description: ประวัติความเป็นมา
+                recordStatus:
+                  type: number
+                  description: 'สถานะศาลเจ้า(0:ไม่ระบุ,1:ปกติ, 2:โบราณวัถุ, 3:เพิกถอน, 4: ร้างเพราะเป็นที่ดินเปล่า, 5: ร้างเพราะไม่มีผู้ดูแล)'
+                recordStatusDate:
+                  type: number
+                  description: ปี เดือน วันที่ ปรับปรุงสถานะศาลเจ้า
+                officerName:
+                  type: string
+                  description: ชื่อนายทะเบียนผู้จดทะเบียนศาลเจ้า
+                officerPos1:
+                  type: string
+                  description: ตำแหน่งนายทะเบียน1
+                officerPos2:
+                  type: string
+                  description: ตำแหน่งนายทะเบียน2
+                officers:
+                  type: array
+                  description: >-
+                    ผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง (optional — เฉพาะตอนสร้างศาลเจ้าใหม่ที่ PS-19
+                    ดู field เต็มที่ 2.3.2)
+                  items:
+                    type: object
+                assets:
+                  type: array
+                  description: >-
+                    ทรัพย์สิน (optional — เฉพาะตอนสร้างศาลเจ้าใหม่ที่ PS-19 ดู field เต็มที่ 2.4.3
+                    แต่ละชิ้นซ้อน rentals[] ได้อีกชั้น ดู field เต็มที่ 2.6.3 — rentals ต้องอ้าง
+                    purposeId/rate/siteId ที่มีอยู่แล้วเท่านั้น)
+                  items:
+                    type: object
+              required:
+              - catm
+              - registerDate
+              - shrineId
+              - shrineName
+              - shrineType
+      responses:
+        '201':
+          description: >-
+            201 Created — ถ้าแนบ officers[]/assets[] มาด้วย จะคืน officerId/assetId/rentalId
+            ที่ระบบ gen ให้แต่ละรายการด้วย
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้า
+        '400':
+          description: ข้อมูลไม่ถูกต้อง — อาจมี failedStep/failedField ระบุตำแหน่งถ้าพังตอน validate รายการซ้อน
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorWithStep'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            ข้อมูลขัดแย้งกัน (เช่น SHRINE_ID ซ้ำ หรือ purposeId/rate/siteId ที่ rentals[] อ้างถึงไม่มีจริง)
+            — rollback ทั้งหมด (all-or-nothing) พร้อมระบุ failedStep
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorWithStep'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}:
+    get:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_2
+      summary: 2.2.2 ค้นหารายละเอียดศาลเจ้า
+      description: '**API เดิม (MOI3):** `GET /{shrineId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** ตัด ?action=1
+
+
+        **หน้าจอที่ใช้:** PS-05, PS-16, PS-17
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: รหัสศาลเจ้า
+                  requestRcode:
+                    type: string
+                    description: รหัสสำนักทะเบียนที่จัดตั้งศาลเจ้า
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  shrineType:
+                    type: string
+                    description: ประเภทศาลเจ้า (มาจากการ Load) k= ศาลเจ้าที่ขึ้นทะเบียนเป็นศาลเจ้าตามกฎเสนาบดี a= ศาลเจ้าเอกชน
+                  shrineName:
+                    type: string
+                    description: ชื่อศาลเจ้า
+                  hno:
+                    type: string
+                    description: ที่ตั้งศาลเจ้า
+                  thanon:
+                    type: string
+                    description: ถนนที่ตั้งศาลเจ้า
+                  trok:
+                    type: string
+                    description: ตรอกที่ตั้งศาลเจ้า
+                  soi:
+                    type: string
+                    description: ซอยที่ตั้งศาลเจ้า
+                  catm:
+                    type: number
+                    description: CCAATTMM ที่ตั้งศาลเจ้า
+                  hid:
+                    type: number
+                    description: รหัสบ้านของศาลเจ้า
+                  shrineLatitude:
+                    type: string
+                    description: พิกัด ละติจูด
+                  shrineLongitude:
+                    type: string
+                    description: พิกัด ลองจิจูด
+                  deedFlag:
+                    type: number
+                    description: 'รหัสการมีเอกสารสิทธิ์ (0:ไม่ระบุ,1:มีเอกสารสิทธิ์, 2: ไม่มีเอกสารสิทธิ์)'
+                  registerDate:
+                    type: number
+                    description: ปี เดือน วันที่ ขึ้นทะเบียนศาลเจ้า
+                  northArea:
+                    type: string
+                    description: อาณาเขตที่ติดต่อด้านทิศเหนือ
+                  southArea:
+                    type: string
+                    description: อาณาเขตที่ติดต่อด้านทิศใต้
+                  eastArea:
+                    type: string
+                    description: อาณาเขตที่ติดต่อด้านทิศตะวันออก
+                  westArea:
+                    type: string
+                    description: อาณาเขตที่ติดต่อด้านทิศตะวันตก
+                  history:
+                    type: string
+                    description: ประวัติความเป็นมา
+                  recordStatus:
+                    type: number
+                    description: 'สถานะศาลเจ้า(0:ไม่ระบุ,1:ปกติ, 2:โบราณวัถุ, 3:เพิกถอน, 4: ร้างเพราะเป็นที่ดินเปล่า, 5: ร้างเพราะไม่มีผู้ดูแล)'
+                  recordStatusDate:
+                    type: number
+                    description: ปี เดือน วันที่ ปรับปรุงสถานะศาลเจ้า
+                  officerName:
+                    type: string
+                    description: ชื่อนายทะเบียนผู้จดทะเบียนศาลเจ้า
+                  officerPos1:
+                    type: string
+                    description: ตำแหน่งนายทะเบียน1
+                  officerPos2:
+                    type: string
+                    description: ตำแหน่งนายทะเบียน2
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_5
+      summary: 2.2.5 ปรับปรุงข้อมูลทะเบียนศาลเจ้า
+      description: '**API เดิม (MOI3):** `PUT /{shrineId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** ตัด ?action=1
+
+
+        **หน้าจอที่ใช้:** PS-20
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shrineId:
+                  type: number
+                  description: รหัสศาลเจ้า
+                requestRcode:
+                  type: string
+                  description: รหัสสำนักทะเบียนที่จัดตั้งศาลเจ้า
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                shrineType:
+                  type: string
+                  description: ประเภทศาลเจ้า (มาจากการ Load) k= ศาลเจ้าที่ขึ้นทะเบียนเป็นศาลเจ้าตามกฎเสนาบดี a= ศาลเจ้าเอกชน
+                shrineName:
+                  type: string
+                  description: ชื่อศาลเจ้า
+                hno:
+                  type: string
+                  description: ที่ตั้งศาลเจ้า
+                thanon:
+                  type: string
+                  description: ถนนที่ตั้งศาลเจ้า
+                trok:
+                  type: string
+                  description: ตรอกที่ตั้งศาลเจ้า
+                soi:
+                  type: string
+                  description: ซอยที่ตั้งศาลเจ้า
+                catm:
+                  type: number
+                  description: CCAATTMM ที่ตั้งศาลเจ้า
+                hid:
+                  type: number
+                  description: รหัสบ้านของศาลเจ้า
+                shrineLatitude:
+                  type: string
+                  description: พิกัด ละติจูด
+                shrineLongitude:
+                  type: string
+                  description: พิกัด ลองจิจูด
+                deedFlag:
+                  type: number
+                  description: 'รหัสการมีเอกสารสิทธิ์ (0:ไม่ระบุ,1:มีเอกสารสิทธิ์, 2: ไม่มีเอกสารสิทธิ์)'
+                registerDate:
+                  type: number
+                  description: ปี เดือน วันที่ ขึ้นทะเบียนศาลเจ้า
+                northArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศเหนือ
+                southArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศใต้
+                eastArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศตะวันออก
+                westArea:
+                  type: string
+                  description: อาณาเขตที่ติดต่อด้านทิศตะวันตก
+                history:
+                  type: string
+                  description: ประวัติความเป็นมา
+                recordStatus:
+                  type: number
+                  description: 'สถานะศาลเจ้า(0:ไม่ระบุ,1:ปกติ, 2:โบราณวัถุ, 3:เพิกถอน, 4: ร้างเพราะเป็นที่ดินเปล่า, 5: ร้างเพราะไม่มีผู้ดูแล)'
+                recordStatusDate:
+                  type: number
+                  description: ปี เดือน วันที่ ปรับปรุงสถานะศาลเจ้า
+                officerName:
+                  type: string
+                  description: ชื่อนายทะเบียนผู้จดทะเบียนศาลเจ้า
+                officerPos1:
+                  type: string
+                  description: ตำแหน่งนายทะเบียน1
+                officerPos2:
+                  type: string
+                  description: ตำแหน่งนายทะเบียน2
+              required:
+              - shrineName
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้า
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/next-id:
+    get:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_3
+      summary: 2.2.3 ขอเลขทะเบียนศาลเจ้าใหม่
+      description: '**API เดิม (MOI3):** `GET /newShrineId?rqRcode={rqRcode}`
+
+
+        **สิ่งที่ปรับปรุง:** ย้ายเป็น sub-resource ของ /shrines และเปลี่ยนชื่อให้สื่อความหมาย
+
+
+        **รูปแบบเลขทะเบียน:** `requestRcode` (4 หลัก) + running 3 หลัก รวม **7 หลัก** (เช่น 7704 → 7704001)
+        คงรูปแบบเดิมของระบบ MOI3 เพื่อให้ต่อเนื่องกับข้อมูลเดิม (ยืนยันกับ SA 11/09/2569) ·
+        ถ้า running เต็ม (เกิน 999 ต่อสำนักทะเบียน) ตอบ 409
+
+
+        **หน้าจอที่ใช้:** PS-03, PS-19, PS-20
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: requestRcode
+        in: query
+        required: true
+        description: รหัสสำนักทะเบียนที่จัดตั้งศาลเจ้า
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้าถัดไป
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/status:
+    patch:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_6
+      summary: 2.2.6 ปรับปรุงสถานะศาลเจ้า
+      description: '**API เดิม (MOI3):** `PUT /{shrineId}?action=2`
+
+
+        **สิ่งที่ปรับปรุง:** แยกเป็น sub-resource /status แทน ?action=2
+
+
+        **หน้าจอที่ใช้:** PS-20
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recordStatus:
+                  type: number
+                  description: 'สถานะศาลเจ้า(0:ไม่ระบุ,1:ปกติ, 2:โบราณวัถุ, 3:เพิกถอน, 4: ร้างเพราะเป็นที่ดินเปล่า, 5: ร้างเพราะไม่มีผู้ดูแล)'
+                recordStatusDate:
+                  type: number
+                  description: ปี เดือน วันที่ ปรับปรุงสถานะศาลเจ้า
+              required:
+              - recordStatus
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้า
+                  recordStatus:
+                    type: number
+                    description: สถานะหลังปรับปรุง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/beginning-balance:
+    patch:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_7
+      summary: 2.2.7 ปรับปรุงยอดเงินยกมา
+      description: '**API เดิม (MOI3):** `PUT /{shrineId}?action=3`
+
+
+        **สิ่งที่ปรับปรุง:** แยกเป็น sub-resource /beginning-balance แทน ?action=3
+
+
+        **หน้าจอที่ใช้:** PS-18
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                beginningBalance:
+                  type: number
+                  description: ยอดยกมา
+                beginningBalanceDate:
+                  type: number
+                  description: ปี เดือน วันที่ ปรับปรุงยอดยกมา
+              required:
+              - beginningBalance
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้า
+                  beginningBalance:
+                    type: number
+                    description: ยอดยกมา
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/registration-number:
+    patch:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_8
+      summary: 2.2.8 ปรับปรุงเลขทะเบียนศาลเจ้า
+      description: '**API เดิม (MOI3):** `PUT /{shrineId}?action=4`
+
+
+        **สิ่งที่ปรับปรุง:** แยกเป็น sub-resource + ตรวจเลขใหม่ซ้ำ → 409 (เดิมไม่ตรวจ)
+
+
+        **หน้าจอที่ใช้:** PS-18
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้าเดิม
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                newShrineId:
+                  type: number
+                  description: เลขทะเบียนศาลเจ้าใหม่
+              required:
+              - newShrineId
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้าใหม่
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/cancellation:
+    patch:
+      tags:
+      - ทะเบียนศาลเจ้า
+      operationId: api_2_2_9
+      summary: 2.2.9 จำหน่ายทะเบียนศาลเจ้า
+      description: '**API เดิม (MOI3):** `PUT /{shrineId}?action=90 (ส่วนกลาง) · ?action=99 (สนท.)`
+
+
+        **สิ่งที่ปรับปรุง:** รวม action=90/99 เป็นเส้นเดียว ใช้ field source แยกผู้จำหน่าย
+
+
+        **หน้าจอที่ใช้:** PS-20
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source:
+                  type: string
+                  description: office = สำนักทะเบียน (เดิม action=99), center = ส่วนกลาง (เดิม action=90)
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย รายการ ( 0: ปกติ , 9: จำหน่าย )'
+                cancelCause:
+                  type: string
+                  description: เหตุผลการยกเลิกรายการ
+              required:
+              - cancelCause
+              - source
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้า
+                  cancelCode:
+                    type: number
+                    description: สถานะการจำหน่าย
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/officers:
+    get:
+      tags:
+      - ผู้จัดการปกครอง
+      operationId: api_2_3_1
+      summary: 2.3.1 ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง
+      description: '**API เดิม (MOI3):** `GET /officer/{shrineId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** nested ใต้ /shrines + ตัด ?action=1
+
+
+        **หน้าจอที่ใช้:** PS-05, PS-11, PS-23, PS-24
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_OFFICER'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: recordStatus
+        in: query
+        required: false
+        description: สถานะ (ไม่ระบุ = ทุกสถานะ)
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  officerId:
+                    type: number
+                    description: ลำดับผู้ปกครอง / ผู้ตรวจตราสอดส่อง
+                  pid:
+                    type: number
+                    description: เลขประจำตัวประชาชน
+                  passport:
+                    type: string
+                    description: เลขที่หนังสือเดินทาง
+                  titleCode:
+                    type: number
+                    description: รหัสคำนำหน้านาม
+                  firstName:
+                    type: string
+                    description: ชื่อตัว
+                  middleName:
+                    type: string
+                    description: ชื่อกลาง
+                  lastName:
+                    type: string
+                    description: ชื่อสกุล
+                  gender:
+                    type: number
+                    description: เพศ(1=ชาย, 2=หญิง)
+                  birthDate:
+                    type: number
+                    description: ปีเดือนวันเกิด
+                  nationalityCode:
+                    type: number
+                    description: รหัสสัญชาติ
+                  raceCode:
+                    type: number
+                    description: รหัสเชื้อชาติ
+                  occupationCode:
+                    type: number
+                    description: รหัสอาชีพ
+                  hid:
+                    type: number
+                    description: รหัสบ้าน
+                  hrcode:
+                    type: string
+                    description: รหัสสนท. ของที่อยู่เพื่อหา ถนน ตรอก ซอย
+                  catm:
+                    type: string
+                    description: CCAATTMM
+                  hno:
+                    type: string
+                    description: ที่อยู่
+                  trok:
+                    type: string
+                    description: ตรอก
+                  soi:
+                    type: string
+                    description: ซอย
+                  thanon:
+                    type: string
+                    description: ถนน
+                  assignDate:
+                    type: number
+                    description: ปี เดือน วันที่ แต่งตั้ง
+                  outDate:
+                    type: number
+                    description: ปี เดือน วันที่ พ้นจากตำแหน่ง
+                  recordStatus:
+                    type: number
+                    description: 'สถานะ (0:ไม่ระบุ , 1:ปกติ, 2:ลาออก, 3:เสียชีวิต, 4:ถอดถอน, 8: บันทึกข้อมูลผิดพลาด,9:อื่นๆ)'
+                  officerType:
+                    type: number
+                    description: 'รหัสตำแหน่ง (1:ผู้จัดการปกครองศาลเจ้า, 2:ผู้ตรวจตราสอดส่อง, 3:ผู้ดูแล)'
+                  telNo:
+                    type: string
+                    description: เบอร์โทรติดต่อ
+                  withdrawDesc:
+                    type: string
+                    description: สาเหตุการถอดถอน — บังคับเมื่อ recordStatus = 4 (ถอดถอน) ตาม PS-25 ข้อ 9
+                  recordStatusNote:
+                    type: string
+                    description: 'รายละเอียดสถานะ — บังคับเมื่อ recordStatus = 9 (อื่นๆ) ตาม PS-25 ข้อ 9'
+                  updateDate:
+                    type: number
+                    description: ปี เดือน วันที่ ปรับปรุงข้อมูล
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - ผู้จัดการปกครอง
+      operationId: api_2_3_2
+      summary: 2.3.2 เพิ่มข้อมูลผู้จัดการปกครอง
+      description: '**API เดิม (MOI3):** `POST /officer/{shrineId}`
+
+
+        **สิ่งที่ปรับปรุง:** OFFICER_ID ให้ระบบ gen ต่อท้าย (เดิมให้ client ส่ง)
+
+
+        **หน้าจอที่ใช้:** PS-25
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_OFFICER'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                officerId:
+                  type: number
+                  description: ลำดับผู้ปกครอง / ผู้ตรวจตราสอดส่อง
+                pid:
+                  type: number
+                  description: เลขประจำตัวประชาชน
+                passport:
+                  type: string
+                  description: เลขที่หนังสือเดินทาง
+                titleCode:
+                  type: number
+                  description: รหัสคำนำหน้านาม
+                firstName:
+                  type: string
+                  description: ชื่อตัว
+                middleName:
+                  type: string
+                  description: ชื่อกลาง
+                lastName:
+                  type: string
+                  description: ชื่อสกุล
+                gender:
+                  type: number
+                  description: เพศ(1=ชาย, 2=หญิง)
+                birthDate:
+                  type: number
+                  description: ปีเดือนวันเกิด
+                nationalityCode:
+                  type: number
+                  description: รหัสสัญชาติ
+                raceCode:
+                  type: number
+                  description: รหัสเชื้อชาติ
+                occupationCode:
+                  type: number
+                  description: รหัสอาชีพ
+                hid:
+                  type: number
+                  description: รหัสบ้าน
+                hrcode:
+                  type: string
+                  description: รหัสสนท. ของที่อยู่เพื่อหา ถนน ตรอก ซอย
+                catm:
+                  type: string
+                  description: CCAATTMM
+                hno:
+                  type: string
+                  description: ที่อยู่
+                trok:
+                  type: string
+                  description: ตรอก
+                soi:
+                  type: string
+                  description: ซอย
+                thanon:
+                  type: string
+                  description: ถนน
+                assignDate:
+                  type: number
+                  description: ปี เดือน วันที่ แต่งตั้ง
+                outDate:
+                  type: number
+                  description: ปี เดือน วันที่ พ้นจากตำแหน่ง
+                recordStatus:
+                  type: number
+                  description: 'สถานะ (0:ไม่ระบุ , 1:ปกติ, 2:ลาออก, 3:เสียชีวิต, 4:ถอดถอน, 8: บันทึกข้อมูลผิดพลาด,9:อื่นๆ)'
+                officerType:
+                  type: number
+                  description: 'รหัสตำแหน่ง (1:ผู้จัดการปกครองศาลเจ้า, 2:ผู้ตรวจตราสอดส่อง, 3:ผู้ดูแล)'
+                telNo:
+                  type: string
+                  description: เบอร์โทรติดต่อ
+                withdrawDesc:
+                  type: string
+                  description: สาเหตุการถอดถอน — บังคับเมื่อ recordStatus = 4 (ถอดถอน) ตาม PS-25 ข้อ 9
+                recordStatusNote:
+                  type: string
+                  description: 'รายละเอียดสถานะ — บังคับเมื่อ recordStatus = 9 (อื่นๆ) ตาม PS-25 ข้อ 9'
+              required:
+              - assignDate
+              - firstName
+              - lastName
+              - pid
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  officerId:
+                    type: number
+                    description: ลำดับผู้จัดการปกครองที่สร้าง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/officers/{officerId}:
+    put:
+      tags:
+      - ผู้จัดการปกครอง
+      operationId: api_2_3_3
+      summary: 2.3.3 ปรับปรุงข้อมูลผู้จัดการปกครอง
+      description: '**API เดิม (MOI3):** `PUT /officer/{shrineId}/{officerId}`
+
+
+        **หน้าจอที่ใช้:** PS-25
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_OFFICER'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: officerId
+        in: path
+        required: true
+        description: ลำดับผู้จัดการปกครอง
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                officerId:
+                  type: number
+                  description: ลำดับผู้ปกครอง / ผู้ตรวจตราสอดส่อง
+                pid:
+                  type: number
+                  description: เลขประจำตัวประชาชน
+                passport:
+                  type: string
+                  description: เลขที่หนังสือเดินทาง
+                titleCode:
+                  type: number
+                  description: รหัสคำนำหน้านาม
+                firstName:
+                  type: string
+                  description: ชื่อตัว
+                middleName:
+                  type: string
+                  description: ชื่อกลาง
+                lastName:
+                  type: string
+                  description: ชื่อสกุล
+                gender:
+                  type: number
+                  description: เพศ(1=ชาย, 2=หญิง)
+                birthDate:
+                  type: number
+                  description: ปีเดือนวันเกิด
+                nationalityCode:
+                  type: number
+                  description: รหัสสัญชาติ
+                raceCode:
+                  type: number
+                  description: รหัสเชื้อชาติ
+                occupationCode:
+                  type: number
+                  description: รหัสอาชีพ
+                hid:
+                  type: number
+                  description: รหัสบ้าน
+                hrcode:
+                  type: string
+                  description: รหัสสนท. ของที่อยู่เพื่อหา ถนน ตรอก ซอย
+                catm:
+                  type: string
+                  description: CCAATTMM
+                hno:
+                  type: string
+                  description: ที่อยู่
+                trok:
+                  type: string
+                  description: ตรอก
+                soi:
+                  type: string
+                  description: ซอย
+                thanon:
+                  type: string
+                  description: ถนน
+                assignDate:
+                  type: number
+                  description: ปี เดือน วันที่ แต่งตั้ง
+                outDate:
+                  type: number
+                  description: ปี เดือน วันที่ พ้นจากตำแหน่ง
+                recordStatus:
+                  type: number
+                  description: 'สถานะ (0:ไม่ระบุ , 1:ปกติ, 2:ลาออก, 3:เสียชีวิต, 4:ถอดถอน, 8: บันทึกข้อมูลผิดพลาด,9:อื่นๆ)'
+                officerType:
+                  type: number
+                  description: 'รหัสตำแหน่ง (1:ผู้จัดการปกครองศาลเจ้า, 2:ผู้ตรวจตราสอดส่อง, 3:ผู้ดูแล)'
+                telNo:
+                  type: string
+                  description: เบอร์โทรติดต่อ
+                withdrawDesc:
+                  type: string
+                  description: สาเหตุการถอดถอน — บังคับเมื่อ recordStatus = 4 (ถอดถอน) ตาม PS-25 ข้อ 9
+                recordStatusNote:
+                  type: string
+                  description: 'รายละเอียดสถานะ — บังคับเมื่อ recordStatus = 9 (อื่นๆ) ตาม PS-25 ข้อ 9'
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  officerId:
+                    type: number
+                    description: ลำดับผู้จัดการปกครอง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/assets:
+    get:
+      tags:
+      - ทรัพย์สิน
+      operationId: api_2_4_1
+      summary: 2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า
+      description: '**API เดิม (MOI3):** `GET /asset/{shrineId} · GET /asset/{shrineId}?action=2&rqRcode={r}&rqId={i}`
+
+
+        **สิ่งที่ปรับปรุง:** รวม 2 เส้นเดิมเป็นเส้นเดียว (ใช้ query requestRcode/requestId แทน action=2) + เพิ่ม rentable
+        บอกความพร้อมให้เช่า
+
+
+        **ที่มาของ rentable (กฎธุรกิจข้อ 1):** ประเภททรัพย์สิน (ASSET_TYPE) ต้องมีการตั้ง วัตถุประสงค์ → อัตรา → ทำเล
+        ครบทั้งลำดับชั้นใน TAB_PURPOSE/TAB_RATE/TAB_SITE โดย TAB_PURPOSE.GROUD_TYPE ใช้ code ชุดเดียวกับ ASSET_TYPE
+        (ยืนยันจาก Program-Spec PS-28 ข้อ 3) — ตรรกะเดียวกับ 3.1.2 · ศาลเจ้าไม่มีอยู่จริง → 404
+        แต่ศาลเจ้าที่ยังไม่มีทรัพย์สิน → []
+
+
+        **หน้าจอที่ใช้:** PS-05, PS-12, PS-26, PS-27
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ASSET'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: assetType
+        in: query
+        required: false
+        description: ประเภททรัพย์สิน
+        schema:
+          type: string
+      - name: requestRcode
+        in: query
+        required: false
+        description: กรองตามใบคำร้อง (แทน action=2 เดิม)
+        schema:
+          type: string
+      - name: requestId
+        in: query
+        required: false
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      - name: cancelCode
+        in: query
+        required: false
+        description: สถานะการจำหน่าย (0 = เฉพาะที่ใช้งาน)
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assetId:
+                    type: number
+                    description: ลำดับทรัพย์สิน
+                  requestRcode:
+                    type: string
+                    description: รหัส สนท.ที่บันทึกข้อมูลทรัพย์สินของศาลเจ้า
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  assetType:
+                    type: string
+                    description: 'ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร, s: รูปเคารพ, e: อุปกรณ์ electronic, f: เครื่องเรือน,z:อื่นๆ)'
+                  assetTypeDesc:
+                    type: string
+                    description: รายละเอียด ASSET_TYPE อื่นๆ
+                  assetDescription:
+                    type: string
+                    description: รายละเอียดที่ดิน ชื่อที่ดิน
+                  ravang:
+                    type: string
+                    description: ระวาง ที่ดิน
+                  landNo:
+                    type: string
+                    description: เลขที่ที่ดิน
+                  deedNo:
+                    type: string
+                    description: โฉนดที่ดินเลขที่
+                  rai:
+                    type: number
+                    description: จำนวนไร่
+                  ngarn:
+                    type: number
+                    description: จำนวนงาน
+                  wah:
+                    type: string
+                    description: จำนวนตารางวา
+                  buildingFlag:
+                    type: number
+                    description: 'รหัสการปลูกสร้างอาคารในที่ดิน (0: ไม่ระบุ, 1:ปลูกสร้างอาคาร)'
+                  landUsage:
+                    type: number
+                    description: 'รหัสการใช้ที่ดิน (1: ที่ดินธรรมดา, 2: เป็นที่ตั้งศาลเจ้า, 3:ที่ทำประโยชน์)'
+                  buildingDesc:
+                    type: string
+                    description: ลักษณะอาคาร
+                  address:
+                    type: string
+                    description: ที่ตั้ง
+                  assetCatm:
+                    type: number
+                    description: รหัส CCAATTMM ที่ตั้งทรัพย์สิน
+                  createYear:
+                    type: number
+                    description: ปี พ.ศ. ที่สร้าง
+                  cost:
+                    type: number
+                    description: ราคาประเมิน
+                  costNow:
+                    type: number
+                    description: ราคาประเมินปัจจุบัน
+                  registerDate:
+                    type: number
+                    description: ปี เดือน วันที่ขึ้นทะเบียน
+                  owner:
+                    type: string
+                    description: ชื่อเจ้าของ
+                  direction:
+                    type: number
+                    description: 'ตำแหน่งที่ตั้ง (1: เหนือ, 2:ใต้, 3:ตะวันออก, 4:ตะวันตก, 5:ตะวันออกเฉียงเหนือ, 6:ตะวันออกเฉียงใต้,
+                      7:ตะวันตกเฉียงเหนือ, 8:ตะวันตกเฉียงใต้)'
+                  room:
+                    type: number
+                    description: จำนวนห้อง
+                  fromFlag:
+                    type: number
+                    description: 'รหัสการได้มา (1: บริจาค, 2: ซื้อ, 3: อื่นๆ)'
+                  fromFlagDesc:
+                    type: string
+                    description: รายละเอียดการได้มา ทุกกรณี (ลูกค้าขอปรับ 22/3/67)
+                  surveyNo:
+                    type: number
+                    description: หน้าสำรวจ
+                  cancelCode:
+                    type: number
+                    description: 'สถานะการจำหน่าย (0:ปกติ, 1: ไฟไหม้, 2: สูญหาย, 3: เสื่อมสภาพการใช้งาน,9:อื่นๆ)'
+                  cancelCodeDesc:
+                    type: string
+                    description: 'รายละเอียดการจำหน่าย กรณี 9: อื่นๆ'
+                  rentable:
+                    type: boolean
+                    description: พร้อมให้เช่าหรือไม่ (มี purpose/rate/site ครบ) — ฟิลด์ใหม่
+                  imageCount:
+                    type: number
+                    description: จำนวนรูปภาพของทรัพย์สิน — ฟิลด์ใหม่
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - ทรัพย์สิน
+      operationId: api_2_4_3
+      summary: 2.4.3 เพิ่มข้อมูลทรัพย์สิน
+      description: '**API เดิม (MOI3):** `POST /asset/{shrineId}`
+
+
+        **สิ่งที่ปรับปรุง:** ASSET_ID ให้ระบบ gen (เดิม client ส่ง) + validate ประเภททรัพย์สิน
+
+
+        **หน้าจอที่ใช้:** PS-28
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ASSET'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assetId:
+                  type: number
+                  description: ลำดับทรัพย์สิน
+                requestRcode:
+                  type: string
+                  description: รหัส สนท.ที่บันทึกข้อมูลทรัพย์สินของศาลเจ้า
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                assetType:
+                  type: string
+                  description: 'ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร, s: รูปเคารพ, e: อุปกรณ์ electronic, f: เครื่องเรือน,z:อื่นๆ)'
+                assetTypeDesc:
+                  type: string
+                  description: รายละเอียด ASSET_TYPE อื่นๆ
+                assetDescription:
+                  type: string
+                  description: รายละเอียดที่ดิน ชื่อที่ดิน
+                ravang:
+                  type: string
+                  description: ระวาง ที่ดิน
+                landNo:
+                  type: string
+                  description: เลขที่ที่ดิน
+                deedNo:
+                  type: string
+                  description: โฉนดที่ดินเลขที่
+                rai:
+                  type: number
+                  description: จำนวนไร่
+                ngarn:
+                  type: number
+                  description: จำนวนงาน
+                wah:
+                  type: string
+                  description: จำนวนตารางวา
+                buildingFlag:
+                  type: number
+                  description: 'รหัสการปลูกสร้างอาคารในที่ดิน (0: ไม่ระบุ, 1:ปลูกสร้างอาคาร)'
+                landUsage:
+                  type: number
+                  description: 'รหัสการใช้ที่ดิน (1: ที่ดินธรรมดา, 2: เป็นที่ตั้งศาลเจ้า, 3:ที่ทำประโยชน์)'
+                buildingDesc:
+                  type: string
+                  description: ลักษณะอาคาร
+                address:
+                  type: string
+                  description: ที่ตั้ง
+                assetCatm:
+                  type: number
+                  description: รหัส CCAATTMM ที่ตั้งทรัพย์สิน
+                createYear:
+                  type: number
+                  description: ปี พ.ศ. ที่สร้าง
+                cost:
+                  type: number
+                  description: ราคาประเมิน
+                costNow:
+                  type: number
+                  description: ราคาประเมินปัจจุบัน
+                registerDate:
+                  type: number
+                  description: ปี เดือน วันที่ขึ้นทะเบียน
+                owner:
+                  type: string
+                  description: ชื่อเจ้าของ
+                direction:
+                  type: number
+                  description: 'ตำแหน่งที่ตั้ง (1: เหนือ, 2:ใต้, 3:ตะวันออก, 4:ตะวันตก, 5:ตะวันออกเฉียงเหนือ, 6:ตะวันออกเฉียงใต้,
+                    7:ตะวันตกเฉียงเหนือ, 8:ตะวันตกเฉียงใต้)'
+                room:
+                  type: number
+                  description: จำนวนห้อง
+                fromFlag:
+                  type: number
+                  description: 'รหัสการได้มา (1: บริจาค, 2: ซื้อ, 3: อื่นๆ)'
+                fromFlagDesc:
+                  type: string
+                  description: รายละเอียดการได้มา ทุกกรณี (ลูกค้าขอปรับ 22/3/67)
+                surveyNo:
+                  type: number
+                  description: หน้าสำรวจ
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย (0:ปกติ, 1: ไฟไหม้, 2: สูญหาย, 3: เสื่อมสภาพการใช้งาน,9:อื่นๆ)'
+                cancelCodeDesc:
+                  type: string
+                  description: 'รายละเอียดการจำหน่าย กรณี 9: อื่นๆ'
+              required:
+              - assetType
+              - registerDate
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assetId:
+                    type: number
+                    description: ลำดับทรัพย์สินที่สร้าง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/assets/{assetId}:
+    get:
+      tags:
+      - ทรัพย์สิน
+      operationId: api_2_4_2
+      summary: 2.4.2 ค้นหารายละเอียดทรัพย์สิน
+      description: '**API เดิม (MOI3):** `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)`
+
+
+        **สิ่งที่ปรับปรุง:** เส้นใหม่: ดึงทรัพย์สินรายการเดียวพร้อมรูปภาพ ลดการโหลด list ทั้งหมด
+
+
+        **หน้าจอที่ใช้:** PS-28
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ASSET, TAB_SHRINE_IMG'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: assetId
+        in: path
+        required: true
+        description: ลำดับทรัพย์สิน
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assetId:
+                    type: number
+                    description: ลำดับทรัพย์สิน
+                  requestRcode:
+                    type: string
+                    description: รหัส สนท.ที่บันทึกข้อมูลทรัพย์สินของศาลเจ้า
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  assetType:
+                    type: string
+                    description: 'ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร, s: รูปเคารพ, e: อุปกรณ์ electronic, f: เครื่องเรือน,z:อื่นๆ)'
+                  assetTypeDesc:
+                    type: string
+                    description: รายละเอียด ASSET_TYPE อื่นๆ
+                  assetDescription:
+                    type: string
+                    description: รายละเอียดที่ดิน ชื่อที่ดิน
+                  ravang:
+                    type: string
+                    description: ระวาง ที่ดิน
+                  landNo:
+                    type: string
+                    description: เลขที่ที่ดิน
+                  deedNo:
+                    type: string
+                    description: โฉนดที่ดินเลขที่
+                  rai:
+                    type: number
+                    description: จำนวนไร่
+                  ngarn:
+                    type: number
+                    description: จำนวนงาน
+                  wah:
+                    type: string
+                    description: จำนวนตารางวา
+                  buildingFlag:
+                    type: number
+                    description: 'รหัสการปลูกสร้างอาคารในที่ดิน (0: ไม่ระบุ, 1:ปลูกสร้างอาคาร)'
+                  landUsage:
+                    type: number
+                    description: 'รหัสการใช้ที่ดิน (1: ที่ดินธรรมดา, 2: เป็นที่ตั้งศาลเจ้า, 3:ที่ทำประโยชน์)'
+                  buildingDesc:
+                    type: string
+                    description: ลักษณะอาคาร
+                  address:
+                    type: string
+                    description: ที่ตั้ง
+                  assetCatm:
+                    type: number
+                    description: รหัส CCAATTMM ที่ตั้งทรัพย์สิน
+                  createYear:
+                    type: number
+                    description: ปี พ.ศ. ที่สร้าง
+                  cost:
+                    type: number
+                    description: ราคาประเมิน
+                  costNow:
+                    type: number
+                    description: ราคาประเมินปัจจุบัน
+                  registerDate:
+                    type: number
+                    description: ปี เดือน วันที่ขึ้นทะเบียน
+                  owner:
+                    type: string
+                    description: ชื่อเจ้าของ
+                  direction:
+                    type: number
+                    description: 'ตำแหน่งที่ตั้ง (1: เหนือ, 2:ใต้, 3:ตะวันออก, 4:ตะวันตก, 5:ตะวันออกเฉียงเหนือ, 6:ตะวันออกเฉียงใต้,
+                      7:ตะวันตกเฉียงเหนือ, 8:ตะวันตกเฉียงใต้)'
+                  room:
+                    type: number
+                    description: จำนวนห้อง
+                  fromFlag:
+                    type: number
+                    description: 'รหัสการได้มา (1: บริจาค, 2: ซื้อ, 3: อื่นๆ)'
+                  fromFlagDesc:
+                    type: string
+                    description: รายละเอียดการได้มา ทุกกรณี (ลูกค้าขอปรับ 22/3/67)
+                  surveyNo:
+                    type: number
+                    description: หน้าสำรวจ
+                  cancelCode:
+                    type: number
+                    description: 'สถานะการจำหน่าย (0:ปกติ, 1: ไฟไหม้, 2: สูญหาย, 3: เสื่อมสภาพการใช้งาน,9:อื่นๆ)'
+                  cancelCodeDesc:
+                    type: string
+                    description: 'รายละเอียดการจำหน่าย กรณี 9: อื่นๆ'
+                  rentable:
+                    type: boolean
+                    description: พร้อมให้เช่าหรือไม่ (ประเภททรัพย์สินนี้ตั้ง วัตถุประสงค์ + อัตรา + ทำเล ครบแล้ว) — ฟิลด์ใหม่
+                  imageCount:
+                    type: number
+                    description: จำนวนรูปภาพของทรัพย์สิน — ฟิลด์ใหม่
+                  images:
+                    type: array
+                    description: >-
+                      รายการรูปภาพของทรัพย์สินนี้ — โครงสร้างย่อยเหมือน response ของ 2.5.1 ทุกประการ
+                      (fileId, filePath, fileName, imgType, imgDesc)
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags:
+      - ทรัพย์สิน
+      operationId: api_2_4_4
+      summary: 2.4.4 ปรับปรุงข้อมูลทรัพย์สิน
+      description: '**API เดิม (MOI3):** `PUT /asset/{shrineId}/{assetId}`
+
+
+        **หน้าจอที่ใช้:** PS-28
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ASSET'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: assetId
+        in: path
+        required: true
+        description: ลำดับทรัพย์สิน
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assetId:
+                  type: number
+                  description: ลำดับทรัพย์สิน
+                requestRcode:
+                  type: string
+                  description: รหัส สนท.ที่บันทึกข้อมูลทรัพย์สินของศาลเจ้า
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                assetType:
+                  type: string
+                  description: 'ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร, s: รูปเคารพ, e: อุปกรณ์ electronic, f: เครื่องเรือน,z:อื่นๆ)'
+                assetTypeDesc:
+                  type: string
+                  description: รายละเอียด ASSET_TYPE อื่นๆ
+                assetDescription:
+                  type: string
+                  description: รายละเอียดที่ดิน ชื่อที่ดิน
+                ravang:
+                  type: string
+                  description: ระวาง ที่ดิน
+                landNo:
+                  type: string
+                  description: เลขที่ที่ดิน
+                deedNo:
+                  type: string
+                  description: โฉนดที่ดินเลขที่
+                rai:
+                  type: number
+                  description: จำนวนไร่
+                ngarn:
+                  type: number
+                  description: จำนวนงาน
+                wah:
+                  type: string
+                  description: จำนวนตารางวา
+                buildingFlag:
+                  type: number
+                  description: 'รหัสการปลูกสร้างอาคารในที่ดิน (0: ไม่ระบุ, 1:ปลูกสร้างอาคาร)'
+                landUsage:
+                  type: number
+                  description: 'รหัสการใช้ที่ดิน (1: ที่ดินธรรมดา, 2: เป็นที่ตั้งศาลเจ้า, 3:ที่ทำประโยชน์)'
+                buildingDesc:
+                  type: string
+                  description: ลักษณะอาคาร
+                address:
+                  type: string
+                  description: ที่ตั้ง
+                assetCatm:
+                  type: number
+                  description: รหัส CCAATTMM ที่ตั้งทรัพย์สิน
+                createYear:
+                  type: number
+                  description: ปี พ.ศ. ที่สร้าง
+                cost:
+                  type: number
+                  description: ราคาประเมิน
+                costNow:
+                  type: number
+                  description: ราคาประเมินปัจจุบัน
+                registerDate:
+                  type: number
+                  description: ปี เดือน วันที่ขึ้นทะเบียน
+                owner:
+                  type: string
+                  description: ชื่อเจ้าของ
+                direction:
+                  type: number
+                  description: 'ตำแหน่งที่ตั้ง (1: เหนือ, 2:ใต้, 3:ตะวันออก, 4:ตะวันตก, 5:ตะวันออกเฉียงเหนือ, 6:ตะวันออกเฉียงใต้,
+                    7:ตะวันตกเฉียงเหนือ, 8:ตะวันตกเฉียงใต้)'
+                room:
+                  type: number
+                  description: จำนวนห้อง
+                fromFlag:
+                  type: number
+                  description: 'รหัสการได้มา (1: บริจาค, 2: ซื้อ, 3: อื่นๆ)'
+                fromFlagDesc:
+                  type: string
+                  description: รายละเอียดการได้มา ทุกกรณี (ลูกค้าขอปรับ 22/3/67)
+                surveyNo:
+                  type: number
+                  description: หน้าสำรวจ
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย (0:ปกติ, 1: ไฟไหม้, 2: สูญหาย, 3: เสื่อมสภาพการใช้งาน,9:อื่นๆ)'
+                cancelCodeDesc:
+                  type: string
+                  description: 'รายละเอียดการจำหน่าย กรณี 9: อื่นๆ'
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assetId:
+                    type: number
+                    description: ลำดับทรัพย์สิน
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/images:
+    get:
+      tags:
+      - รูปภาพ
+      operationId: api_2_5_1
+      summary: 2.5.1 ค้นหารายการรูปภาพ
+      description: '**API เดิม (MOI3):** `GET /shrimg/list?action=1&shrineId={shrineId}`
+
+
+        **สิ่งที่ปรับปรุง:** nested ใต้ /shrines + ตัด action=1 + เพิ่ม filter imageType/assetId (เดิมดึงทั้งหมดแล้วกรองใน
+        client)
+
+
+        **หน้าจอที่ใช้:** PS-27, PS-33
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: imageType
+        in: query
+        required: false
+        description: ลักษณะภาพ (1:เอกสารสิทธิ์, 2:ภาพศาลเจ้า, 3:แผนผัง, 4:ทรัพย์สิน, 5:กรรมการ, 99:อื่นๆ)
+        schema:
+          type: number
+      - name: assetId
+        in: query
+        required: false
+        description: กรองเฉพาะรูปของทรัพย์สินรายการนี้
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fileId:
+                    type: number
+                    description: ลำดับข้อมูล
+                  filePath:
+                    type: string
+                    description: Full Path File
+                  fileName:
+                    type: string
+                    description: ชื่อ File
+                  imgType:
+                    type: number
+                    description: 'IMG TYPE (1: ภาพศาลเจ้า, 2: ภาพโฉนดที่ดิน, 3:ภาพอาคารหรือสิ่งปลูกสร้าง, 4: ภาพที่ดิน, 5:
+                      รูปเคารพ, 6: อุปกรณ์อิเลกทรอนิกส์, 7: เครื่องเรือน, 99: อื่น ๆ)'
+                  imgDesc:
+                    type: string
+                    description: IMG Description กรณี img_type อื่นๆ
+                  assetId:
+                    type: number
+                    description: ลำดัับทรัพย์
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - รูปภาพ
+      operationId: api_2_5_2
+      summary: 2.5.2 เพิ่มรูปภาพ
+      description: '**API เดิม (MOI3):** `POST /shrimg`
+
+
+        **สิ่งที่ปรับปรุง:** nested ใต้ /shrines (เดิมส่ง shrineId มาใน body) + validate shrineId != 0 ที่ Zod schema
+
+
+        **หน้าจอที่ใช้:** PS-33
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                imgType:
+                  type: number
+                  description: 'IMG TYPE (1: ภาพศาลเจ้า, 2: ภาพโฉนดที่ดิน, 3:ภาพอาคารหรือสิ่งปลูกสร้าง, 4: ภาพที่ดิน, 5: รูปเคารพ,
+                    6: อุปกรณ์อิเลกทรอนิกส์, 7: เครื่องเรือน, 99: อื่น ๆ)'
+                imgDesc:
+                  type: string
+                  description: IMG Description กรณี img_type อื่นๆ
+                assetId:
+                  type: number
+                  description: ลำดัับทรัพย์
+                fileName:
+                  type: string
+                  description: ชื่อ File
+                base64:
+                  type: string
+                  description: ข้อมูลรูปภาพแบบ Base64 (ไม่ต้องมี prefix data:image)
+                fileExtension:
+                  type: string
+                  description: นามสกุลไฟล์ (jpg, png, pdf)
+              required:
+              - base64
+              - fileExtension
+              - imgType
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fileId:
+                    type: number
+                    description: ลำดับไฟล์ที่สร้าง
+                  filePath:
+                    type: string
+                    description: ตำแหน่งจัดเก็บไฟล์
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/images/{fileId}:
+    put:
+      tags:
+      - รูปภาพ
+      operationId: api_2_5_3
+      summary: 2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ
+      description: '**API เดิม (MOI3):** `PUT /shrimg/{shrineId}/{fileId}`
+
+
+        **หน้าจอที่ใช้:** PS-33
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: fileId
+        in: path
+        required: true
+        description: ลำดับไฟล์
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                imgType:
+                  type: number
+                  description: 'IMG TYPE (1: ภาพศาลเจ้า, 2: ภาพโฉนดที่ดิน, 3:ภาพอาคารหรือสิ่งปลูกสร้าง, 4: ภาพที่ดิน, 5: รูปเคารพ,
+                    6: อุปกรณ์อิเลกทรอนิกส์, 7: เครื่องเรือน, 99: อื่น ๆ)'
+                imgDesc:
+                  type: string
+                  description: IMG Description กรณี img_type อื่นๆ
+                assetId:
+                  type: number
+                  description: ลำดัับทรัพย์
+                base64:
+                  type: string
+                  description: ส่งมาเฉพาะกรณีเปลี่ยนรูป
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fileId:
+                    type: number
+                    description: ลำดับไฟล์
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+      - รูปภาพ
+      operationId: api_2_5_4
+      summary: 2.5.4 ลบรูปภาพ
+      description: '**API เดิม (MOI3):** `DELETE /shrimg/{shrineId}/{fileId}`
+
+
+        **สิ่งที่ปรับปรุง:** เดิมตอบ 202 Accepted → ใหม่ตอบ 204 No Content ตามมาตรฐาน REST
+
+
+        **หน้าจอที่ใช้:** PS-33
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: fileId
+        in: path
+        required: true
+        description: ลำดับไฟล์
+        schema:
+          type: number
+      responses:
+        '204':
+          description: 204 No Content
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /assets/{assetId}/rentals:
+    get:
+      tags:
+      - การเช่า
+      operationId: api_2_6_1
+      summary: 2.6.1 ค้นหารายการเช่าของทรัพย์สิน
+      description: '**API เดิม (MOI3):** `GET /rental/{assetId}`
+
+
+        **หน้าจอที่ใช้:** PS-30
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RENTAL'
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        description: ลำดับทรัพย์สิน
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assetId:
+                    type: number
+                    description: ลำดับทรัพย์สิน
+                  rentalId:
+                    type: number
+                    description: ลำดับการเช่า
+                  pid:
+                    type: number
+                    description: เลขประจำตัวประชาชน
+                  passport:
+                    type: string
+                    description: เลขที่หนังสือเดินทาง
+                  businessReg:
+                    type: string
+                    description: เลขทะเบียนนิติบุคคล
+                  businessName:
+                    type: string
+                    description: ชื่อนิติบุคคล
+                  titleCode:
+                    type: number
+                    description: รหัสคำนำหน้านาม
+                  firstName:
+                    type: string
+                    description: ชื่อตัว
+                  middleName:
+                    type: string
+                    description: ชื่อกลาง
+                  lastName:
+                    type: string
+                    description: ชื่อสกุล
+                  gender:
+                    type: number
+                    description: เพศ(1=ชาย, 2=หญิง)
+                  telNo:
+                    type: string
+                    description: เบอร์ติดต่อ
+                  relationship:
+                    type: string
+                    description: ความสัมพันธ์ (เช่น ญาติ, พี่น้อง, คนรู้จัก)
+                  relationshipFlag:
+                    type: number
+                    description: ความสัมพันธ์(1:ผู้ตรวจตรา, 2:ผู้ปกครอง)
+                  memo:
+                    type: string
+                    description: รายละเอียดสัญญาเช่า
+                  rentalType:
+                    type: number
+                    description: 'รหัสประเภทการเช่า (0: ไม่ระบุ, 1:เช่าครั้งแรก, 2:ต่ออายุ, 3:โอนสิทธิเช่า)'
+                  rentalInterval:
+                    type: string
+                    description: รหัสระยะเวลาการเช่า (m:รายเดือน, y:รายปี)
+                  purposeId:
+                    type: number
+                    description: รหัสวัตถุประสงค์การเช่า
+                  purposeFor:
+                    type: string
+                    description: รายละเอียดวัตถุประสงค์การเช่า (สำหรับ PURPOSE_ID=99)
+                  rate:
+                    type: number
+                    description: อัตราเช่า
+                  siteId:
+                    type: number
+                    description: รหัสทำเล
+                  rentalAmount1:
+                    type: number
+                    description: ราคาเช่า
+                  rentalAmount2:
+                    type: number
+                    description: ราคาเช่าจริง
+                  estimatePrice:
+                    type: number
+                    description: ราคาประเมิน
+                  rentalPerPeriod:
+                    type: number
+                    description: อัตราค่าเช่าจริง
+                  rentalAgeId:
+                    type: number
+                    description: จำนวนที่ขอต่ออายุ
+                  rentalAgePercent:
+                    type: number
+                    description: '% จำนวนเวลาที่ขอต่ออายุ'
+                  rentalPriceCal:
+                    type: number
+                    description: ค่าเช่าที่ได้จากการคำนวณ
+                  rentalPriceTot:
+                    type: number
+                    description: ค่าเช่าปรับเป็นจำนวนเต็ม
+                  maPrice:
+                    type: number
+                    description: ค่าบำรุงศาลเจ้าทั้งปี
+                  maPriceDivide:
+                    type: number
+                    description: ค่าบำรุงศาลเจ้าทั้งปี (ครึ่งเท่า)
+                  extendPricePerYearCal:
+                    type: number
+                    description: ราคาต่ออายุ 1 ปี ได้จากการคำนวณ
+                  extendPricePerYearTot:
+                    type: number
+                    description: ราคาต่ออายุ 1 ปี สุทธิ
+                  priceFull:
+                    type: number
+                    description: อัตราค่าบำรุงศาลเจ้า
+                  contractLawno:
+                    type: string
+                    description: เลขที่จดทะเบียนนิติกรรมสัญญา
+                  contractAge:
+                    type: number
+                    description: อายุสัญญาเช่า (ปี)
+                  contractAgeMm:
+                    type: number
+                    description: อายุสัญญาเช่า (เดือน)
+                  contractStatus:
+                    type: number
+                    description: 'สถานภาพของสัญญา (0:ไม่ระบุ, 1: โอนสิทธิ์การเช่า, 2:หมดอายุ)'
+                  contractStartDate:
+                    type: number
+                    description: วันที่เริ่มต้นทำสัญญา
+                  contractEndDate:
+                    type: number
+                    description: วันที่สิ้นสุดสัญญา
+                  contractLastExtendDate:
+                    type: number
+                    description: วันที่ต่อสัญญาล่าสุด
+                  transferContractDate:
+                    type: number
+                    description: วันที่โอนสิทธิ์การเช่า
+                  occupationCode:
+                    type: number
+                    description: รหัสอาชีพ
+                  cancelCode:
+                    type: number
+                    description: 'สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - การเช่า
+      operationId: api_2_6_3
+      summary: 2.6.3 เพิ่มข้อมูลการเช่า
+      description: '**API เดิม (MOI3):** `POST /rental/{assetId}`
+
+
+        **สิ่งที่ปรับปรุง:** ★ เพิ่มการตรวจกฎธุรกิจ: ทรัพย์สินต้องมี PURPOSE_ID + RATE + SITE_ID ครบก่อน มิฉะนั้นตอบ 409 (ระบบเดิมไม่ตรวจ
+        ทำให้มีสัญญาที่ข้อมูลไม่ครบ)
+
+
+        **หมายเหตุ:** กรณีทรัพย์สินยังไม่ได้กำหนดอัตรา/วัตถุประสงค์/ทำเล → 409 Conflict { "errorMessage": "ทรัพย์สินยังไม่ได้กำหนดอัตราค่าเช่า"
+        }
+
+
+        **หน้าจอที่ใช้:** PS-31
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RENTAL'
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        description: ลำดับทรัพย์สิน
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assetId:
+                  type: number
+                  description: ลำดับทรัพย์สิน
+                rentalId:
+                  type: number
+                  description: ลำดับการเช่า
+                pid:
+                  type: number
+                  description: เลขประจำตัวประชาชน
+                passport:
+                  type: string
+                  description: เลขที่หนังสือเดินทาง
+                businessReg:
+                  type: string
+                  description: เลขทะเบียนนิติบุคคล
+                businessName:
+                  type: string
+                  description: ชื่อนิติบุคคล
+                titleCode:
+                  type: number
+                  description: รหัสคำนำหน้านาม
+                firstName:
+                  type: string
+                  description: ชื่อตัว
+                middleName:
+                  type: string
+                  description: ชื่อกลาง
+                lastName:
+                  type: string
+                  description: ชื่อสกุล
+                gender:
+                  type: number
+                  description: เพศ(1=ชาย, 2=หญิง)
+                telNo:
+                  type: string
+                  description: เบอร์ติดต่อ
+                relationship:
+                  type: string
+                  description: ความสัมพันธ์ (เช่น ญาติ, พี่น้อง, คนรู้จัก)
+                relationshipFlag:
+                  type: number
+                  description: ความสัมพันธ์(1:ผู้ตรวจตรา, 2:ผู้ปกครอง)
+                memo:
+                  type: string
+                  description: รายละเอียดสัญญาเช่า
+                rentalType:
+                  type: number
+                  description: 'รหัสประเภทการเช่า (0: ไม่ระบุ, 1:เช่าครั้งแรก, 2:ต่ออายุ, 3:โอนสิทธิเช่า)'
+                rentalInterval:
+                  type: string
+                  description: รหัสระยะเวลาการเช่า (m:รายเดือน, y:รายปี)
+                purposeId:
+                  type: number
+                  description: รหัสวัตถุประสงค์การเช่า
+                purposeFor:
+                  type: string
+                  description: รายละเอียดวัตถุประสงค์การเช่า (สำหรับ PURPOSE_ID=99)
+                rate:
+                  type: number
+                  description: อัตราเช่า
+                siteId:
+                  type: number
+                  description: รหัสทำเล
+                rentalAmount1:
+                  type: number
+                  description: ราคาเช่า
+                rentalAmount2:
+                  type: number
+                  description: ราคาเช่าจริง
+                estimatePrice:
+                  type: number
+                  description: ราคาประเมิน
+                rentalPerPeriod:
+                  type: number
+                  description: อัตราค่าเช่าจริง
+                rentalAgeId:
+                  type: number
+                  description: จำนวนที่ขอต่ออายุ
+                rentalAgePercent:
+                  type: number
+                  description: '% จำนวนเวลาที่ขอต่ออายุ'
+                rentalPriceCal:
+                  type: number
+                  description: ค่าเช่าที่ได้จากการคำนวณ
+                rentalPriceTot:
+                  type: number
+                  description: ค่าเช่าปรับเป็นจำนวนเต็ม
+                maPrice:
+                  type: number
+                  description: ค่าบำรุงศาลเจ้าทั้งปี
+                maPriceDivide:
+                  type: number
+                  description: ค่าบำรุงศาลเจ้าทั้งปี (ครึ่งเท่า)
+                extendPricePerYearCal:
+                  type: number
+                  description: ราคาต่ออายุ 1 ปี ได้จากการคำนวณ
+                extendPricePerYearTot:
+                  type: number
+                  description: ราคาต่ออายุ 1 ปี สุทธิ
+                priceFull:
+                  type: number
+                  description: อัตราค่าบำรุงศาลเจ้า
+                contractLawno:
+                  type: string
+                  description: เลขที่จดทะเบียนนิติกรรมสัญญา
+                contractAge:
+                  type: number
+                  description: อายุสัญญาเช่า (ปี)
+                contractAgeMm:
+                  type: number
+                  description: อายุสัญญาเช่า (เดือน)
+                contractStatus:
+                  type: number
+                  description: 'สถานภาพของสัญญา (0:ไม่ระบุ, 1: โอนสิทธิ์การเช่า, 2:หมดอายุ)'
+                contractStartDate:
+                  type: number
+                  description: วันที่เริ่มต้นทำสัญญา
+                contractEndDate:
+                  type: number
+                  description: วันที่สิ้นสุดสัญญา
+                contractLastExtendDate:
+                  type: number
+                  description: วันที่ต่อสัญญาล่าสุด
+                transferContractDate:
+                  type: number
+                  description: วันที่โอนสิทธิ์การเช่า
+                occupationCode:
+                  type: number
+                  description: รหัสอาชีพ
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)'
+              required:
+              - contractStartDate
+              - purposeId
+              - rate
+              - rentalType
+              - siteId
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rentalId:
+                    type: number
+                    description: ลำดับการเช่าที่สร้าง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/rentals:
+    get:
+      tags:
+      - การเช่า
+      operationId: api_2_6_2
+      summary: 2.6.2 ค้นหารายการเช่าทั้งหมดของศาลเจ้า
+      description: '**API เดิม (MOI3):** `GET /rental/{shrineId}?action=2`
+
+
+        **สิ่งที่ปรับปรุง:** แยก path ให้ชัดว่าค้นด้วย shrineId (เดิมใช้ path เดียวกับ assetId ต่างกันแค่ action=2 → สับสนและ
+        error ง่าย)
+
+
+        **หน้าจอที่ใช้:** PS-29, PS-30
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RENTAL, TAB_ASSET'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: contractStatus
+        in: query
+        required: false
+        description: สถานภาพของสัญญา
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assetId:
+                    type: number
+                    description: ลำดับทรัพย์สิน
+                  rentalId:
+                    type: number
+                    description: ลำดับการเช่า
+                  pid:
+                    type: number
+                    description: เลขประจำตัวประชาชน
+                  passport:
+                    type: string
+                    description: เลขที่หนังสือเดินทาง
+                  businessReg:
+                    type: string
+                    description: เลขทะเบียนนิติบุคคล
+                  businessName:
+                    type: string
+                    description: ชื่อนิติบุคคล
+                  titleCode:
+                    type: number
+                    description: รหัสคำนำหน้านาม
+                  firstName:
+                    type: string
+                    description: ชื่อตัว
+                  middleName:
+                    type: string
+                    description: ชื่อกลาง
+                  lastName:
+                    type: string
+                    description: ชื่อสกุล
+                  gender:
+                    type: number
+                    description: เพศ(1=ชาย, 2=หญิง)
+                  telNo:
+                    type: string
+                    description: เบอร์ติดต่อ
+                  relationship:
+                    type: string
+                    description: ความสัมพันธ์ (เช่น ญาติ, พี่น้อง, คนรู้จัก)
+                  relationshipFlag:
+                    type: number
+                    description: ความสัมพันธ์(1:ผู้ตรวจตรา, 2:ผู้ปกครอง)
+                  memo:
+                    type: string
+                    description: รายละเอียดสัญญาเช่า
+                  rentalType:
+                    type: number
+                    description: 'รหัสประเภทการเช่า (0: ไม่ระบุ, 1:เช่าครั้งแรก, 2:ต่ออายุ, 3:โอนสิทธิเช่า)'
+                  rentalInterval:
+                    type: string
+                    description: รหัสระยะเวลาการเช่า (m:รายเดือน, y:รายปี)
+                  purposeId:
+                    type: number
+                    description: รหัสวัตถุประสงค์การเช่า
+                  purposeFor:
+                    type: string
+                    description: รายละเอียดวัตถุประสงค์การเช่า (สำหรับ PURPOSE_ID=99)
+                  rate:
+                    type: number
+                    description: อัตราเช่า
+                  siteId:
+                    type: number
+                    description: รหัสทำเล
+                  rentalAmount1:
+                    type: number
+                    description: ราคาเช่า
+                  rentalAmount2:
+                    type: number
+                    description: ราคาเช่าจริง
+                  estimatePrice:
+                    type: number
+                    description: ราคาประเมิน
+                  rentalPerPeriod:
+                    type: number
+                    description: อัตราค่าเช่าจริง
+                  rentalAgeId:
+                    type: number
+                    description: จำนวนที่ขอต่ออายุ
+                  rentalAgePercent:
+                    type: number
+                    description: '% จำนวนเวลาที่ขอต่ออายุ'
+                  rentalPriceCal:
+                    type: number
+                    description: ค่าเช่าที่ได้จากการคำนวณ
+                  rentalPriceTot:
+                    type: number
+                    description: ค่าเช่าปรับเป็นจำนวนเต็ม
+                  maPrice:
+                    type: number
+                    description: ค่าบำรุงศาลเจ้าทั้งปี
+                  maPriceDivide:
+                    type: number
+                    description: ค่าบำรุงศาลเจ้าทั้งปี (ครึ่งเท่า)
+                  extendPricePerYearCal:
+                    type: number
+                    description: ราคาต่ออายุ 1 ปี ได้จากการคำนวณ
+                  extendPricePerYearTot:
+                    type: number
+                    description: ราคาต่ออายุ 1 ปี สุทธิ
+                  priceFull:
+                    type: number
+                    description: อัตราค่าบำรุงศาลเจ้า
+                  contractLawno:
+                    type: string
+                    description: เลขที่จดทะเบียนนิติกรรมสัญญา
+                  contractAge:
+                    type: number
+                    description: อายุสัญญาเช่า (ปี)
+                  contractAgeMm:
+                    type: number
+                    description: อายุสัญญาเช่า (เดือน)
+                  contractStatus:
+                    type: number
+                    description: 'สถานภาพของสัญญา (0:ไม่ระบุ, 1: โอนสิทธิ์การเช่า, 2:หมดอายุ)'
+                  contractStartDate:
+                    type: number
+                    description: วันที่เริ่มต้นทำสัญญา
+                  contractEndDate:
+                    type: number
+                    description: วันที่สิ้นสุดสัญญา
+                  contractLastExtendDate:
+                    type: number
+                    description: วันที่ต่อสัญญาล่าสุด
+                  transferContractDate:
+                    type: number
+                    description: วันที่โอนสิทธิ์การเช่า
+                  occupationCode:
+                    type: number
+                    description: รหัสอาชีพ
+                  cancelCode:
+                    type: number
+                    description: 'สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)'
+                  assetDescription:
+                    type: string
+                    description: รายละเอียดทรัพย์สิน (join จาก TAB_ASSET)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /assets/{assetId}/rentals/{rentalId}:
+    put:
+      tags:
+      - การเช่า
+      operationId: api_2_6_4
+      summary: 2.6.4 ปรับปรุงข้อมูลการเช่า
+      description: '**API เดิม (MOI3):** `PUT /rental/{assetId}/{rentalId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** ตัด ?action=1
+
+
+        **หน้าจอที่ใช้:** PS-31
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RENTAL'
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        description: ลำดับทรัพย์สิน
+        schema:
+          type: number
+      - name: rentalId
+        in: path
+        required: true
+        description: ลำดับการเช่า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assetId:
+                  type: number
+                  description: ลำดับทรัพย์สิน
+                rentalId:
+                  type: number
+                  description: ลำดับการเช่า
+                pid:
+                  type: number
+                  description: เลขประจำตัวประชาชน
+                passport:
+                  type: string
+                  description: เลขที่หนังสือเดินทาง
+                businessReg:
+                  type: string
+                  description: เลขทะเบียนนิติบุคคล
+                businessName:
+                  type: string
+                  description: ชื่อนิติบุคคล
+                titleCode:
+                  type: number
+                  description: รหัสคำนำหน้านาม
+                firstName:
+                  type: string
+                  description: ชื่อตัว
+                middleName:
+                  type: string
+                  description: ชื่อกลาง
+                lastName:
+                  type: string
+                  description: ชื่อสกุล
+                gender:
+                  type: number
+                  description: เพศ(1=ชาย, 2=หญิง)
+                telNo:
+                  type: string
+                  description: เบอร์ติดต่อ
+                relationship:
+                  type: string
+                  description: ความสัมพันธ์ (เช่น ญาติ, พี่น้อง, คนรู้จัก)
+                relationshipFlag:
+                  type: number
+                  description: ความสัมพันธ์(1:ผู้ตรวจตรา, 2:ผู้ปกครอง)
+                memo:
+                  type: string
+                  description: รายละเอียดสัญญาเช่า
+                rentalType:
+                  type: number
+                  description: 'รหัสประเภทการเช่า (0: ไม่ระบุ, 1:เช่าครั้งแรก, 2:ต่ออายุ, 3:โอนสิทธิเช่า)'
+                rentalInterval:
+                  type: string
+                  description: รหัสระยะเวลาการเช่า (m:รายเดือน, y:รายปี)
+                purposeId:
+                  type: number
+                  description: รหัสวัตถุประสงค์การเช่า
+                purposeFor:
+                  type: string
+                  description: รายละเอียดวัตถุประสงค์การเช่า (สำหรับ PURPOSE_ID=99)
+                rate:
+                  type: number
+                  description: อัตราเช่า
+                siteId:
+                  type: number
+                  description: รหัสทำเล
+                rentalAmount1:
+                  type: number
+                  description: ราคาเช่า
+                rentalAmount2:
+                  type: number
+                  description: ราคาเช่าจริง
+                estimatePrice:
+                  type: number
+                  description: ราคาประเมิน
+                rentalPerPeriod:
+                  type: number
+                  description: อัตราค่าเช่าจริง
+                rentalAgeId:
+                  type: number
+                  description: จำนวนที่ขอต่ออายุ
+                rentalAgePercent:
+                  type: number
+                  description: '% จำนวนเวลาที่ขอต่ออายุ'
+                rentalPriceCal:
+                  type: number
+                  description: ค่าเช่าที่ได้จากการคำนวณ
+                rentalPriceTot:
+                  type: number
+                  description: ค่าเช่าปรับเป็นจำนวนเต็ม
+                maPrice:
+                  type: number
+                  description: ค่าบำรุงศาลเจ้าทั้งปี
+                maPriceDivide:
+                  type: number
+                  description: ค่าบำรุงศาลเจ้าทั้งปี (ครึ่งเท่า)
+                extendPricePerYearCal:
+                  type: number
+                  description: ราคาต่ออายุ 1 ปี ได้จากการคำนวณ
+                extendPricePerYearTot:
+                  type: number
+                  description: ราคาต่ออายุ 1 ปี สุทธิ
+                priceFull:
+                  type: number
+                  description: อัตราค่าบำรุงศาลเจ้า
+                contractLawno:
+                  type: string
+                  description: เลขที่จดทะเบียนนิติกรรมสัญญา
+                contractAge:
+                  type: number
+                  description: อายุสัญญาเช่า (ปี)
+                contractAgeMm:
+                  type: number
+                  description: อายุสัญญาเช่า (เดือน)
+                contractStatus:
+                  type: number
+                  description: 'สถานภาพของสัญญา (0:ไม่ระบุ, 1: โอนสิทธิ์การเช่า, 2:หมดอายุ)'
+                contractStartDate:
+                  type: number
+                  description: วันที่เริ่มต้นทำสัญญา
+                contractEndDate:
+                  type: number
+                  description: วันที่สิ้นสุดสัญญา
+                contractLastExtendDate:
+                  type: number
+                  description: วันที่ต่อสัญญาล่าสุด
+                transferContractDate:
+                  type: number
+                  description: วันที่โอนสิทธิ์การเช่า
+                occupationCode:
+                  type: number
+                  description: รหัสอาชีพ
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)'
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rentalId:
+                    type: number
+                    description: ลำดับการเช่า
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /assets/{assetId}/rentals/{rentalId}/cancellation:
+    patch:
+      tags:
+      - การเช่า
+      operationId: api_2_6_5
+      summary: 2.6.5 จำหน่ายข้อมูลการเช่า
+      description: '**API เดิม (MOI3):** `PUT /rental/{assetId}/{rentalId}?action=2`
+
+
+        **สิ่งที่ปรับปรุง:** แยกเป็น sub-resource /cancellation แทน ?action=2
+
+
+        **หน้าจอที่ใช้:** PS-31
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RENTAL'
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        description: ลำดับทรัพย์สิน
+        schema:
+          type: number
+      - name: rentalId
+        in: path
+        required: true
+        description: ลำดับการเช่า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย (0: ปกติ, 9:เกิดความผิดพลาดในการบันทึก)'
+                cancelCause:
+                  type: string
+                  description: เหตุผลการจำหน่าย
+              required:
+              - cancelCause
+              - cancelCode
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rentalId:
+                    type: number
+                    description: ลำดับการเช่า
+                  cancelCode:
+                    type: number
+                    description: สถานะการจำหน่าย
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-purposes:
+    get:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_1
+      summary: 2.7.1 ค้นหาวัตถุประสงค์การเช่า
+      description: '**API เดิม (MOI3):** `GET /purpose?groudType={groudType}`
+
+
+        **สิ่งที่ปรับปรุง:** แก้ชื่อ query ที่พิมพ์ผิดในระบบเดิม groudType → groupType (คงชื่อคอลัมน์ DB เดิมไว้) · groupType=99
+        = ทุกประเภท
+
+
+        **หน้าจอที่ใช้:** PS-28, PS-34, PS-35, PS-36
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_PURPOSE'
+      parameters:
+      - name: groupType
+        in: query
+        required: false
+        description: ประเภททรัพย์สิน (g:ที่ดิน, b:อาคาร, s:รูปเคารพ, e:อุปกรณ์อิเล็กทรอนิกส์, f:เครื่องเรือน, z:อื่นๆ, 99:ทุกประเภท)
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  purposeId:
+                    type: number
+                    description: รหัสวัตถุประสงค์การเช่าทรัพย์สิน
+                  groudType:
+                    type: string
+                    description: 'ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร)'
+                  rentFor:
+                    type: string
+                    description: รายละเอียดวัตถุประสงค์
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_2
+      summary: 2.7.2 เพิ่มวัตถุประสงค์การเช่า
+      description: '**API เดิม (MOI3):** `POST /insert_purpose`
+
+
+        **สิ่งที่ปรับปรุง:** เปลี่ยนจากชื่อกริยา /insert_purpose เป็น POST /rental-purposes (resource-oriented)
+
+
+        **หน้าจอที่ใช้:** PS-34
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_PURPOSE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                groudType:
+                  type: string
+                  description: 'ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร)'
+                rentFor:
+                  type: string
+                  description: รายละเอียดวัตถุประสงค์
+              required:
+              - groudType
+              - rentFor
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  purposeId:
+                    type: number
+                    description: รหัสวัตถุประสงค์ที่สร้าง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-purposes/{purposeId}:
+    put:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_3
+      summary: 2.7.3 ปรับปรุงวัตถุประสงค์การเช่า
+      description: '**API เดิม (MOI3):** `PUT /update_purpose/{purposeId}`
+
+
+        **สิ่งที่ปรับปรุง:** เปลี่ยนจาก /update_purpose/{id} เป็น PUT /rental-purposes/{id}
+
+
+        **หน้าจอที่ใช้:** PS-34
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_PURPOSE'
+      parameters:
+      - name: purposeId
+        in: path
+        required: true
+        description: รหัสวัตถุประสงค์การเช่า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                groudType:
+                  type: string
+                  description: 'ประเภททรัพย์สิน (g: ที่ดิน, b: อาคาร)'
+                rentFor:
+                  type: string
+                  description: รายละเอียดวัตถุประสงค์
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  purposeId:
+                    type: number
+                    description: รหัสวัตถุประสงค์
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-rates:
+    get:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_4
+      summary: 2.7.4 ค้นหาอัตราค่าเช่า
+      description: '**API เดิม (MOI3):** `GET /rate?purposeId={purposeId}`
+
+
+        **หน้าจอที่ใช้:** PS-35, PS-36
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RATE'
+      parameters:
+      - name: purposeId
+        in: query
+        required: false
+        description: รหัสวัตถุประสงค์การเช่า
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rateId:
+                    type: number
+                    description: รหัสอัตราเช่า
+                  purposeId:
+                    type: number
+                    description: รหัสวัตถุประสงค์
+                  startRate:
+                    type: number
+                    description: ราคาเริ่มต้น
+                  endRate:
+                    type: number
+                    description: ราคาสิ้นสุด
+                  rateDetail:
+                    type: string
+                    description: ราคาที่ดิน ตารางวา/บาท
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_5
+      summary: 2.7.5 เพิ่มอัตราค่าเช่า
+      description: '**API เดิม (MOI3):** `POST /insert_rate`
+
+
+        **สิ่งที่ปรับปรุง:** เปลี่ยนจาก /insert_rate เป็น POST /rental-rates + validate startRate <= endRate
+
+
+        **หน้าจอที่ใช้:** PS-35
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RATE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purposeId:
+                  type: number
+                  description: รหัสวัตถุประสงค์
+                startRate:
+                  type: number
+                  description: ราคาเริ่มต้น
+                endRate:
+                  type: number
+                  description: ราคาสิ้นสุด
+                rateDetail:
+                  type: string
+                  description: ราคาที่ดิน ตารางวา/บาท
+              required:
+              - purposeId
+              - startRate
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rateId:
+                    type: number
+                    description: รหัสอัตราที่สร้าง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-rates/{rateId}:
+    put:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_6
+      summary: 2.7.6 ปรับปรุงอัตราค่าเช่า
+      description: '**API เดิม (MOI3):** `PUT /update_rate/{rateId}`
+
+
+        **หน้าจอที่ใช้:** PS-35
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RATE'
+      parameters:
+      - name: rateId
+        in: path
+        required: true
+        description: รหัสอัตราค่าเช่า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purposeId:
+                  type: number
+                  description: รหัสวัตถุประสงค์
+                startRate:
+                  type: number
+                  description: ราคาเริ่มต้น
+                endRate:
+                  type: number
+                  description: ราคาสิ้นสุด
+                rateDetail:
+                  type: string
+                  description: ราคาที่ดิน ตารางวา/บาท
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rateId:
+                    type: number
+                    description: รหัสอัตราค่าเช่า
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-sites:
+    get:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_7
+      summary: 2.7.7 ค้นหาอัตราตามทำเล
+      description: '**API เดิม (MOI3):** `GET /site?rateId={rateId}`
+
+
+        **หน้าจอที่ใช้:** PS-36
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SITE'
+      parameters:
+      - name: rateId
+        in: query
+        required: false
+        description: รหัสอัตราค่าเช่า
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  siteId:
+                    type: number
+                    description: รหัสทำเล
+                  rateId:
+                    type: number
+                    description: รหัสอัตราเช่า
+                  siteDetail:
+                    type: string
+                    description: รายละเอียดทำเล
+                  rateAmount:
+                    type: number
+                    description: รายละเอียดวัตถุประสงค์
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_8
+      summary: 2.7.8 เพิ่มทำเล
+      description: '**API เดิม (MOI3):** `POST /insert_site`
+
+
+        **สิ่งที่ปรับปรุง:** เปลี่ยนจาก /insert_site เป็น POST /rental-sites
+
+
+        **หน้าจอที่ใช้:** PS-36
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SITE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rateId:
+                  type: number
+                  description: รหัสอัตราเช่า
+                siteDetail:
+                  type: string
+                  description: รายละเอียดทำเล
+                rateAmount:
+                  type: number
+                  description: รายละเอียดวัตถุประสงค์
+              required:
+              - rateAmount
+              - rateId
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  siteId:
+                    type: number
+                    description: รหัสทำเลที่สร้าง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-sites/{siteId}:
+    put:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_9
+      summary: 2.7.9 ปรับปรุงทำเล
+      description: '**API เดิม (MOI3):** `PUT /update_site/{siteId}`
+
+
+        **หน้าจอที่ใช้:** PS-36
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SITE'
+      parameters:
+      - name: siteId
+        in: path
+        required: true
+        description: รหัสทำเล
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rateId:
+                  type: number
+                  description: รหัสอัตราเช่า
+                siteDetail:
+                  type: string
+                  description: รายละเอียดทำเล
+                rateAmount:
+                  type: number
+                  description: รายละเอียดวัตถุประสงค์
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  siteId:
+                    type: number
+                    description: รหัสทำเล
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-ages:
+    get:
+      tags:
+      - ตารางรหัสการเช่า
+      operationId: api_2_7_10
+      summary: 2.7.10 ค้นหาอายุสัญญาเช่า
+      description: '**API เดิม (MOI3):** `GET /rental-age`
+
+
+        **สิ่งที่ปรับปรุง:** เปลี่ยนเป็นพหูพจน์ให้สอดคล้องกับ resource อื่น
+
+
+        **หน้าจอที่ใช้:** PS-31
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_RENTAL_AGE'
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rentalAgeId:
+                    type: number
+                    description: ลำดับที่รายการ
+                  rentalAge:
+                    type: number
+                    description: จำนวนปีที่ขอเช่า
+                  percentCal:
+                    type: number
+                    description: เปอร์เซ็นต์ที่ต้องใช้ในการคำนวณ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/account-entries:
+    get:
+      tags:
+      - บัญชีรายรับ-รายจ่าย
+      operationId: api_2_8_1
+      summary: 2.8.1 ค้นหารายการบัญชีรายรับ-รายจ่าย
+      description: '**API เดิม (MOI3):** `GET /accountDetail/{shrineId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** nested ใต้ /shrines + ตัด action=1 + เพิ่ม filter ปี/เดือน (เดิมดึงทุกรายการมากรองใน client)
+
+
+        **หน้าจอที่ใช้:** PS-13, PS-32
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ACC_DETAIL'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: detailYear
+        in: query
+        required: false
+        description: ข้อมูลประจำปี (พ.ศ.)
+        schema:
+          type: number
+      - name: detailMm
+        in: query
+        required: false
+        description: ข้อมูลประจำเดือน (1-12)
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submitId:
+                    type: string
+                    description: ลำดับการส่งข้อมูล
+                  requestRcode:
+                    type: string
+                    description: รหัสนท.ที่บันทึกคำร้องการขอเบิกเงินของศาลเจ้า
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  detailMm:
+                    type: number
+                    description: ข้อมูลประจำเดือน
+                  detailYear:
+                    type: number
+                    description: ข้อมูลประจำปี
+                  submitDate:
+                    type: number
+                    description: ปี เดือน วันที่บันทึกการส่งข้อมูล
+                  submitDetail:
+                    type: string
+                    description: รายละเอียดการนำส่งข้อมูล
+                  submitNo:
+                    type: string
+                    description: เลขที่การนำส่งข้อมูล
+                  receiveAmount:
+                    type: number
+                    description: ยอดรับ
+                  paymentAmount:
+                    type: number
+                    description: ยอดรายจ่าย
+                  accountBalance:
+                    type: number
+                    description: ยอดเงินคงเหลือ ณ วันขอเบิก
+                  approveDate:
+                    type: number
+                    description: ปี เดือน วันที่อนุมัติจ่ายเงิน
+                  approveDetail:
+                    type: string
+                    description: รายละเอียดการอนุมัติ
+                  cancelCode:
+                    type: number
+                    description: 'สถานะการจำหน่าย (0: ปกติ, 9:บันทึกข้อมูลผิดพลาด)'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - บัญชีรายรับ-รายจ่าย
+      operationId: api_2_8_2
+      summary: 2.8.2 เพิ่มรายการบัญชีรายรับ-รายจ่าย
+      description: '**API เดิม (MOI3):** `POST /accountDetail/{shrineId}`
+
+
+        **หน้าจอที่ใช้:** PS-32
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ACC_DETAIL'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                submitId:
+                  type: string
+                  description: ลำดับการส่งข้อมูล
+                requestRcode:
+                  type: string
+                  description: รหัสนท.ที่บันทึกคำร้องการขอเบิกเงินของศาลเจ้า
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                detailMm:
+                  type: number
+                  description: ข้อมูลประจำเดือน
+                detailYear:
+                  type: number
+                  description: ข้อมูลประจำปี
+                submitDate:
+                  type: number
+                  description: ปี เดือน วันที่บันทึกการส่งข้อมูล
+                submitDetail:
+                  type: string
+                  description: รายละเอียดการนำส่งข้อมูล
+                submitNo:
+                  type: string
+                  description: เลขที่การนำส่งข้อมูล
+                receiveAmount:
+                  type: number
+                  description: ยอดรับ
+                paymentAmount:
+                  type: number
+                  description: ยอดรายจ่าย
+                accountBalance:
+                  type: number
+                  description: ยอดเงินคงเหลือ ณ วันขอเบิก
+                approveDate:
+                  type: number
+                  description: ปี เดือน วันที่อนุมัติจ่ายเงิน
+                approveDetail:
+                  type: string
+                  description: รายละเอียดการอนุมัติ
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย (0: ปกติ, 9:บันทึกข้อมูลผิดพลาด)'
+              required:
+              - detailMm
+              - detailYear
+              - submitDate
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submitId:
+                    type: number
+                    description: ลำดับการส่งข้อมูลที่สร้าง
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/account-entries/{submitId}:
+    put:
+      tags:
+      - บัญชีรายรับ-รายจ่าย
+      operationId: api_2_8_3
+      summary: 2.8.3 ปรับปรุงรายการบัญชีรายรับ-รายจ่าย
+      description: '**API เดิม (MOI3):** `PUT /accountDetail/{submitId}?action=1`
+
+
+        **สิ่งที่ปรับปรุง:** เพิ่ม shrineId ใน path (เดิมมีแต่ submitId → ตรวจสิทธิ์ข้ามศาลเจ้าไม่ได้) + ตัด action=1
+
+
+        **หน้าจอที่ใช้:** PS-32
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ACC_DETAIL'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: submitId
+        in: path
+        required: true
+        description: ลำดับการส่งข้อมูล
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                submitId:
+                  type: string
+                  description: ลำดับการส่งข้อมูล
+                requestRcode:
+                  type: string
+                  description: รหัสนท.ที่บันทึกคำร้องการขอเบิกเงินของศาลเจ้า
+                requestId:
+                  type: number
+                  description: เลขที่ใบคำร้อง
+                detailMm:
+                  type: number
+                  description: ข้อมูลประจำเดือน
+                detailYear:
+                  type: number
+                  description: ข้อมูลประจำปี
+                submitDate:
+                  type: number
+                  description: ปี เดือน วันที่บันทึกการส่งข้อมูล
+                submitDetail:
+                  type: string
+                  description: รายละเอียดการนำส่งข้อมูล
+                submitNo:
+                  type: string
+                  description: เลขที่การนำส่งข้อมูล
+                receiveAmount:
+                  type: number
+                  description: ยอดรับ
+                paymentAmount:
+                  type: number
+                  description: ยอดรายจ่าย
+                accountBalance:
+                  type: number
+                  description: ยอดเงินคงเหลือ ณ วันขอเบิก
+                approveDate:
+                  type: number
+                  description: ปี เดือน วันที่อนุมัติจ่ายเงิน
+                approveDetail:
+                  type: string
+                  description: รายละเอียดการอนุมัติ
+                cancelCode:
+                  type: number
+                  description: 'สถานะการจำหน่าย (0: ปกติ, 9:บันทึกข้อมูลผิดพลาด)'
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submitId:
+                    type: number
+                    description: ลำดับการส่งข้อมูล
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rewards:
+    get:
+      tags:
+      - ศาลเจ้าดีเด่น
+      operationId: api_2_9_1
+      summary: 2.9.1 ค้นหารายการศาลเจ้าดีเด่น
+      description: '**API เดิม (MOI3):** `GET /reward/{announceYear}`
+
+
+        **สิ่งที่ปรับปรุง:** ย้ายปีจาก path เป็น query + เพิ่ม filter จังหวัด + join ชื่อศาลเจ้ามาให้ (เดิม client ต้องหาเอง)
+
+
+        **หน้าจอที่ใช้:** PS-42
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_REWARD'
+      parameters:
+      - name: announceYear
+        in: query
+        required: true
+        description: ปีที่ประกาศ (พ.ศ. 4 หลัก)
+        schema:
+          type: number
+      - name: provinceCode
+        in: query
+        required: false
+        description: รหัสจังหวัด
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineId:
+                    type: number
+                    description: รหัสศาลเจ้า
+                  announceYear:
+                    type: number
+                    description: ปีที่ประกาศ
+                  rewardNo:
+                    type: number
+                    description: ลำดับรางวัล
+                  primary key (shrineId, announceYear):
+                    type: string
+                  shrineName:
+                    type: string
+                    description: ชื่อศาลเจ้า (join TAB_SHRINE)
+                  address:
+                    type: string
+                    description: ที่ตั้งศาลเจ้า
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - ศาลเจ้าดีเด่น
+      operationId: api_2_9_2
+      summary: 2.9.2 บันทึกรายการศาลเจ้าดีเด่น
+      description: '**API เดิม (MOI3):** `POST /reward/{announceYear}`
+
+
+        **สิ่งที่ปรับปรุง:** ย้ายปีเข้า body (บันทึกหลายรายการในครั้งเดียว) + validate shrineId != 0 ด้วย Zod (เดิม validate
+        ใน controller ด้วย for-loop)
+
+
+        **หมายเหตุ:** รับเป็น array บันทึกหลายศาลเจ้าในคราวเดียว · ถ้ามีรายการซ้ำ (SHRINE_ID + ANNOUNCE_YEAR) → 409 Conflict
+
+
+        **หน้าจอที่ใช้:** PS-42
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_REWARD'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                announceYear:
+                  type: number
+                  description: ปีที่ประกาศ (พ.ศ.)
+                items:
+                  type: array
+                  items:
+                    type: object
+              required:
+              - announceYear
+              - items
+      responses:
+        '201':
+          description: 201 Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  insertedCount:
+                    type: number
+                    description: จำนวนรายการที่บันทึกสำเร็จ
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/summary:
+    get:
+      tags:
+      - เพิ่มประสิทธิภาพ
+      operationId: api_3_1_1
+      summary: 3.1.1 ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)
+      description: '**API เดิม (MOI3):** `(เดิมเรียก 5 เส้น: /{shrineId}?action=1 · /officer/{id}?action=1 · /asset/{id} ·
+        /rental/{id}?action=2 · /accountDetail/{id}?action=1)`
+
+
+        **สิ่งที่ปรับปรุง:** ★ รวม 5 API call ของหน้าค้นหา/แก้ไข (searchAndEdit.vue) ให้เหลือ 1 call → ลดเวลาโหลดหน้าจอและภาระ
+        DB
+
+
+        **หมายเหตุ:** ใช้กับ PS-08 ที่เดิมยิง 5 เส้นพร้อมกัน · เลือกเฉพาะส่วนที่ต้องการด้วย query include
+
+
+        **หน้าจอที่ใช้:** PS-16, PS-19
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE, TAB_SHRINE_OFFICER, TAB_ASSET, TAB_RENTAL, TAB_ACC_DETAIL'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: include
+        in: query
+        required: false
+        description: 'ส่วนที่ต้องการ คั่นด้วย comma: officers,assets,rentals,accountEntries,images (ไม่ระบุ = ทั้งหมด)'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrine:
+                    type: object
+                    description: ข้อมูลทะเบียนศาลเจ้า (โครงสร้างตาม 2.2.2)
+                  officers:
+                    type: array
+                    items:
+                      type: object
+                  assets:
+                    type: array
+                    items:
+                      type: object
+                  rentals:
+                    type: array
+                    items:
+                      type: object
+                  accountEntries:
+                    type: array
+                    items:
+                      type: object
+                  counts:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /assets/{assetId}/rental-eligibility:
+    get:
+      tags:
+      - เพิ่มประสิทธิภาพ
+      operationId: api_3_1_2
+      summary: 3.1.2 ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน
+      description: '**API เดิม (MOI3):** `(ไม่มี — ระบบเดิมไม่ตรวจ ทำให้บันทึกสัญญาที่ข้อมูลไม่ครบได้)`
+
+
+        **สิ่งที่ปรับปรุง:** ★ เส้นใหม่ตามกฎธุรกิจ: ทรัพย์สินต้องกำหนด วัตถุประสงค์ + อัตรา + ทำเล ครบก่อนจึงเช่าได้ · ใช้เปิด/ปิดปุ่ม
+        "บันทึก" สัญญาเช่าบนหน้าจอ
+
+
+        **หมายเหตุ:** ใช้คู่กับ 2.6.3 (POST rentals) ซึ่งจะตอบ 409 Conflict ถ้าไม่ผ่านเงื่อนไข
+
+
+        **หน้าจอที่ใช้:** PS-29, PS-30, PS-31
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ASSET, TAB_PURPOSE, TAB_RATE, TAB_SITE'
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        description: ลำดับทรัพย์สิน
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assetId:
+                    type: number
+                    description: ลำดับทรัพย์สิน
+                  rentable:
+                    type: boolean
+                    description: พร้อมให้เช่าหรือไม่
+                  missing:
+                    type: array
+                    items:
+                      type: object
+                  message:
+                    type: string
+                    description: ข้อความแจ้งผู้ใช้
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /rental-config:
+    get:
+      tags:
+      - เพิ่มประสิทธิภาพ
+      operationId: api_3_1_3
+      summary: 3.1.3 ดึงตารางรหัสการเช่าแบบลำดับชั้น (Cascade)
+      description: '**API เดิม (MOI3):** `(เดิมเรียก 3-4 เส้นต่อเนื่อง: /purpose → /rate → /site → /rental-age)`
+
+
+        **สิ่งที่ปรับปรุง:** ★ รวม purpose + rate + site + rentalAge เป็นโครงสร้างซ้อนใน 1 call → หน้าจอสัญญาเช่าไม่ต้องยิง
+        API ทุกครั้งที่เปลี่ยน dropdown
+
+
+        **หมายเหตุ:** ใช้กับ PS-30 (รายละเอียดสัญญาเช่า) และ PS-36 (ทำเล) ที่มี dropdown ผูกกัน 3 ชั้น
+
+
+        **หน้าจอที่ใช้:** PS-30, PS-31, PS-36
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_PURPOSE, TAB_RATE, TAB_SITE, TAB_RENTAL_AGE'
+      parameters:
+      - name: groupType
+        in: query
+        required: false
+        description: ประเภททรัพย์สิน (99 = ทุกประเภท)
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  purposes:
+                    type: array
+                    items:
+                      type: object
+                  rentalAges:
+                    type: array
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/shrine-index:
+    get:
+      tags:
+      - รายงาน
+      operationId: api_3_2_1
+      summary: 3.2.1 รายงานสารบัญศาลเจ้า
+      description: '**API เดิม (MOI3):** `GET /list?action=1&shrineCC={cc}&shrineAA=0 (ใช้ API ค้นหาทั่วไปมาทำรายงาน)`
+
+
+        **สิ่งที่ปรับปรุง:** แยกเส้นรายงานออกจาก API ค้นหา → คืนเฉพาะคอลัมน์ที่รายงานใช้ เรียงลำดับพร้อมพิมพ์ และรองรับ format=pdf
+
+
+        **หน้าจอที่ใช้:** PS-38
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE'
+      parameters:
+      - name: provinceCode
+        in: query
+        required: true
+        description: รหัสจังหวัด
+        schema:
+          type: string
+      - name: amphurCode
+        in: query
+        required: false
+        description: รหัสอำเภอ (00 = ทุกอำเภอ)
+        schema:
+          type: string
+      - name: format
+        in: query
+        required: false
+        description: json (ค่าเริ่มต้น) หรือ pdf
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  summary:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/asset-register:
+    get:
+      tags:
+      - รายงาน
+      operationId: api_3_2_2
+      summary: 3.2.2 รายงานทะเบียนทรัพย์สิน
+      description: '**API เดิม (MOI3):** `GET /asset/{shrineId} (ใช้ API ค้นหามาทำรายงาน + คำนวณผลรวมใน client)`
+
+
+        **สิ่งที่ปรับปรุง:** คำนวณผลรวมเนื้อที่/มูลค่าที่ฝั่ง server (เดิมคำนวณใน Vue ทำให้ผลรวมไม่ตรงเมื่อแบ่งหน้า)
+
+
+        **หน้าจอที่ใช้:** PS-39
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ASSET, TAB_SHRINE'
+      parameters:
+      - name: shrineId
+        in: query
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: format
+        in: query
+        required: false
+        description: json หรือ pdf
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shrineName:
+                    type: string
+                    description: ชื่อศาลเจ้า
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  summary:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/acc-submission:
+    get:
+      tags:
+      - รายงาน
+      operationId: api_3_2_3
+      summary: 3.2.3 รายงานรายการส่งเก็บกรม
+      description: '**API เดิม (MOI3):** `(หน้าจอเดิมมีแต่ไม่ทำงาน — getListsShrine() return ก่อนเรียก API)`
+
+
+        **สิ่งที่ปรับปรุง:** ★ พัฒนาใหม่ให้ใช้งานได้จริง (ระบบเดิมเป็นหน้าเปล่า ไม่มีการเรียก API และปุ่มพิมพ์เรียกฟังก์ชันที่ไม่มีอยู่)
+
+
+        **หน้าจอที่ใช้:** PS-40
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ACC_DETAIL, TAB_SHRINE'
+      parameters:
+      - name: provinceCode
+        in: query
+        required: true
+        description: รหัสจังหวัด
+        schema:
+          type: string
+      - name: detailYear
+        in: query
+        required: true
+        description: ปีข้อมูล (พ.ศ.)
+        schema:
+          type: number
+      - name: format
+        in: query
+        required: false
+        description: json หรือ pdf
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/acc-detail:
+    get:
+      tags:
+      - รายงาน
+      operationId: api_3_2_4
+      summary: 3.2.4 รายงานบัญชีรายรับ-รายจ่าย
+      description: '**API เดิม (MOI3):** `(หน้าจอเดิมมีแต่ไม่ทำงาน)`
+
+
+        **สิ่งที่ปรับปรุง:** ★ พัฒนาใหม่ให้ใช้งานได้จริง + แยกยอดรับ/จ่ายตามหมวดที่แบบรายงานกำหนด
+
+
+        **หน้าจอที่ใช้:** PS-41
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_ACC_DETAIL, TAB_SHRINE'
+      parameters:
+      - name: provinceCode
+        in: query
+        required: true
+        description: รหัสจังหวัด
+        schema:
+          type: string
+      - name: detailYear
+        in: query
+        required: true
+        description: ปีข้อมูล (พ.ศ.)
+        schema:
+          type: number
+      - name: detailMm
+        in: query
+        required: false
+        description: เดือนข้อมูล
+        schema:
+          type: number
+      - name: format
+        in: query
+        required: false
+        description: json หรือ pdf
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /health/live:
+    get:
+      tags:
+      - ระบบ
+      operationId: api_3_3_1
+      summary: 3.3.1 ตรวจสอบสถานะระบบ (Health Check)
+      description: '**API เดิม (MOI3):** `(ไม่มี)`
+
+
+        **สิ่งที่ปรับปรุง:** เพิ่มตาม template api-app / api-internal 0.8.0 · api-app ใช้ APIBaseRepository.ready() ยิงเส้นนี้ตรวจ
+        api-internal
+
+
+        **หมายเหตุ:** ไม่ต้องผ่าน authentication · GET /health/ready ใช้ตรวจความพร้อมรวม (เชื่อมต่อ Oracle ได้)'
+      security: []
+      responses:
+        '204':
+          description: 204 No Content
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+  schemas:
+    Error:
+      type: object
+      properties:
+        errorMessage:
+          type: string
+          examples:
+          - ไม่พบข้อมูล
+    ErrorWithStep:
+      type: object
+      description: >-
+        Error ที่ระบุตำแหน่งที่พังเพิ่มเติม — ใช้กับ endpoint ที่ insert หลายตารางในทรานแซกชันเดียว
+        แบบ all-or-nothing (เช่น 2.1.1, 2.2.4) เมื่อพังจุดใดจุดหนึ่งจะ rollback ทั้งหมด แต่ตอบ path
+        ของจุดที่พังกลับมาด้วยเพื่อให้ frontend ชี้เป้าให้ผู้ใช้แก้ได้
+      properties:
+        errorMessage:
+          type: string
+          examples:
+          - ทรัพย์สินยังไม่ได้กำหนดอัตราค่าเช่าและทำเลที่ถูกต้อง
+        failedStep:
+          type: string
+          description: path บอกตำแหน่งที่พัง (dot/bracket notation)
+          examples:
+          - assets[1].rentals[0]
+        failedField:
+          type: string
+          description: ชื่อ field ที่ทำให้พัง (ถ้าระบุได้)
+          examples:
+          - siteId
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: number
+        size:
+          type: number
+        totalItems:
+          type: number
+        totalPages:
+          type: number
+  responses:
+    BadRequest:
+      description: ข้อมูลไม่ถูกต้อง
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: ไม่มีสิทธิ์เข้าถึง (ไม่ได้เข้าสู่ระบบ)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: ถูกปฏิเสธการเข้าถึง (สิทธิ์ไม่พอ)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: ไม่พบข้อมูล
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: ข้อมูลขัดแย้งกัน
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: ข้อผิดพลาดภายในเซิร์ฟเวอร์
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
