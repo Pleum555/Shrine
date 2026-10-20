@@ -186,7 +186,7 @@
 | `2.1.1` | `POST /reqshr/` | `POST /requests` | เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก body) |
 | `2.1.2` | `GET /reqshr/{rqRcode}/{rqId}?action=1` | `GET /requests/{requestRcode}/{requestId}` | ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action) |
 | `2.1.3` | `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}` | `GET /requests` | รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/size) ป้องกันดึงข้อมูลทั้งหมด |
-| `2.1.4` | `PUT /reqshr/{rqRcode}/{rqId}?action=1` | `PUT /requests/{requestRcode}/{requestId}` | ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว |
+| `2.1.4` | `PUT /reqshr/{rqRcode}/{rqId}?action=1` | `PUT /requests/{requestRcode}/{requestId}` | ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว · รองรับแทนที่ลูกของคำขอ (ลบแล้ว insert ใหม่) เหมือนเช่า3 |
 | `2.1.5` | `PUT /reqshr/{rqRcode}/{rqId}?action=2` | `PATCH /requests/{requestRcode}/{requestId}/submission` | แยกเป็น sub-resource /submission แทน ?action=2 → อ่านโค้ดรู้เจตนาทันที และตรวจสิทธิ์แยกได้ |
 | `2.1.6` | `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)` | `PATCH /requests/{requestRcode}/{requestId}/result` | รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข status |
 | `2.1.7` | `PUT /reqshr/{rqRcode}/{rqId}?action=99 (สนท.) · ?action=90 (ส่วนกลาง)` | `PATCH /requests/{requestRcode}/{requestId}/cancellation` | รวม action=90/99 เป็นเส้นเดียว ใช้ field source แยกผู้จำหน่าย + ตรวจสิทธิ์ที่ middleware (source=center ต้องมีสิทธิ์ส่วนกลาง) |
@@ -229,7 +229,7 @@
 | `2.8.2` | `POST /accountDetail/{shrineId}` | `POST /shrines/{shrineId}/account-entries` | - |
 | `2.8.3` | `PUT /accountDetail/{submitId}?action=1` | `PUT /shrines/{shrineId}/account-entries/{submitId}` | เพิ่ม shrineId ใน path (เดิมมีแต่ submitId → ตรวจสิทธิ์ข้ามศาลเจ้าไม่ได้) + ตัด action=1 |
 | `2.9.1` | `GET /reward/{announceYear}` | `GET /rewards` | ย้ายปีจาก path เป็น query + เพิ่ม filter จังหวัด + join ชื่อศาลเจ้ามาให้ (เดิม client ต้องหาเอง) |
-| `2.9.2` | `POST /reward/{announceYear}` | `POST /rewards` | ย้ายปีเข้า body (บันทึกหลายรายการในครั้งเดียว) + validate shrineId != 0 ด้วย Zod (เดิม validate ใน controller ด้วย for-loop) |
+| `2.9.2` | `POST /reward/{announceYear}` | `POST /rewards` | ย้ายปีเข้า body (บันทึกหลายรายการในครั้งเดียว) + validate shrineId != 0 ด้วย Zod (เดิม validate ใน controller ด้วย for-loop) · คงพฤติกรรมเดิม: ลบทั้งปีแล้ว insert ใหม่ |
 | `3.1.1` | `(เดิมเรียก 5 เส้น: /{shrineId}?action=1 · /officer/{id}?action=1 · /asset/{id} · /rental/{id}?action=2 · /accountDetail/{id}?action=1)` | `GET /shrines/{shrineId}/summary` | ★ รวม 5 API call ของหน้าค้นหา/แก้ไข (searchAndEdit.vue) ให้เหลือ 1 call → ลดเวลาโหลดหน้าจอและภาระ DB |
 | `3.1.2` | `(ไม่มี — ระบบเดิมไม่ตรวจ ทำให้บันทึกสัญญาที่ข้อมูลไม่ครบได้)` | `GET /assets/{assetId}/rental-eligibility` | ★ เส้นใหม่ตามกฎธุรกิจ: ทรัพย์สินต้องกำหนด วัตถุประสงค์ + อัตรา + ทำเล ครบก่อนจึงเช่าได้ · ใช้เปิด/ปิดปุ่ม "บันทึก" สัญญาเช่าบนหน้าจอ |
 | `3.1.3` | `(เดิมเรียก 3-4 เส้นต่อเนื่อง: /purpose → /rate → /site → /rental-age)` | `GET /rental-config` | ★ รวม purpose + rate + site + rentalAge เป็นโครงสร้างซ้อนใน 1 call → หน้าจอสัญญาเช่าไม่ต้องยิง API ทุกครั้งที่เปลี่ยน dropdown |
