@@ -185,7 +185,7 @@
 |---|---|---|---|
 | `2.1.1` | `POST /reqshr/` | `POST /requests` | เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก body) |
 | `2.1.2` | `GET /reqshr/{rqRcode}/{rqId}?action=1` | `GET /requests/{requestRcode}/{requestId}` | ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action) |
-| `2.1.3` | `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}` | `GET /requests` | รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/size) ป้องกันดึงข้อมูลทั้งหมด |
+| `2.1.3` | `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}` | `GET /requests` | รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/pageSize) ป้องกันดึงข้อมูลทั้งหมด |
 | `2.1.4` | `PUT /reqshr/{rqRcode}/{rqId}?action=1` | `PUT /requests/{requestRcode}/{requestId}` | ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว · รองรับแทนที่ลูกของคำขอ (ลบแล้ว insert ใหม่) เหมือนเช่า3 |
 | `2.1.5` | `PUT /reqshr/{rqRcode}/{rqId}?action=2` | `PATCH /requests/{requestRcode}/{requestId}/submission` | แยกเป็น sub-resource /submission แทน ?action=2 → อ่านโค้ดรู้เจตนาทันที และตรวจสิทธิ์แยกได้ |
 | `2.1.6` | `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)` | `PATCH /requests/{requestRcode}/{requestId}/result` | รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข status |
@@ -245,7 +245,7 @@
 
 1. **เลิกใช้ `?action=` ทั้งหมด** — ระบบเดิมใช้ `?action=1,2,3,4,90,99` อัดหลายการกระทำบน route เดียว · ระบบใหม่แยกเป็น sub-resource ที่สื่อความหมาย เช่น `/submission`, `/result`, `/cancellation`, `/status`, `/beginning-balance`, `/registration-number`
 2. **เปลี่ยนชื่อกริยาเป็น resource** — `/insert_purpose`, `/update_rate/{id}`, `/insert_site` → `POST /rental-purposes`, `PUT /rental-rates/{id}`, `POST /rental-sites`
-3. **รวมเส้นค้นหาที่ทำงานเหมือนกัน** — ค้นหาศาลเจ้า 3 เส้นเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) → `2.2.1` เส้นเดียว + เพิ่ม paginate (page/size)
+3. **รวมเส้นค้นหาที่ทำงานเหมือนกัน** — ค้นหาศาลเจ้า 3 เส้นเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) → `2.2.1` เส้นเดียว + เพิ่ม paginate (page/pageSize)
 4. **nested resource ตามความเป็นเจ้าของ** — `/officer/{shrineId}` → `/shrines/{shrineId}/officers` · `/shrimg` → `/shrines/{shrineId}/images`
 5. **ลดจำนวน round-trip** — `3.1.1` รวม 5 call ของหน้าค้นหาเป็น 1 call · `3.1.3` รวม purpose+rate+site+age เป็น 1 call (เดิม 3-4 ครั้ง)
 6. **บังคับกฎธุรกิจการเช่า** — `3.1.2` ตรวจความพร้อมให้เช่า + `2.6.3` ตอบ 409 เมื่อทรัพย์สินยังไม่กำหนด purpose+rate+site (ระบบเดิมไม่ตรวจ)

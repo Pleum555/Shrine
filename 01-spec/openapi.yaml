@@ -629,7 +629,7 @@ paths:
       description: '**API เดิม (MOI3):** `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}`
 
 
-        **สิ่งที่ปรับปรุง:** รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/size) ป้องกันดึงข้อมูลทั้งหมด
+        **สิ่งที่ปรับปรุง:** รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/pageSize) ป้องกันดึงข้อมูลทั้งหมด
 
 
         **หน้าจอที่ใช้:** PS-02
@@ -661,7 +661,7 @@ paths:
         description: หน้าที่ต้องการ (เริ่ม 1)
         schema:
           type: number
-      - name: size
+      - name: pageSize
         in: query
         required: false
         description: จำนวนรายการต่อหน้า (ค่าเริ่มต้น 20 สูงสุด 100)
@@ -1210,7 +1210,7 @@ paths:
         description: หน้าที่ต้องการ
         schema:
           type: number
-      - name: size
+      - name: pageSize
         in: query
         required: false
         description: จำนวนต่อหน้า
@@ -5381,7 +5381,7 @@ components:
       properties:
         page:
           type: number
-        size:
+        pageSize:
           type: number
         totalItems:
           type: number
