@@ -2054,6 +2054,39 @@ paths:
                   updateDate:
                     type: number
                     description: ปี เดือน วันที่ ปรับปรุงข้อมูล
+                  titleDesc:
+                    type: string
+                    description: 'คำอธิบายคำนำหน้านาม (join TABDB.V4_TITLE.TITLE_PRINT) — ไม่พบ = ""'
+                  titleSex:
+                    type: number
+                    description: 'เพศตามคำนำหน้า (TITLE_SEX) — ไม่พบ = 0'
+                  nationalityDesc:
+                    type: string
+                    description: 'คำอธิบายสัญชาติ (join TABDB.V4_NAT.NAT_TDESC)'
+                  raceDesc:
+                    type: string
+                    description: 'คำอธิบายเชื้อชาติ (join TABDB.V4_NAT.NAT_TDESC ด้วยรหัสเชื้อชาติ)'
+                  occupationDesc:
+                    type: string
+                    description: 'คำอธิบายอาชีพ (join TABDB.V4_OCCU.OCCU_DESC)'
+                  thanonDesc:
+                    type: string
+                    description: 'ชื่อถนน — hrcode ครบ 4 หลักใช้ TABDB.V4_THANON.TNN_DESC ไม่งั้นใช้ข้อความเดิมในฟิลด์ thanon'
+                  trokDesc:
+                    type: string
+                    description: 'ชื่อตรอก — hrcode ครบ 4 หลักใช้ TABDB.V4_TROK.TROK_DESC ไม่งั้นใช้ข้อความเดิมในฟิลด์ trok'
+                  soiDesc:
+                    type: string
+                    description: 'ชื่อซอย — hrcode ครบ 4 หลักใช้ TABDB.V4_SOI.SOI_DESC1 (ว่างใช้ SOI_DESC2) ไม่งั้นใช้ข้อความเดิมในฟิลด์ soi'
+                  tambolDesc:
+                    type: string
+                    description: 'ชื่อตำบล (join TABDB.V4_CCAATTMM ด้วย catm)'
+                  amphurDesc:
+                    type: string
+                    description: 'ชื่ออำเภอ (join TABDB.V4_CCAATTMM ด้วย catm)'
+                  provinceDesc:
+                    type: string
+                    description: 'ชื่อจังหวัด (join TABDB.V4_CCAATTMM ด้วย catm)'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
