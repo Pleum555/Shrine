@@ -5,7 +5,7 @@
     python3 docs/01-spec/generate-screen-api-map.py        # รันจาก root ของโปรเจกต์
 
 อ่าน  : docs/01-spec/Program-Spec_SHRINE_v1.docx  (หน้าจอ / ปุ่ม / Exit criteria)
-        docs/01-spec/API-Spec_SHRINE_v1.xlsx      (ชีต API_List — ชื่อ/method/URL ของ API 63 เส้น)
+        docs/01-spec/API-Spec_SHRINE_v1.xlsx      (ชีต API_List — ชื่อ/method/URL ของ API 59 เส้น)
 เขียน : docs/01-spec/Screen-API-Map_SHRINE_DRAFT.html
 
 เอกสารผลลัพธ์เป็น "เอกสารอนุพันธ์" — แก้ที่ต้นทางแล้วรันสคริปต์นี้ใหม่เสมอ ห้ามแก้ HTML ตรง ๆ
@@ -80,7 +80,8 @@ def read_screens():
             if head[:2] == ["Button Name", "Desc"]:
                 buttons = [(r[0], r[1] if len(r) > 1 else "") for r in val[1:] if r and r[0].strip()]
             elif head[:1] == ["เส้นที่"]:
-                apis = [r[0].strip() for r in val[1:] if r and r[0].strip()]
+                # นับเฉพาะเลข API (x.y.z) — แถวอย่าง "@cdglib/lib-scanner" เป็น component ฝั่ง web ไม่ใช่ API ของระบบ
+                apis = [r[0].strip() for r in val[1:] if r and API_NUM.fullmatch(r[0].strip())]
 
         items, cur = [], ""
         for line in info.get("Exit criteria", "").split("\n"):

@@ -1,7 +1,7 @@
 # WORKFLOW — ระบบทะเบียนศาลเจ้า
 
 > เอกสารลำดับการทำงานของระบบ ทั้งมุมผู้ใช้งาน (Business Flow) และมุมการเรียก API (Technical Flow)
-> ใช้คู่กับ `Program-Spec_SHRINE_v1.docx` (42 หน้าจอ) และ `API-Spec_SHRINE_v1.xlsx` (63 เส้น API)
+> ใช้คู่กับ `Program-Spec_SHRINE_v1.docx` (42 หน้าจอ) และ `API-Spec_SHRINE_v1.xlsx` (59 เส้น API)
 > อัปเดตล่าสุด: 2026-08-24 · เจ้าของเอกสาร: ทีม SA (Pleum)
 
 ---
@@ -404,7 +404,7 @@ PATCH /requests/{rcode}/{id}/result   { "decision": "approved", ... }
 | ③ | PS-29…PS-31 | จัดการสัญญาเช่า (editData) | ดู Flow 2 |
 | ③ | PS-29…PS-31 | จัดการสัญญาเช่า (createData) | `2.6.3` **ไม่ยิงทันที** — เก็บ state ที่ PS-19 (ข้ามการเช็ค `3.1.2` เพราะทรัพย์สินยังไม่มี ID จริง) แล้วรวมส่งใน `2.2.4` |
 | ③ | PS-32 | จัดการบัญชี | ดู Flow 3 |
-| ③ | PS-33 | จัดการรูปภาพ | `2.5.1` ค้นหา · `2.5.2` เพิ่ม · `2.5.3` ปรับปรุง · `2.5.4` ลบ |
+| ③ | PS-33 | จัดการรูปภาพ | ผ่าน component `@cdglib/lib-scanner` → api-image `/image/v1/shrine` (เดิม `2.5.1`–`2.5.4` ถอดออก) |
 
 ---
 
@@ -515,7 +515,7 @@ REQSHR (คำขอ)                                    PK (RQ_RCODE, RQ_ID)
         ▼
 TAB_SHRINE (ทะเบียนศาลเจ้า)                       PK (SHRINE_ID)
   ├── TAB_SHRINE_OFFICER   ผู้จัดการปกครอง         PK (SHRINE_ID, RQ_RCODE, RQ_ID, OFFICER_ID)
-  ├── TAB_SHRINE_IMG       รูปภาพ                  PK (SHRINE_ID, FILE_ID)
+  ├── TAB_SHRINE_IMG       รูปภาพ                  PK (SHRINE_ID, FILE_ID)  ← จัดการโดย api-image
   ├── TAB_ACC_DETAIL       บัญชีรายรับ-รายจ่าย      PK (SUBMIT_ID)
   ├── TAB_REWARD           รางวัลประจำปี           PK (SHRINE_ID, ANNOUNCE_YEAR)
   └── TAB_ASSET            ทรัพย์สิน               PK (SHRINE_ID, ASSET_ID)
@@ -540,7 +540,7 @@ TAB_SHRINE (ทะเบียนศาลเจ้า)                       PK
 | เอกสาร | เนื้อหา |
 |---|---|
 | `Program-Spec_SHRINE_v1.docx` | รายละเอียด 42 หน้าจอ (Element / Button / Exit criteria / ภาพหน้าจอ) |
-| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด 63 เส้น API พร้อมตัวอย่าง Request / Response |
+| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด 59 เส้น API พร้อมตัวอย่าง Request / Response |
 | `../02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` | รายการงานและลำดับการพัฒนา |
 | `../02-plan/TASK-PLAN.md` | สรุปแผนงานรายสปรินต์ |
 | `../03-analysis/comparison.html` | เปรียบเทียบระบบเดิมกับระบบใหม่ |

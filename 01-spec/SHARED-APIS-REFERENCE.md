@@ -3,7 +3,7 @@
 > เอกสารเสริมของ `API-SPEC.md` กลุ่มที่ 1 (API ที่มีอยู่แล้ว) — รวบรวมตัวอย่างโค้ดจริงจาก
 > `web-request-family` (ต้นแบบ Nuxt ที่ implement เสร็จจริง) ให้ dev ฝั่ง frontend ของโปรเจกต์ศาลเจ้า
 > ศึกษา pattern การเรียก "ระบบร่วม" ได้เร็วขึ้น โดยไม่ต้องไปไล่โค้ดเอง
-> อัปเดตล่าสุด: 2026-09-15 · แหล่งอ้างอิง: `web-request-family` (branch `develop` — ไม่มีบรานช์ `sit`
+> อัปเดตล่าสุด: 2026-11-06 (เพิ่ม §4 รูปภาพ → api-image / `@cdglib/lib-scanner`) · แหล่งอ้างอิง: `web-request-family` (branch `develop` — ไม่มีบรานช์ `sit`
 > ในรีโพนี้ ต่างจากที่เอกสารอื่นระบุไว้ ตรวจสอบกับทีมอีกครั้งว่าใช้บรานช์ไหนเป็นทางการ)
 
 ---
@@ -71,3 +71,33 @@ export const getDocId = async (docPlace: number, docReg = 1, docType = 0, docTyp
 - รีโพ `web-request-family` ในเครื่องนี้มีแค่บรานช์ `develop`/`main`/`bm`/`feature/moi4` — **ไม่มีบรานช์ `sit`**
   ที่เอกสารอื่น (`CLAUDE.md`, `API-BUILD-HANDOFF.md`) ระบุว่าต้อง checkout เสมอ — ควรตรวจสอบกับทีมว่า
   บรานช์ `sit` ถูกลบ/เปลี่ยนชื่อไปแล้วหรือไม่ ก่อนอ้างอิงเอกสารอื่นที่พูดถึงบรานช์นี้ซ้ำ
+
+---
+
+## 4. รูปภาพศาลเจ้า/ทรัพย์สิน — ระบบจัดเก็บเอกสารกลาง api-image ผ่าน `@cdglib/lib-scanner`
+
+> เพิ่ม 2026-11-06 — แทนโมดูล `2.5.1`–`2.5.4` (`/shrines/{shrineId}/images`) ที่ถอดออกจาก api-shrine แล้ว
+
+**หน้าจอไม่ต้องเรียก API รูปภาพเอง** — ใช้ component จาก lib `@cdglib/lib-scanner` (ตัวเดียวกับที่
+`web-request-family` ใช้สแกนเอกสาร) ซึ่งเรียก **api-image** ให้เอง · ไม่ต้องสร้าง `app/api/image.ts` และ
+ไม่มีเส้นรูปภาพใน `api-shrine-app` แล้ว
+
+| หัวข้อ | ค่า |
+|---|---|
+| Base URL (ผ่าน gateway) | `https://{{URL}}/api/civil-relational/image/v1` · ระบบศาลเจ้าใช้ `/:system` = **`shrine`** |
+| ตาราง / ที่เก็บไฟล์ | `SHRINEDB.V4_SHRINE_IMG` · `/ers/data/Gen/IMG_SHRN/{shrineId}{fileId:03}.{ext}` (path เดิมของ MOI3) |
+| ส่ง/รับไฟล์ | base64 เท่านั้น (ไม่ส่ง path ไฟล์ให้ client) · ผู้บันทึก (`ADD_EMP`) เติมจาก JWT ที่ api-image |
+| หน้าจอที่ใช้ | PS-27 (dialog แสดงรูปทรัพย์สิน — ส่ง `assetId`), PS-33 (แท็บรูปภาพศาลเจ้า) |
+
+| Method | Path | Input หลัก | ผลลัพธ์ |
+|:--:|---|---|---|
+| POST | `/shrine` | body: `shrineId`*, `assetId`, `imgType`, `imgDesc`, `fileName`, `fileExtension`, `base64`* | `201 { fileId }` |
+| GET | `/shrine?shrineId=&assetId=&fileId=` | `shrineId`* · `assetId`/`fileId` กรองเพิ่ม | `200 [ { shrineId, fileId, fileName, imgType, imgDesc, assetId, fileExtension, base64 } ]` เรียง `IMG_TYPE, FILE_ID` · ไม่พบ → `404` |
+| PUT | `/shrine?shrineId=&fileId=` | body: `{ assetId }` (แก้ได้แค่ทรัพย์สินที่ผูก ไม่เปลี่ยนไฟล์/ลักษณะภาพ) | `202` |
+| DELETE | `/shrine?shrineId=&fileId=` | — (ลบเฉพาะแถว ไม่ลบไฟล์ — เหมือน MOI3) | `202` |
+
+สเปกเต็ม: `IMAGE/API-IMAGE.xlsx` (ชีต `image`, `add_shrine`, `list_shrine`, `update_shrine`)
+
+**ส่วนที่ api-shrine ยังแตะตาราง `V4_SHRINE_IMG` อยู่** (ไม่ได้ผ่าน api-image):
+- `2.4.1` / `2.4.2` คืน `imageCount` (COUNT ต่อทรัพย์สิน) — ใช้ตัดสินใจแสดงปุ่ม "แสดงรูป" ใน PS-27 โดยไม่ต้องเรียก api-image ทุกแถว
+- `2.2.8` เปลี่ยนเลขทะเบียนศาลเจ้า — ย้าย `SHRINE_ID` ของรูปภาพใน transaction เดียวกับตารางอื่น (api-image ไม่มีเส้นนี้)

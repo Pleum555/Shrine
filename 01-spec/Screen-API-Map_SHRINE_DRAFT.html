@@ -118,9 +118,9 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
   · ข้อมูลทั้งหมด generate จาก <code>Program-Spec_SHRINE_v1.docx</code> + <code>API-Spec_SHRINE_v1.xlsx</code></p>
   <div class="stats">
     <div class="stat"><b>42</b><span>หน้าจอ (PS-01…PS-42)</span></div>
-    <div class="stat"><b>63</b><span>API ทั้งหมด</span></div>
-    <div class="stat"><b>60</b><span>API ที่โยงถึงหน้าจอได้</span></div>
-    <div class="stat"><b>134</b><span>จุดเรียก API</span></div>
+    <div class="stat"><b>59</b><span>API ทั้งหมด</span></div>
+    <div class="stat"><b>56</b><span>API ที่โยงถึงหน้าจอได้</span></div>
+    <div class="stat"><b>130</b><span>จุดเรียก API</span></div>
     <div class="stat"><b>108</b><span>ปุ่มทั้งหมด</span></div>
   </div>
 </div></header>
@@ -385,14 +385,14 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
   </header>
   <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการทรัพย์สินของศาลเจ้าจาก Api : 2.4.1</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr></tbody></table>
 </section>
-<section class="screen chk" id="PS-27" data-search="ps-27 รายการทรัพย์สินทั้งหมด shrines/components/assetlistsubtab.vue 2.4.1 2.5.1">
+<section class="screen chk" id="PS-27" data-search="ps-27 รายการทรัพย์สินทั้งหมด shrines/components/assetlistsubtab.vue 2.4.1">
   <header>
     <div class="ps">PS-27</div>
     <div class="meta"><h3>รายการทรัพย์สินทั้งหมด</h3>
       <div class="sub"><code>shrines/components/AssetListSubTab.vue</code> · เดิม: SubTableAsset.vue + dialog แสดงรูปทรัพย์สิน</div></div>
-    <div class="tags"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a> <a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a></div>
+    <div class="tags"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></div>
   </header>
-  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงรายการทรัพย์สินที่ดึงจาก Api : 2.4.1 ในตาราง</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">คอลัมน์ พร้อมให้เช่า แสดงป้ายสถานะจากฟิลด์ rentable ของ Api : 2.4.1 (สีเขียว = พร้อมให้เช่า, สีเหลือง = ยังกำหนดอัตราไม่ครบ) — เป็นข้อมูลใหม่ที่ระบบเดิมไม่มี</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>แสดงรูป</b> <code>showImage</code></td><td class="act">กดปุ่มรูปภาพในคอลัมน์ แสดงรูป ให้เปิดกรอบแสดงรูปภาพของทรัพย์สินรายการนั้น ดึงข้อมูลจาก Api : 2.5.1 โดยส่ง assetId</td><td class="apis"><a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>รีเฟรช</b> <code>refresh</code></td><td class="act">กดปุ่ม รีเฟรช ให้ดึงรายการทรัพย์สินใหม่จาก Api : 2.4.1 (ซ่อนปุ่มกรณีเป็นโหมดนำเข้าข้อมูลใหม่)</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายละเอียด</b> <code>showData</code> — แก้ไขทรัพย์สินที่เลือก · <b>รายการใหม่</b> <code>newItem</code> — เพิ่มทรัพย์สินใหม่ · <b>ปิด</b> <code>closeImage</code> — ปิดกรอบแสดงรูปภาพ</div>
+  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">แสดงรายการทรัพย์สินที่ดึงจาก Api : 2.4.1 ในตาราง</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">คอลัมน์ พร้อมให้เช่า แสดงป้ายสถานะจากฟิลด์ rentable ของ Api : 2.4.1 (สีเขียว = พร้อมให้เช่า, สีเหลือง = ยังกำหนดอัตราไม่ครบ) — เป็นข้อมูลใหม่ที่ระบบเดิมไม่มี</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>แสดงรูป</b> <code>showImage</code></td><td class="act">แสดงปุ่มรูปภาพในคอลัมน์ แสดงรูป เมื่อ imageCount ของ Api : 2.4.1 มากกว่า 0 · กดแล้วให้เปิดกรอบแสดงรูปภาพของทรัพย์สินรายการนั้น ผ่าน component ของ @cdglib/lib-scanner (system=shrine, shrineId, assetId) ซึ่งดึงรูปจาก api-image ให้เอง</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>รีเฟรช</b> <code>refresh</code></td><td class="act">กดปุ่ม รีเฟรช ให้ดึงรายการทรัพย์สินใหม่จาก Api : 2.4.1 (ซ่อนปุ่มกรณีเป็นโหมดนำเข้าข้อมูลใหม่)</td><td class="apis"><a class="api g2" href="#api-2.4.1" title="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">2.4.1</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>แสดงรายละเอียด</b> <code>showData</code> — แก้ไขทรัพย์สินที่เลือก · <b>รายการใหม่</b> <code>newItem</code> — เพิ่มทรัพย์สินใหม่ · <b>ปิด</b> <code>closeImage</code> — ปิดกรอบแสดงรูปภาพ</div>
 </section>
 <section class="screen chk" id="PS-28" data-search="ps-28 รายละเอียดทรัพย์สิน shrines/components/assetdetailsubtab.vue 1.1.3 2.4.3 2.4.4 2.7.1">
   <header>
@@ -439,14 +439,14 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
   </header>
   <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการบัญชีของศาลเจ้าจาก Api : 2.8.1 โดยส่ง detailYear และ detailMm ตามที่ระบุ (ระบบเดิมดึงทุกรายการมากรองที่หน้าจอ)</td><td class="apis"><a class="api g2" href="#api-2.8.1" title="2.8.1 ค้นหารายการบัญชีรายรับ-รายจ่าย">2.8.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึกข้อมูล</b> <code>saveAccount</code></td><td class="act">กดปุ่ม บันทึกข้อมูล กรณีไม่ได้เลือกแถวใด ส่งข้อมูลไปที่ Api : 2.8.2</td><td class="apis"><a class="api g2" href="#api-2.8.2" title="2.8.2 เพิ่มรายการบัญชีรายรับ-รายจ่าย">2.8.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึกข้อมูล</b> <code>saveAccount</code></td><td class="act">กดปุ่ม บันทึกข้อมูล กรณีเลือกแถวอยู่ ส่งข้อมูลไปที่ Api : 2.8.3</td><td class="apis"><a class="api g2" href="#api-2.8.3" title="2.8.3 ปรับปรุงรายการบัญชีรายรับ-รายจ่าย">2.8.3</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>คืนค่าเดิม</b> <code>clearData</code> — ล้างข้อมูลในกรอบ</div>
 </section>
-<section class="screen chk" id="PS-33" data-search="ps-33 รูปภาพศาลเจ้า (แท็บที่ 6) shrines/components/imagetab.vue 2.5.1 2.5.2 2.5.3 2.5.4">
+<section class="screen chk" id="PS-33" data-search="ps-33 รูปภาพศาลเจ้า (แท็บที่ 6) shrines/components/imagetab.vue ">
   <header>
     <div class="ps">PS-33</div>
     <div class="meta"><h3>รูปภาพศาลเจ้า (แท็บที่ 6)</h3>
       <div class="sub"><code>shrines/components/ImageTab.vue</code> · เดิม: TabGetPicture.vue</div></div>
-    <div class="tags"><a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a> <a class="api g2" href="#api-2.5.2" title="2.5.2 เพิ่มรูปภาพ">2.5.2</a> <a class="api g2" href="#api-2.5.3" title="2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ">2.5.3</a> <a class="api g2" href="#api-2.5.4" title="2.5.4 ลบรูปภาพ">2.5.4</a></div>
+    <div class="tags"><span class="none">ไม่เรียก API</span></div>
   </header>
-  <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">ดึงรายการรูปภาพที่มีอยู่จาก Api : 2.5.1 โดยส่ง imageType และ assetId เป็นเงื่อนไข (ระบบเดิมดึงทั้งหมดมากรองที่หน้าจอ)</td><td class="apis"><a class="api g2" href="#api-2.5.1" title="2.5.1 ค้นหารายการรูปภาพ">2.5.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>จัดเก็บ</b> <code>submit</code></td><td class="act">กดปุ่ม จัดเก็บ ให้แปลงไฟล์เป็น Base64 แล้วส่งไปที่ Api : 2.5.2</td><td class="apis"><a class="api g2" href="#api-2.5.2" title="2.5.2 เพิ่มรูปภาพ">2.5.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ปรับปรุง</b> <code>updateAsset</code></td><td class="act">กดปุ่ม ปรับปรุง ให้ส่งข้อมูลไปที่ Api : 2.5.3 เพื่อแก้ไขลักษณะภาพหรือรหัสทรัพย์สินที่ผูกไว้</td><td class="apis"><a class="api g2" href="#api-2.5.3" title="2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ">2.5.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ลบรูปภาพ</b> <code>deleteImg</code></td><td class="act">กดปุ่ม ลบรูปภาพ ให้ยืนยันก่อนแล้วส่งไปที่ Api : 2.5.4 (ระบบตอบรหัส 204)</td><td class="apis"><a class="api g2" href="#api-2.5.4" title="2.5.4 ลบรูปภาพ">2.5.4</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ค้นหารูปภาพ</b> <code>pickFile</code> — เลือกไฟล์ภาพจากเครื่อง · <b>+</b> <code>zoomIn</code> — ขยายภาพ · <b>-</b> <code>zoomOut</code> — ย่อภาพ · <b>100%</b> <code>zoomReset</code> — ขนาดปกติ · <b>พิมพ์</b> <code>print</code> — ออกเอกสารรูปภาพ · <b>ล้างหน้าจอ</b> <code>clearScreen</code> — ล้างภาพที่เลือกทั้งหมด · <b>ย้อนกลับ</b> <code>back</code> — กลับหน้าก่อนหน้า</div>
+  <p class="none">หน้าจอนี้ไม่มีการเรียก API</p><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ค้นหารูปภาพ</b> <code>pickFile</code> — เลือกไฟล์ภาพจากเครื่อง · <b>จัดเก็บ</b> <code>submit</code> — บันทึกรูปภาพเข้าระบบ · <b>ปรับปรุง</b> <code>updateAsset</code> — แก้ไขข้อมูลรูปภาพ · <b>ลบรูปภาพ</b> <code>deleteImg</code> — ลบรูปภาพออกจากระบบ · <b>+</b> <code>zoomIn</code> — ขยายภาพ · <b>-</b> <code>zoomOut</code> — ย่อภาพ · <b>100%</b> <code>zoomReset</code> — ขนาดปกติ · <b>พิมพ์</b> <code>print</code> — ออกเอกสารรูปภาพ · <b>ล้างหน้าจอ</b> <code>clearScreen</code> — ล้างภาพที่เลือกทั้งหมด · <b>ย้อนกลับ</b> <code>back</code> — กลับหน้าก่อนหน้า</div>
 </section>
 <section class="screen chk" id="PS-34" data-search="ps-34 ตารางรหัส : วัตถุประสงค์การเช่าทรัพย์สิน rental-config/purposes.vue 2.7.1 2.7.2 2.7.3">
   <header>
@@ -530,7 +530,7 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
   <table><thead><tr><th>ทริกเกอร์</th><th>สิ่งที่เกิดขึ้น (จาก Exit criteria)</th><th>API</th></tr></thead><tbody><tr><td class="trig"><span class="kind k-load">โหลดหน้าจอ</span><br><b>เปิดหน้าจอ / อัตโนมัติ</b></td><td class="act">กรณี Api : 2.9.2 ตอบรหัส 409 (รายการซ้ำ) ให้แสดงข้อความจาก errorMessage ด้วย MessageBox</td><td class="apis"><a class="api g2" href="#api-2.9.2" title="2.9.2 บันทึกรายการศาลเจ้าดีเด่น">2.9.2</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>save</code></td><td class="act">กดปุ่ม ค้นหา ให้ดึงรายการศาลเจ้าดีเด่นที่บันทึกไว้แล้วของปีนั้นจาก Api : 2.9.1</td><td class="apis"><a class="api g2" href="#api-2.9.1" title="2.9.1 ค้นหารายการศาลเจ้าดีเด่น">2.9.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>ค้นหา</b> <code>search</code></td><td class="act">เมื่อค้นหาแล้ว ให้แสดงช่อง จังหวัด ดึงข้อมูลจาก Api : 1.1.3 เพื่อกรองรายการศาลเจ้าที่จะเลือก</td><td class="apis"><a class="api g1" href="#api-1.1.3" title="1.1.3 ค้นหาจังหวัด/อำเภอ/ตำบล (CATM)">1.1.3</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>เลือก</b> <code>selectShrine</code></td><td class="act">ตารางด้านซ้าย (รายการศาลเจ้าที่เลือกได้) ดึงข้อมูลจาก Api : 2.2.1 แสดงคอลัมน์ ศาลเจ้า / ที่อยู่ / (ปุ่มเลือก)</td><td class="apis"><a class="api g2" href="#api-2.2.1" title="2.2.1 ค้นหารายการศาลเจ้า">2.2.1</a></td></tr><tr><td class="trig"><span class="kind k-btn">ปุ่ม</span><br><b>บันทึก</b> <code>save</code></td><td class="act">กดปุ่ม บันทึก ให้ส่งรายการทั้งหมดไปที่ Api : 2.9.2 ในรูปแบบ array ครั้งเดียว</td><td class="apis"><a class="api g2" href="#api-2.9.2" title="2.9.2 บันทึกรายการศาลเจ้าดีเด่น">2.9.2</a></td></tr></tbody></table><div class="noapi"><span>ปุ่มที่ไม่เรียก API</span> <b>ลบ</b> <code>deleteShrine</code> — นำศาลเจ้าออกจากรายการศาลเจ้าดีเด่น</div>
 </section>
 
-  <h2 class="grp" id="index">ดัชนี API → หน้าจอที่เรียกใช้ <span class="cnt">63 เส้น · โยงถึงหน้าจอได้ 60 เส้น</span></h2>
+  <h2 class="grp" id="index">ดัชนี API → หน้าจอที่เรียกใช้ <span class="cnt">59 เส้น · โยงถึงหน้าจอได้ 56 เส้น</span></h2>
 <div class="apirow" id="api-1.1.1" data-search="1.1.1 ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (sso login info)">
   <div class="ah"><span class="api g1">1.1.1</span> <b>ข้อมูลผู้ใช้งานที่เข้าสู่ระบบ (SSO Login Info)</b>
     <code class="mt">GET</code> <code class="url">https://{{URL}}/api/sso/login/v1/info</code></div>
@@ -642,7 +642,7 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
 </div><div class="apirow" id="api-2.4.1" data-search="2.4.1 ค้นหารายการทรัพย์สินของศาลเจ้า">
   <div class="ah"><span class="api g2">2.4.1</span> <b>ค้นหารายการทรัพย์สินของศาลเจ้า</b>
     <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/assets</code></div>
-  <ul><li><a href="#PS-05">PS-05</a> <span class="rn">รายละเอียดศาลเจ้า (แท็บที่ 2)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-12">PS-12</a> <span class="rn">ขอทำสัญญาเช่า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-26">PS-26</a> <span class="rn">ข้อมูลทรัพย์สิน (แท็บที่ 3)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-btn">ปุ่ม</span> รีเฟรช</li></ul>
+  <ul><li><a href="#PS-05">PS-05</a> <span class="rn">รายละเอียดศาลเจ้า (แท็บที่ 2)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-12">PS-12</a> <span class="rn">ขอทำสัญญาเช่า</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-26">PS-26</a> <span class="rn">ข้อมูลทรัพย์สิน (แท็บที่ 3)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-btn">ปุ่ม</span> แสดงรูป</li><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-btn">ปุ่ม</span> รีเฟรช</li></ul>
 </div><div class="apirow unused" id="api-2.4.2" data-search="2.4.2 ค้นหารายละเอียดทรัพย์สิน">
   <div class="ah"><span class="api g2">2.4.2</span> <b>ค้นหารายละเอียดทรัพย์สิน</b>
     <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/assets/{assetId}</code></div>
@@ -655,22 +655,6 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
   <div class="ah"><span class="api g2">2.4.4</span> <b>ปรับปรุงข้อมูลทรัพย์สิน</b>
     <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/assets/{assetId}</code></div>
   <ul><li><a href="#PS-28">PS-28</a> <span class="rn">รายละเอียดทรัพย์สิน</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
-</div><div class="apirow" id="api-2.5.1" data-search="2.5.1 ค้นหารายการรูปภาพ">
-  <div class="ah"><span class="api g2">2.5.1</span> <b>ค้นหารายการรูปภาพ</b>
-    <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images</code></div>
-  <ul><li><a href="#PS-27">PS-27</a> <span class="rn">รายการทรัพย์สินทั้งหมด</span> — <span class="kind k-btn">ปุ่ม</span> แสดงรูป</li><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-load">โหลดหน้าจอ</span> เปิดหน้าจอ / อัตโนมัติ</li></ul>
-</div><div class="apirow" id="api-2.5.2" data-search="2.5.2 เพิ่มรูปภาพ">
-  <div class="ah"><span class="api g2">2.5.2</span> <b>เพิ่มรูปภาพ</b>
-    <code class="mt">POST</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images</code></div>
-  <ul><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-btn">ปุ่ม</span> จัดเก็บ</li></ul>
-</div><div class="apirow" id="api-2.5.3" data-search="2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ">
-  <div class="ah"><span class="api g2">2.5.3</span> <b>ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ</b>
-    <code class="mt">PUT</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images/{fileId}</code></div>
-  <ul><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-btn">ปุ่ม</span> ปรับปรุง</li></ul>
-</div><div class="apirow" id="api-2.5.4" data-search="2.5.4 ลบรูปภาพ">
-  <div class="ah"><span class="api g2">2.5.4</span> <b>ลบรูปภาพ</b>
-    <code class="mt">DELETE</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/shrines/{shrineId}/images/{fileId}</code></div>
-  <ul><li><a href="#PS-33">PS-33</a> <span class="rn">รูปภาพศาลเจ้า (แท็บที่ 6)</span> — <span class="kind k-btn">ปุ่ม</span> ลบรูปภาพ</li></ul>
 </div><div class="apirow unused" id="api-2.6.1" data-search="2.6.1 ค้นหารายการเช่าของทรัพย์สิน">
   <div class="ah"><span class="api g2">2.6.1</span> <b>ค้นหารายการเช่าของทรัพย์สิน</b>
     <code class="mt">GET</code> <code class="url">https://{{URL}}/api/civil-relational/shrine/v1/assets/{assetId}/rentals</code></div>
@@ -795,7 +779,7 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
 
   <footer>
     Generate จาก <code>docs/01-spec/Program-Spec_SHRINE_v1.docx</code> และ <code>docs/01-spec/API-Spec_SHRINE_v1.xlsx</code>
-    ด้วย <code>docs/01-spec/generate-screen-api-map.py</code> · สถานะ <b>DRAFT</b> · 11 กันยายน 2569
+    ด้วย <code>docs/01-spec/generate-screen-api-map.py</code> · สถานะ <b>DRAFT</b> · 6 พฤศจิกายน 2569
     · โครงการพัฒนาระบบทะเบียนศาลเจ้า (MOI4-SHRINE) — สำนักบริหารการทะเบียน กรมการปกครอง
   </footer>
 </div>

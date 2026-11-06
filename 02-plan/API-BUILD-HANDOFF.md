@@ -9,12 +9,13 @@
 > อยู่ที่ `SourceCode_MOI4/api-shrine-app` และ `SourceCode_MOI4/api-shrine-internal` (sibling ของ
 > `SourceCode_MOI3/`) บน branch `feature/moi4` ทั้งคู่ · package name ทั้งสอง repo คือ `api-shrine`
 > เหมือนกัน แยกกันด้วย git path เท่านั้น (`application/backend` = gateway, `internal/backend` =
-> business logic) · **`INF-01`, `BE-02`, `BE-03`, `BE-04`★, `BE-05`, `BE-06`★, `BE-07`★, `BE-08`★, `BE-09`, `BE-10`, `BE-11`,
+> business logic) · **`INF-01`, `BE-02`, `BE-03`, `BE-04`★, `BE-05`, `BE-06`★, `BE-07`★, `BE-08`★, `BE-09`, `BE-11`,
 > `BE-12`, `BE-13`, `BE-15` เสร็จแล้ว, `BE-14` เสร็จบางส่วน** (2.7.1–2.7.10 ตารางรหัสการเช่า · 2.2.1–2.2.9 ทะเบียนศาลเจ้า + บันทึกทีเดียว all-or-nothing ·
 > 2.3.1–2.3.3 ผู้จัดการปกครอง · 2.4.1–2.4.4 ทรัพย์สิน · 2.6.1–2.6.5 การเช่า · 3.1.2 ตรวจสอบความพร้อมให้เช่า ·
-> 2.5.1–2.5.4 รูปภาพศาลเจ้า/ทรัพย์สิน (เขียน/ลบไฟล์จริงบนดิสก์ผ่าน `SHRINE_IMAGE_BASE_PATH` — ตั้งค่าตรงกับ
-> path เดิมของ MOI3 `/ers/data/Gen/IMG_SHRN` แล้วทั้ง local `.env.development.local`/`Dockerfile.dev` และ
-> production ConfigMap `deployment/k8s/Internal/Env/shrine-config.yaml`) · 2.8.1–2.8.3 บัญชีรายรับ-รายจ่าย
+> ~~2.5.1–2.5.4 รูปภาพศาลเจ้า/ทรัพย์สิน~~ (**`BE-10` ยกเลิก 2026-11-06** — ถอดโค้ดออกจากทั้ง 2 repo แล้ว ย้ายไปใช้
+> ระบบจัดเก็บเอกสารกลาง api-image `/image/v1/shrine` ที่ web เรียกผ่าน `@cdglib/lib-scanner` · เลิกใช้
+> `SHRINE_IMAGE_BASE_PATH` และ `APP_JSON_BODY_LIMIT` แล้ว — ลบออกจาก ConfigMap
+> `deployment/k8s/Internal/Env/shrine-config.yaml` ได้ · 2.4.2 ไม่พ่วง `images[]` แล้ว คงแค่ `imageCount`) · 2.8.1–2.8.3 บัญชีรายรับ-รายจ่าย
 > (`TAB_ACC_DETAIL`/`SHRINEDB.VACC_DETAIL` — กฎธุรกิจข้อ 8 เฉพาะสำนักทะเบียนส่วนกลาง 1099 บังคับที่
 > `api-shrine-app` controller ด้วย `assertCenterPermission`, ตอบ `403` ทุก endpoint ถ้า rcode ไม่ใช่ `1099`) ·
 > 2.1.1–2.1.4 คำขอ (เฉพาะบันทึก/ค้นหา) — insert REQSHR +
@@ -39,8 +40,8 @@
 > (Cascade, `BE-03`, เสร็จแล้ว) — รวม purpose→rate→site (ตามลำดับชั้น FK จริง) + rentalAges[] เป็น 1 call
 > ไม่มี repository ของตัวเอง ประกอบจาก repository ของ 2.7.1-2.7.10 โดยตรง · `3.1.1` ดึงข้อมูลศาลเจ้าแบบรวม
 > (Shrine Summary, `BE-05`, เสร็จแล้ว) — รวม 5 API call ของหน้าค้นหา/แก้ไขเป็น 1 call เลือกเฉพาะส่วนที่
-> ต้องการด้วย query `include` (ไม่มี repository ของตัวเอง ประกอบจาก 2.2/2.3/2.4/2.6/2.8) — **API-Spec ระบุ
-> include=images ได้ด้วยแต่ Response schema ไม่ได้นิยามส่วนนี้ไว้ ยังไม่ implement** · `2.9.1-2.9.2` ศาลเจ้า
+> ต้องการด้วย query `include` (ไม่มี repository ของตัวเอง ประกอบจาก 2.2/2.3/2.4/2.6/2.8) — include ไม่มีค่า
+> `images` (รูปภาพอยู่ที่ api-image) · `2.9.1-2.9.2` ศาลเจ้า
 > ดีเด่น (`BE-15`, เสร็จแล้ว) — บันทึกหลายรายการในทรานแซกชันเดียว ซ้ำ (SHRINE_ID+ANNOUNCE_YEAR) → `409` ·
 > `3.2.1-3.2.2` รายงานสารบัญศาลเจ้า/ทะเบียนทรัพย์สิน (`BE-14`, **เสร็จบางส่วน**) — ไม่มี repository ของตัวเอง
 > ประกอบจาก ShrineRepository/AssetRepository · **`3.2.3`/`3.2.4` (รายงานส่งเก็บกรม/บัญชีรายรับ-รายจ่าย)
@@ -75,7 +76,7 @@
 | `web-request-family/` | **ตัวอย่าง web (Nuxt) ที่ implement เสร็จจริงแล้ว** (โมดูลคำขอ) — ★ ต้นแบบสำคัญที่สุดสำหรับทำความเข้าใจว่ากลุ่ม `1.1` ระบบร่วม (tabdb/docctl/ORS/marry/SSO) **web เรียกตรงเอง** ผ่าน relative path (ไม่ผ่าน backend โปรเจกต์) เพราะ web+API ทั้งหมดอยู่หลัง gateway โดเมนเดียวกัน (`e-service4.bora.dopa.go.th`) — ดู `app/api/tabdb.ts`, `app/api/docctl.ts`, `app/components/RegisterForm.vue` (`acquireDocId()`) |
 | `TEMPLATE/api-app/` | ต้นแบบ gateway repo (`0.8.0-template`) — ใช้ดู pattern เท่านั้น (ไม่ใช่ repo ที่ทำงานจริง) |
 | `TEMPLATE/api-internal/` | ต้นแบบ business-logic repo (`0.8.0-template`) — ใช้ดู pattern เท่านั้น |
-| `docs/01-spec/API-Spec_SHRINE_v1.xlsx` | สเปก API ทั้ง 63 เส้น (แหล่งความจริง) |
+| `docs/01-spec/API-Spec_SHRINE_v1.xlsx` | สเปก API ทั้ง 59 เส้น (แหล่งความจริง) |
 | `docs/01-spec/API-SPEC.md` | สรุป API อ่านเร็ว (sync กับ xlsx) |
 | `docs/01-spec/openapi.yaml` | OpenAPI 3.1 — import Postman/Swagger ได้ |
 | `docs/01-spec/WORKFLOW.md` | ลำดับการทำงาน + กฎธุรกิจ 11 ข้อ + business flow diagram |
@@ -94,7 +95,7 @@
 
 - **42 หน้าจอ** (PS-01…PS-42) ออกแบบครบ ไม่ลดจากระบบเดิม — เอกสาร `Program-Spec_SHRINE_v1.docx`
   (มีภาพหน้าจอแนบในเอกสาร + ต้นฉบับแก้ไขได้ใน Figma)
-- **63 เส้น API** ออกแบบใหม่จาก 32 เส้นเดิม (โค้ดจริงมี 49 เส้น) — เอกสาร `API-Spec_SHRINE_v1.xlsx`
+- **59 เส้น API** (เดิม 63 — ถอด `2.5.x` รูปภาพออกไปใช้ api-image 2026-11-06) ออกแบบใหม่จาก 32 เส้นเดิม (โค้ดจริงมี 49 เส้น) — เอกสาร `API-Spec_SHRINE_v1.xlsx`
 - **Task Backlog 68 task** แบ่ง 10 sprint (~19 สัปดาห์) — งานฝั่ง Backend มี **15 task (BE-01…BE-15)**
   รวม **~57 คน-วัน** (`BE-01` เดิมประเมินไว้ 0.5 คน-วัน — หลังตรวจสอบ `web-request-family` แล้วพบว่าเข้าใจ
   ผิดไปในรอบแก้ไขก่อนหน้า ขอบเขตจริงใกล้เคียงประมาณการเดิม เพราะงานส่วนใหญ่ที่คิดว่าต้อง build เพิ่มนั้น web
@@ -236,10 +237,10 @@ body มาตรฐาน: `{ "errorMessage": "<ข้อความไทย>
 
 ---
 
-## 3. รายการ API ทั้ง 63 เส้น แบ่งตามโมดูล
+## 3. รายการ API ทั้ง 59 เส้น แบ่งตามโมดูล
 
 เลข API รูปแบบ `X.X.X` (กลุ่ม.โมดูล.ลำดับ) — กลุ่ม 1 = เรียกระบบภายนอก (8 เส้น) · กลุ่ม 2 = refactor
-จากของเดิม (47 เส้น) · กลุ่ม 3 = ออกแบบใหม่ (8 เส้น: summary, rental-eligibility, rental-config
+จากของเดิม (43 เส้น) · กลุ่ม 3 = ออกแบบใหม่ (8 เส้น: summary, rental-eligibility, rental-config
 cascade, รายงาน 4 เส้น, health check)
 
 | โมดูล | จำนวนเส้น | ชื่อโมดูล | ตัวอย่างเส้นแรก |
@@ -249,7 +250,7 @@ cascade, รายงาน 4 เส้น, health check)
 | `2.2` | 9 | ทะเบียนศาลเจ้า | ค้นหารายการศาลเจ้า |
 | `2.3` | 3 | ผู้จัดการปกครอง | ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง |
 | `2.4` | 4 | ทรัพย์สิน | ค้นหารายการทรัพย์สินของศาลเจ้า |
-| `2.5` | 4 | รูปภาพ | ค้นหารายการรูปภาพ |
+| ~~`2.5`~~ | 0 | ~~รูปภาพ~~ — ถอดออก ใช้ api-image ผ่าน `@cdglib/lib-scanner` (ดู `SHARED-APIS-REFERENCE.md` §4) | — |
 | `2.6` | 5 | การเช่า | ค้นหารายการเช่าของทรัพย์สิน |
 | `2.7` | 10 | ตารางรหัสการเช่า (วัตถุประสงค์/อัตรา/ทำเล/อายุสัญญา) | ค้นหาวัตถุประสงค์การเช่า |
 | `2.8` | 3 | บัญชีรายรับ-รายจ่าย | ค้นหารายการบัญชีรายรับ-รายจ่าย |
@@ -281,7 +282,7 @@ cascade, รายงาน 4 เส้น, health check)
 | 10 | `BE-05` | 3 | ✅ **API ดึงข้อมูลศาลเจ้าแบบรวม (Shrine Summary)** (เสร็จแล้ว) | BE-04, BE-06, BE-07 | 2.0 | `3.1.1` |
 | 11 | `BE-08` | 4 | ✅ **API การเช่าทรัพย์สิน พร้อมกฎ purpose+rate+site** (เสร็จแล้ว — editData เท่านั้น, createData ใช้ insert logic ที่ทำไว้แล้วใน `BE-04`★ ซึ่งข้ามเช็ค `3.1.2` เพราะทรัพย์สินยังไม่มี ID จริง) | BE-07, BE-02 | 5.0 | `2.6.1`–`2.6.5` |
 | 12 | `BE-09` | 4 | ✅ **API ตรวจสอบความพร้อมให้เช่าของทรัพย์สิน** (เสร็จแล้ว) | BE-08 | 1.5 | `3.1.2` |
-| 13 | `BE-10` | 5 | ✅ **API รูปภาพศาลเจ้า/ทรัพย์สิน** (เสร็จแล้ว — เขียน/ลบไฟล์จริงผ่าน `SHRINE_IMAGE_BASE_PATH`) | BE-04, BE-07 | 4.0 | `2.5.1`–`2.5.4` |
+| 13 | `BE-10` | 5 | ⛔ ~~API รูปภาพศาลเจ้า/ทรัพย์สิน~~ (**ยกเลิก 2026-11-06** — เคยทำเสร็จแล้วแต่ถอดออก ย้ายไป api-image) | BE-04, BE-07 | 0 | ~~`2.5.1`–`2.5.4`~~ |
 | 14 | `BE-11` | 5 | ✅ **API บัญชีรายรับ-รายจ่าย** (เสร็จแล้ว — กฎธุรกิจข้อ 8 เฉพาะ 1099 ตรวจที่ gateway) | BE-04 | 3.0 | `2.8.1`–`2.8.3` |
 | 15 | `BE-12` | 6 | ✅ **API คำขอ ส่วนบันทึกและค้นหา** (เสร็จแล้ว — เรียกยืนยัน/persist เลขที่ผ่าน gendocctl หลัง insert สำเร็จ) | BE-04, BE-06, BE-07 | 6.0 | `2.1.1`–`2.1.4` |
 | 16 | `BE-13` | 7 | ✅ **API คำขอ ส่วน workflow การพิจารณา** (เสร็จแล้ว — `2.1.6` ออกเลขทะเบียน/สร้างศาลเจ้าจริงเฉพาะ requestType=1 · `2.1.7` source=center ตรวจสิทธิ์ที่ gateway) | BE-12 | 5.0 | `2.1.5`–`2.1.7` |
@@ -335,7 +336,7 @@ cascade, รายงาน 4 เส้น, health check)
 **ข้อควรระวังเพิ่มเติม:**
 - รูปแบบวันที่ในฐานข้อมูลเดิมเป็น `num(8)` พ.ศ. รูปแบบ `YYYYMMDD` — แปลงเป็น ISO ที่ **ชั้น service**
   เท่านั้น อย่าให้ repository ส่งค่าดิบออกไป
-- ตารางบางตัวมี composite key (เช่น `TAB_SHRINE_IMG` PK = `(SHRINE_ID, FILE_ID)`, AK = `(SHRINE_ID, IMG_TYPE)`)
+- ตารางบางตัวมี composite key (เช่น `TAB_SHRINE_IMG` PK = `(SHRINE_ID, FILE_ID)`, AK = `(SHRINE_ID, IMG_TYPE)` — ตารางนี้จัดการโดย api-image แล้ว)
   — ดูโครงสร้างจริงใน `Database/shrinedb.xlsx` ก่อนเขียน repository เสมอ
 - ระบบเก่ามี JWT hard-code อยู่ใน `GEN-SHRINEREQ/src/App.vue` และ `GEN-CHECK-SHRINE/src/App.vue` —
   **ห้ามเอาแนวทางนี้มาใช้ในระบบใหม่เด็ดขาด**
@@ -399,8 +400,8 @@ cascade, รายงาน 4 เส้น, health check)
 ```
 อ่าน API-BUILD-HANDOFF.md ก่อน — repo api-shrine-app และ api-shrine-internal สร้างแล้วที่
 SourceCode_MOI4/ บน branch feature/moi4 · INF-01, BE-02, BE-03, BE-04★, BE-05, BE-06★, BE-07★, BE-08★,
-BE-09, BE-10, BE-11, BE-12, BE-13, BE-15 เสร็จแล้ว, BE-14 เสร็จบางส่วน (2.7.x, 3.1.3, 2.2.x + บันทึกทีเดียว,
-3.1.1, 2.3.x, 2.4.x, 2.6.x, 3.1.2, 2.5.x, 2.8.x, 2.1.1-2.1.7, 2.9.x, 3.2.1-3.2.2 ครบทั้ง 2 repo,
+BE-09, BE-11, BE-12, BE-13, BE-15 เสร็จแล้ว (BE-10 ยกเลิก — ย้ายไป api-image), BE-14 เสร็จบางส่วน (2.7.x, 3.1.3, 2.2.x + บันทึกทีเดียว,
+3.1.1, 2.3.x, 2.4.x, 2.6.x, 3.1.2, 2.8.x, 2.1.1-2.1.7, 2.9.x, 3.2.1-3.2.2 ครบทั้ง 2 repo,
 unit test ผ่าน, commit แล้ว) ต่อด้วย:
 
 1. ตัดสินใจกับลูกค้าเรื่อง 3.2.3/3.2.4 (รายงานส่งเก็บกรม/บัญชีรายรับ-รายจ่าย) — DB ไม่มีคอลัมน์แยกหมวด

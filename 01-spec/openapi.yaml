@@ -9,7 +9,7 @@ info:
   description: 'REST API สำหรับระบบทะเบียนศาลเจ้า (Shrine Registry System)
 
 
-    เอกสารนี้สร้างจากไฟล์ API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ — รวม 63 เส้น
+    เอกสารนี้สร้างจากไฟล์ API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ — รวม 59 เส้น
 
 
     - กลุ่มที่ 1 : API ที่มีอยู่แล้ว (ใช้งานต่อได้)
@@ -39,8 +39,6 @@ tags:
 - name: ผู้จัดการปกครอง
   description: API เดิมที่ปรับปรุงเป็น RESTful
 - name: ทรัพย์สิน
-  description: API เดิมที่ปรับปรุงเป็น RESTful
-- name: รูปภาพ
   description: API เดิมที่ปรับปรุงเป็น RESTful
 - name: การเช่า
   description: API เดิมที่ปรับปรุงเป็น RESTful
@@ -2515,7 +2513,7 @@ paths:
                     description: พร้อมให้เช่าหรือไม่ (มี purpose/rate/site ครบ) — ฟิลด์ใหม่
                   imageCount:
                     type: number
-                    description: จำนวนรูปภาพของทรัพย์สิน — ฟิลด์ใหม่
+                    description: จำนวนรูปภาพของทรัพย์สิน (COUNT จาก SHRINEDB.V4_SHRINE_IMG) — ฟิลด์ใหม่ · ตัวรูปดึงผ่าน api-image
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2674,13 +2672,13 @@ paths:
       description: '**API เดิม (MOI3):** `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)`
 
 
-        **สิ่งที่ปรับปรุง:** เส้นใหม่: ดึงทรัพย์สินรายการเดียวพร้อมรูปภาพ ลดการโหลด list ทั้งหมด
+        **สิ่งที่ปรับปรุง:** เส้นใหม่: ดึงทรัพย์สินรายการเดียว ลดการโหลด list ทั้งหมด (รูปภาพดึงผ่าน api-image ไม่พ่วงมาในเส้นนี้)
 
 
         **หน้าจอที่ใช้:** PS-28
 
 
-        **ตารางที่เกี่ยวข้อง:** TAB_ASSET, TAB_SHRINE_IMG'
+        **ตารางที่เกี่ยวข้อง:** TAB_ASSET'
       parameters:
       - name: shrineId
         in: path
@@ -2795,14 +2793,7 @@ paths:
                     description: พร้อมให้เช่าหรือไม่ (ประเภททรัพย์สินนี้ตั้ง วัตถุประสงค์ + อัตรา + ทำเล ครบแล้ว) — ฟิลด์ใหม่
                   imageCount:
                     type: number
-                    description: จำนวนรูปภาพของทรัพย์สิน — ฟิลด์ใหม่
-                  images:
-                    type: array
-                    description: >-
-                      รายการรูปภาพของทรัพย์สินนี้ — โครงสร้างย่อยเหมือน response ของ 2.5.1 ทุกประการ
-                      (fileId, filePath, fileName, imgType, imgDesc)
-                    items:
-                      type: object
+                    description: จำนวนรูปภาพของทรัพย์สิน (COUNT จาก SHRINEDB.V4_SHRINE_IMG) — ฟิลด์ใหม่ · ตัวรูปดึงผ่าน api-image
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2942,261 +2933,6 @@ paths:
                   assetId:
                     type: number
                     description: ลำดับทรัพย์สิน
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /shrines/{shrineId}/images:
-    get:
-      tags:
-      - รูปภาพ
-      operationId: api_2_5_1
-      summary: 2.5.1 ค้นหารายการรูปภาพ
-      description: '**API เดิม (MOI3):** `GET /shrimg/list?action=1&shrineId={shrineId}`
-
-
-        **สิ่งที่ปรับปรุง:** nested ใต้ /shrines + ตัด action=1 + เพิ่ม filter imageType/assetId (เดิมดึงทั้งหมดแล้วกรองใน
-        client)
-
-
-        **หน้าจอที่ใช้:** PS-27, PS-33
-
-
-        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
-      parameters:
-      - name: shrineId
-        in: path
-        required: true
-        description: เลขทะเบียนศาลเจ้า
-        schema:
-          type: number
-      - name: imageType
-        in: query
-        required: false
-        description: ลักษณะภาพ (1:เอกสารสิทธิ์, 2:ภาพศาลเจ้า, 3:แผนผัง, 4:ทรัพย์สิน, 5:กรรมการ, 99:อื่นๆ)
-        schema:
-          type: number
-      - name: assetId
-        in: query
-        required: false
-        description: กรองเฉพาะรูปของทรัพย์สินรายการนี้
-        schema:
-          type: number
-      responses:
-        '200':
-          description: 200 OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  fileId:
-                    type: number
-                    description: ลำดับข้อมูล
-                  filePath:
-                    type: string
-                    description: Full Path File
-                  fileName:
-                    type: string
-                    description: ชื่อ File
-                  imgType:
-                    type: number
-                    description: 'IMG TYPE (1: ภาพศาลเจ้า, 2: ภาพโฉนดที่ดิน, 3:ภาพอาคารหรือสิ่งปลูกสร้าง, 4: ภาพที่ดิน, 5:
-                      รูปเคารพ, 6: อุปกรณ์อิเลกทรอนิกส์, 7: เครื่องเรือน, 99: อื่น ๆ)'
-                  imgDesc:
-                    type: string
-                    description: IMG Description กรณี img_type อื่นๆ
-                  assetId:
-                    type: number
-                    description: ลำดัับทรัพย์
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    post:
-      tags:
-      - รูปภาพ
-      operationId: api_2_5_2
-      summary: 2.5.2 เพิ่มรูปภาพ
-      description: '**API เดิม (MOI3):** `POST /shrimg`
-
-
-        **สิ่งที่ปรับปรุง:** nested ใต้ /shrines (เดิมส่ง shrineId มาใน body) + validate shrineId != 0 ที่ Zod schema
-
-
-        **หน้าจอที่ใช้:** PS-33
-
-
-        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
-      parameters:
-      - name: shrineId
-        in: path
-        required: true
-        description: เลขทะเบียนศาลเจ้า
-        schema:
-          type: number
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                imgType:
-                  type: number
-                  description: 'IMG TYPE (1: ภาพศาลเจ้า, 2: ภาพโฉนดที่ดิน, 3:ภาพอาคารหรือสิ่งปลูกสร้าง, 4: ภาพที่ดิน, 5: รูปเคารพ,
-                    6: อุปกรณ์อิเลกทรอนิกส์, 7: เครื่องเรือน, 99: อื่น ๆ)'
-                imgDesc:
-                  type: string
-                  description: IMG Description กรณี img_type อื่นๆ
-                assetId:
-                  type: number
-                  description: ลำดัับทรัพย์
-                fileName:
-                  type: string
-                  description: ชื่อ File
-                base64:
-                  type: string
-                  description: ข้อมูลรูปภาพแบบ Base64 (ไม่ต้องมี prefix data:image)
-                fileExtension:
-                  type: string
-                  description: นามสกุลไฟล์ (jpg, png, pdf)
-              required:
-              - base64
-              - fileExtension
-              - imgType
-      responses:
-        '201':
-          description: 201 Created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  fileId:
-                    type: number
-                    description: ลำดับไฟล์ที่สร้าง
-                  filePath:
-                    type: string
-                    description: ตำแหน่งจัดเก็บไฟล์
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /shrines/{shrineId}/images/{fileId}:
-    put:
-      tags:
-      - รูปภาพ
-      operationId: api_2_5_3
-      summary: 2.5.3 ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ
-      description: '**API เดิม (MOI3):** `PUT /shrimg/{shrineId}/{fileId}`
-
-
-        **หน้าจอที่ใช้:** PS-33
-
-
-        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
-      parameters:
-      - name: shrineId
-        in: path
-        required: true
-        description: เลขทะเบียนศาลเจ้า
-        schema:
-          type: number
-      - name: fileId
-        in: path
-        required: true
-        description: ลำดับไฟล์
-        schema:
-          type: number
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                imgType:
-                  type: number
-                  description: 'IMG TYPE (1: ภาพศาลเจ้า, 2: ภาพโฉนดที่ดิน, 3:ภาพอาคารหรือสิ่งปลูกสร้าง, 4: ภาพที่ดิน, 5: รูปเคารพ,
-                    6: อุปกรณ์อิเลกทรอนิกส์, 7: เครื่องเรือน, 99: อื่น ๆ)'
-                imgDesc:
-                  type: string
-                  description: IMG Description กรณี img_type อื่นๆ
-                assetId:
-                  type: number
-                  description: ลำดัับทรัพย์
-                base64:
-                  type: string
-                  description: ส่งมาเฉพาะกรณีเปลี่ยนรูป
-      responses:
-        '200':
-          description: 200 OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  fileId:
-                    type: number
-                    description: ลำดับไฟล์
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    delete:
-      tags:
-      - รูปภาพ
-      operationId: api_2_5_4
-      summary: 2.5.4 ลบรูปภาพ
-      description: '**API เดิม (MOI3):** `DELETE /shrimg/{shrineId}/{fileId}`
-
-
-        **สิ่งที่ปรับปรุง:** เดิมตอบ 202 Accepted → ใหม่ตอบ 204 No Content ตามมาตรฐาน REST
-
-
-        **หน้าจอที่ใช้:** PS-33
-
-
-        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG'
-      parameters:
-      - name: shrineId
-        in: path
-        required: true
-        description: เลขทะเบียนศาลเจ้า
-        schema:
-          type: number
-      - name: fileId
-        in: path
-        required: true
-        description: ลำดับไฟล์
-        schema:
-          type: number
-      responses:
-        '204':
-          description: 204 No Content
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -4974,7 +4710,7 @@ paths:
       - name: include
         in: query
         required: false
-        description: 'ส่วนที่ต้องการ คั่นด้วย comma: officers,assets,rentals,accountEntries,images (ไม่ระบุ = ทั้งหมด)'
+        description: 'ส่วนที่ต้องการ คั่นด้วย comma: officers,assets,rentals,accountEntries (ไม่ระบุ = ทั้งหมด) · รูปภาพดึงผ่าน api-image'
         schema:
           type: string
       responses:

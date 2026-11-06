@@ -26,7 +26,7 @@ docs/
 │
 ├── 01-spec/                              ── เอกสารสเปก (ส่งมอบ developer)
 │   ├── Program-Spec_SHRINE_v1.docx         42 หน้าจอ · Element / Button / Exit criteria / ภาพหน้าจอ
-│   ├── API-Spec_SHRINE_v1.xlsx             63 เส้น API · Request / Response / ตัวอย่าง / FIELD DB
+│   ├── API-Spec_SHRINE_v1.xlsx             59 เส้น API · Request / Response / ตัวอย่าง / FIELD DB
 │   ├── API-SPEC.md                         สรุป API อ่านเร็ว (sync กับ xlsx)
 │   ├── openapi.yaml                        OpenAPI 3.1 · import เข้า Swagger / Postman ได้
 │   ├── Screen-API-Map_SHRINE_DRAFT.html    ★ ผังปุ่ม → API (DRAFT) · เปิดในเบราว์เซอร์ · ค้นหา/กรองได้
@@ -36,11 +36,12 @@ docs/
 │   ├── WORKFLOW.md                         ลำดับการทำงานของระบบ (business + technical flow)
 │   └── SHARED-APIS-REFERENCE.md            คู่มือ "1.1 ระบบร่วม" สำหรับ FE — endpoint จริง + ตัวอย่างโค้ด
 │                                             จาก web-request-family · มีส่วนที่ยังต้องสอบถามเพิ่ม
+│                                             · §4 รูปภาพ → api-image ผ่าน @cdglib/lib-scanner
 │
 ├── 02-plan/                              ── แผนงาน
 │   ├── TASK-BACKLOG_SHRINE_v1.xlsx         68 task · import เข้า Jira / GitLab ได้
 │   ├── TASK-PLAN.md                        สรุปแผน 10 sprint + ลำดับการทำหน้าจอ
-│   └── API-BUILD-HANDOFF.md                สรุป + แผนสร้าง Backend API 63 เส้น ส่งต่อให้ Claude Code
+│   └── API-BUILD-HANDOFF.md                สรุป + แผนสร้าง Backend API 59 เส้น ส่งต่อให้ Claude Code
 │
 └── 03-analysis/                          ── วิเคราะห์ระบบเดิม / ผลตรวจ
     ├── REPO-MAP.md                         source code แต่ละ repo เป็นระบบอะไร (เก่า 5 → ใหม่ 3)
@@ -77,7 +78,7 @@ docs/
 | รายการ | จำนวน |
 |---|---|
 | หน้าจอ | **42** (PS-01 … PS-42) |
-| API | **63** เส้น (กลุ่ม 1 = 8 · กลุ่ม 2 = 47 · กลุ่ม 3 = 8) |
+| API | **59** เส้น (กลุ่ม 1 = 8 · กลุ่ม 2 = 43 · กลุ่ม 3 = 8) · รูปภาพ (เดิม `2.5.x`) ย้ายไป api-image ผ่าน `@cdglib/lib-scanner` |
 | Task | **68** task · 172.5 คน-วัน · 10 sprint (~19 สัปดาห์) |
 | ตารางฐานข้อมูล | 18 ตาราง · 396 คอลัมน์ |
 | repo เดิม → repo ใหม่ | 5 → 3 |

@@ -2,7 +2,7 @@
 
 > **เอกสารฉบับเต็มคือ `API-Spec_SHRINE_v1.xlsx`** — ไฟล์นี้เป็นสรุปสำหรับอ่านเร็วและ diff ใน git
 > `openapi.yaml` สร้างจากแหล่งเดียวกัน (import เข้า Swagger / Postman ได้)
-> อัปเดตล่าสุด: 2026-08-24 · เจ้าของเอกสาร: ทีม SA (Pleum)
+> อัปเดตล่าสุด: 2026-11-06 (ถอดโมดูล 2.5 รูปภาพ → ใช้ api-image) · เจ้าของเอกสาร: ทีม SA (Pleum)
 
 ---
 
@@ -10,9 +10,9 @@
 
 | หัวข้อ | ค่า |
 |---|---|
-| จำนวน API ทั้งหมด | 63 เส้น |
+| จำนวน API ทั้งหมด | 59 เส้น |
 | กลุ่มที่ 1 API ที่มีอยู่แล้ว | 8 เส้น |
-| กลุ่มที่ 2 API เดิมที่ปรับปรุง | 47 เส้น |
+| กลุ่มที่ 2 API เดิมที่ปรับปรุง | 43 เส้น |
 | กลุ่มที่ 3 API พัฒนาใหม่ | 8 เส้น |
 | Base URL (ผ่าน gateway) | `https://{{URL}}/api/civil-relational/shrine/v1` (production: `https://e-service4.bora.dopa.go.th/api/civil-relational/shrine/v1`) |
 | Base URL เดิม (MOI3) | `https://iservices-ng.bora.dopa.go.th/api/gen/shrine/v1` |
@@ -115,10 +115,7 @@
 | `2.4.2` | ค้นหารายละเอียดทรัพย์สิน | GET | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
 | `2.4.3` | เพิ่มข้อมูลทรัพย์สิน | POST | `/shrines/{shrineId}/assets` | PS-28 |
 | `2.4.4` | ปรับปรุงข้อมูลทรัพย์สิน | PUT | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
-| `2.5.1` | ค้นหารายการรูปภาพ | GET | `/shrines/{shrineId}/images` | PS-27, PS-33 |
-| `2.5.2` | เพิ่มรูปภาพ | POST | `/shrines/{shrineId}/images` | PS-33 |
-| `2.5.3` | ปรับปรุงรูปภาพ/ข้อมูลรูปภาพ | PUT | `/shrines/{shrineId}/images/{fileId}` | PS-33 |
-| `2.5.4` | ลบรูปภาพ | DELETE | `/shrines/{shrineId}/images/{fileId}` | PS-33 |
+| ~~`2.5.x`~~ | ~~รูปภาพ~~ — **ถอดออก** ใช้ api-image ผ่าน `@cdglib/lib-scanner` (ดูหมายเหตุด้านล่าง) | | | PS-27, PS-33 |
 | `2.6.1` | ค้นหารายการเช่าของทรัพย์สิน | GET | `/assets/{assetId}/rentals` | PS-30 |
 | `2.6.2` | ค้นหารายการเช่าทั้งหมดของศาลเจ้า | GET | `/shrines/{shrineId}/rentals` | PS-29, PS-30 |
 | `2.6.3` | เพิ่มข้อมูลการเช่า | POST | `/assets/{assetId}/rentals` | PS-31 |
@@ -139,6 +136,12 @@
 | `2.8.3` | ปรับปรุงรายการบัญชีรายรับ-รายจ่าย | PUT | `/shrines/{shrineId}/account-entries/{submitId}` | PS-32 |
 | `2.9.1` | ค้นหารายการศาลเจ้าดีเด่น | GET | `/rewards` | PS-42 |
 | `2.9.2` | บันทึกรายการศาลเจ้าดีเด่น | POST | `/rewards` | PS-42 |
+
+> 🖼️ **รูปภาพศาลเจ้า/ทรัพย์สิน (เดิม `2.5.1`–`2.5.4`) ถอดออกจาก api-shrine แล้ว** (06/11/2569) — ใช้ระบบจัดเก็บ
+> เอกสารกลาง **api-image** (`https://{{URL}}/api/civil-relational/image/v1/shrine`, ตาราง `SHRINEDB.V4_SHRINE_IMG`)
+> และฝั่ง web ใช้ component จาก **`@cdglib/lib-scanner`** ซึ่งเรียก api-image ให้เอง — FE ไม่ต้องเรียก API รูปภาพเอง
+> (ดู `SHARED-APIS-REFERENCE.md` §4) · api-shrine ยังแตะ `V4_SHRINE_IMG` แค่ 2 จุด: `imageCount` (COUNT) ใน
+> `2.4.1`/`2.4.2` และการย้าย `SHRINE_ID` ของรูปตอนเปลี่ยนเลขทะเบียนใน `2.2.8`
 
 > ★ = **`2.2.4` แก้ไข 2026-09-10 — รองรับ "สร้างศาลเจ้าใหม่แบบส่งทีเดียว"** ตามคำขอ SA เพื่อลดความเสี่ยง
 > ข้อมูลหายจากพฤติกรรมเดิม (ระบบเก่า GEN-CHECK-SHRINE ต้องกดบันทึกแยกทีละแท็บ — ศาลเจ้า/ผู้จัดการปกครอง/
@@ -203,13 +206,10 @@
 | `2.3.2` | `POST /officer/{shrineId}` | `POST /shrines/{shrineId}/officers` | OFFICER_ID ให้ระบบ gen ต่อท้าย (เดิมให้ client ส่ง) |
 | `2.3.3` | `PUT /officer/{shrineId}/{officerId}` | `PUT /shrines/{shrineId}/officers/{officerId}` | - · ★ บังคับกฎ PS-25 ข้อ 9 ที่ server: `recordStatus=4` (ถอดถอน) ต้องมี `withdrawDesc` · `recordStatus=9` (อื่น ๆ) ต้องมี `recordStatusNote` มิฉะนั้น `400` พร้อม `failedField` (ระบบเดิมบังคับที่หน้าจอเท่านั้น) |
 | `2.4.1` | `GET /asset/{shrineId} · GET /asset/{shrineId}?action=2&rqRcode={r}&rqId={i}` | `GET /shrines/{shrineId}/assets` | รวม 2 เส้นเดิมเป็นเส้นเดียว (ใช้ query requestRcode/requestId แทน action=2) + เพิ่ม rentable บอกความพร้อมให้เช่า · ★ `rentable` คำนวณจากกฎธุรกิจข้อ 1 (ประเภททรัพย์สินต้องตั้ง วัตถุประสงค์ → อัตรา → ทำเล ครบ โดย `TAB_PURPOSE.GROUD_TYPE` ใช้ code ชุดเดียวกับ `ASSET_TYPE`) ตรรกะเดียวกับ `3.1.2` |
-| `2.4.2` | `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)` | `GET /shrines/{shrineId}/assets/{assetId}` | เส้นใหม่: ดึงทรัพย์สินรายการเดียวพร้อมรูปภาพ ลดการโหลด list ทั้งหมด · คืน `rentable`/`imageCount` เหมือน 2.4.1 และ `images[]` ที่มีโครงสร้างย่อยเหมือน response ของ 2.5.1 |
+| `2.4.2` | `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)` | `GET /shrines/{shrineId}/assets/{assetId}` | เส้นใหม่: ดึงทรัพย์สินรายการเดียว ลดการโหลด list ทั้งหมด · คืน `rentable`/`imageCount` เหมือน 2.4.1 · ไม่พ่วง `images[]` แล้ว (รูปภาพดึงผ่าน api-image) |
 | `2.4.3` | `POST /asset/{shrineId}` | `POST /shrines/{shrineId}/assets` | ASSET_ID ให้ระบบ gen (เดิม client ส่ง) + validate ประเภททรัพย์สิน |
 | `2.4.4` | `PUT /asset/{shrineId}/{assetId}` | `PUT /shrines/{shrineId}/assets/{assetId}` | - |
-| `2.5.1` | `GET /shrimg/list?action=1&shrineId={shrineId}` | `GET /shrines/{shrineId}/images` | nested ใต้ /shrines + ตัด action=1 + เพิ่ม filter imageType/assetId (เดิมดึงทั้งหมดแล้วกรองใน client) |
-| `2.5.2` | `POST /shrimg` | `POST /shrines/{shrineId}/images` | nested ใต้ /shrines (เดิมส่ง shrineId มาใน body) + validate shrineId != 0 ที่ Zod schema |
-| `2.5.3` | `PUT /shrimg/{shrineId}/{fileId}` | `PUT /shrines/{shrineId}/images/{fileId}` | - |
-| `2.5.4` | `DELETE /shrimg/{shrineId}/{fileId}` | `DELETE /shrines/{shrineId}/images/{fileId}` | เดิมตอบ 202 Accepted → ใหม่ตอบ 204 No Content ตามมาตรฐาน REST |
+| (api-image) | `GET /shrimg/list?action=1&shrineId={shrineId}` · `POST /shrimg` · `PUT /shrimg/{shrineId}/{fileId}` · `DELETE /shrimg/{shrineId}/{fileId}` | `GET\|POST\|PUT\|DELETE https://{{URL}}/api/civil-relational/image/v1/shrine` | ย้ายไประบบจัดเก็บเอกสารกลาง api-image (ตาราง `SHRINEDB.V4_SHRINE_IMG`, ไฟล์ `/ers/data/Gen/IMG_SHRN/`) — web เรียกผ่าน `@cdglib/lib-scanner` ไม่เรียกเอง · ไม่นับรวมใน 59 เส้นของศาลเจ้า |
 | `2.6.1` | `GET /rental/{assetId}` | `GET /assets/{assetId}/rentals` | - |
 | `2.6.2` | `GET /rental/{shrineId}?action=2` | `GET /shrines/{shrineId}/rentals` | แยก path ให้ชัดว่าค้นด้วย shrineId (เดิมใช้ path เดียวกับ assetId ต่างกันแค่ action=2 → สับสนและ error ง่าย) |
 | `2.6.3` | `POST /rental/{assetId}` | `POST /assets/{assetId}/rentals` | ★ เพิ่มการตรวจกฎธุรกิจ: ทรัพย์สินต้องมี PURPOSE_ID + RATE + SITE_ID ครบก่อน มิฉะนั้นตอบ 409 (ระบบเดิมไม่ตรวจ ทำให้มีสัญญาที่ข้อมูลไม่ครบ) |
@@ -246,7 +246,7 @@
 1. **เลิกใช้ `?action=` ทั้งหมด** — ระบบเดิมใช้ `?action=1,2,3,4,90,99` อัดหลายการกระทำบน route เดียว · ระบบใหม่แยกเป็น sub-resource ที่สื่อความหมาย เช่น `/submission`, `/result`, `/cancellation`, `/status`, `/beginning-balance`, `/registration-number`
 2. **เปลี่ยนชื่อกริยาเป็น resource** — `/insert_purpose`, `/update_rate/{id}`, `/insert_site` → `POST /rental-purposes`, `PUT /rental-rates/{id}`, `POST /rental-sites`
 3. **รวมเส้นค้นหาที่ทำงานเหมือนกัน** — ค้นหาศาลเจ้า 3 เส้นเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) → `2.2.1` เส้นเดียว + เพิ่ม paginate (page/pageSize)
-4. **nested resource ตามความเป็นเจ้าของ** — `/officer/{shrineId}` → `/shrines/{shrineId}/officers` · `/shrimg` → `/shrines/{shrineId}/images`
+4. **nested resource ตามความเป็นเจ้าของ** — `/officer/{shrineId}` → `/shrines/{shrineId}/officers` (ส่วน `/shrimg` ย้ายไป api-image `/image/v1/shrine` แล้ว — ไม่อยู่ใน api-shrine)
 5. **ลดจำนวน round-trip** — `3.1.1` รวม 5 call ของหน้าค้นหาเป็น 1 call · `3.1.3` รวม purpose+rate+site+age เป็น 1 call (เดิม 3-4 ครั้ง)
 6. **บังคับกฎธุรกิจการเช่า** — `3.1.2` ตรวจความพร้อมให้เช่า + `2.6.3` ตอบ 409 เมื่อทรัพย์สินยังไม่กำหนด purpose+rate+site (ระบบเดิมไม่ตรวจ)
 7. **เพิ่มการตรวจสอบที่ระบบเดิมไม่มี** — เลขทะเบียนศาลเจ้าซ้ำ → 409 · รายการรางวัลซ้ำ → 409 · ราคาเริ่มต้นต้องไม่เกินราคาสูงสุด → 400
