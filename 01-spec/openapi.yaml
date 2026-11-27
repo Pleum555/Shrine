@@ -5,11 +5,11 @@
 openapi: 3.1.0
 info:
   title: ระบบทะเบียนศาลเจ้า API
-  version: 2.0.0
+  version: 2.1.0
   description: 'REST API สำหรับระบบทะเบียนศาลเจ้า (Shrine Registry System)
 
 
-    เอกสารนี้สร้างจากไฟล์ API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ — รวม 59 เส้น
+    เอกสารนี้สร้างจากไฟล์ API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ — รวม 61 เส้น
 
 
     - กลุ่มที่ 1 : API ที่มีอยู่แล้ว (ใช้งานต่อได้)
@@ -54,6 +54,8 @@ tags:
   description: API พัฒนาใหม่
 - name: ระบบ
   description: API พัฒนาใหม่
+- name: การพิจารณาคำขอ (Approval)
+  description: API พัฒนาใหม่ — เรียกจากระบบพิจารณาคำร้องกลาง (web-approval-officer) แท็บทะเบียนศาลเจ้า
 security:
 - cookieAuth: []
 paths:
@@ -496,7 +498,8 @@ paths:
 
 
         **หมายเหตุ:** บันทึกคำขอพร้อมข้อมูลลูก (newShrineReg / reqOfficers[] / newAsset[] / reqRental[] / withdrawRequest)
-        ในทรานแซกชันเดียว
+        ในทรานแซกชันเดียว · EMP_NAME (ชื่อเจ้าหน้าที่ผู้รับคำขอ) server เติมจาก token เหมือน ADD_EMP — ไม่รับจาก body
+        (ใช้แสดงคอลัมน์ผู้ปฏิบัติงานใน 3.4.1)
 
 
         **หน้าจอที่ใช้:** PS-03
@@ -696,10 +699,11 @@ paths:
       description: '**API เดิม (MOI3):** `GET /reqshr/{rqRcode}/{rqId}?action=1`
 
 
-        **สิ่งที่ปรับปรุง:** ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action)
+        **สิ่งที่ปรับปรุง:** ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action) · (v1.2) คืนเพิ่ม officerName,
+        officerPosition, commentFromAA, approveReqDate ให้ PS-14 แสดงผลพิจารณา
 
 
-        **หน้าจอที่ใช้:** PS-01, PS-02
+        **หน้าจอที่ใช้:** PS-01, PS-02, PS-14
 
 
         **ตารางที่เกี่ยวข้อง:** REQSHR'
@@ -774,6 +778,18 @@ paths:
                   cancelCause:
                     type: string
                     description: เหตุผลการยกเลิกรายการ
+                  officerName:
+                    type: string
+                    description: ชื่อนายทะเบียนผู้พิจารณา (OFFICER_NAME) — บันทึกโดย 2.1.6
+                  officerPosition:
+                    type: string
+                    description: ตำแหน่งนายทะเบียนผู้พิจารณา (OFFICER_POS1)
+                  commentFromAA:
+                    type: string
+                    description: ความเห็นเจ้าหน้าที่เสนอนายทะเบียน (AA_COMMENT) — บันทึกโดย 2.1.5
+                  approveReqDate:
+                    type: number
+                    description: ปีเดือนวันที่อนุญาต (APPROVE_REQ_DATE)
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -998,93 +1014,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /requests/{requestRcode}/{requestId}/result:
-    patch:
-      tags:
-      - คำขอ (Request)
-      operationId: api_2_1_6
-      summary: 2.1.6 บันทึกผลการพิจารณาคำขอ
-      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)`
-
-
-        **สิ่งที่ปรับปรุง:** รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข
-        status
-
-
-        **หน้าจอที่ใช้:** PS-14
-
-
-        **ตารางที่เกี่ยวข้อง:** REQSHR'
-      parameters:
-      - name: requestRcode
-        in: path
-        required: true
-        description: รหัสสำนักทะเบียน
-        schema:
-          type: string
-      - name: requestId
-        in: path
-        required: true
-        description: เลขที่ใบคำร้อง
-        schema:
-          type: number
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                decision:
-                  type: string
-                  description: 'ผลพิจารณา: approved = ผ่าน (REC_STATUS=3), rejected = ไม่ผ่าน (REC_STATUS=9)'
-                rejectReason:
-                  type: string
-                  description: เหตุผลที่ไม่ผ่านการพิจารณา
-                approveNo:
-                  type: string
-                  description: เลขที่หนังสืออนุญาต (กรณีเป็นการขอดำเนินการรายการที่ไม่ต้องมีการลงนาม)
-                approveDate:
-                  type: number
-                  description: ปีเดือนวันที่ลงหนังสือ (ผ่านการพิจารณา)
-                approveReqDate:
-                  type: number
-                  description: ปีเดือนวันที่อนุญาต (ผ่านการพิจารณา)
-                approveFlname:
-                  type: string
-                  description: ชื่อตัว - ชื่อสกุลอนุมัติ (ผ่านการพิจารณา)
-                approvePosition:
-                  type: string
-                  description: ตำแหน่งผู้อนุมัติ (ผ่านการพิจารณา)
-              required:
-              - decision
-      responses:
-        '200':
-          description: 200 OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  requestId:
-                    type: number
-                    description: เลขที่ใบคำร้อง
-                  recordStatus:
-                    type: number
-                    description: สถานะหลังบันทึกผล
-                  shrineId:
-                    type: number
-                    description: เลขทะเบียนศาลเจ้าที่ออกให้ (กรณี approved และเป็นการขอตั้ง)
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
   /requests/{requestRcode}/{requestId}/cancellation:
@@ -5110,6 +5039,378 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /approvals:
+    get:
+      tags:
+      - การพิจารณาคำขอ (Approval)
+      operationId: api_3_4_1
+      summary: 3.4.1 รายการคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง)
+      description: '**API เดิม (MOI3):** `(ไม่มี — ระบบเดิมนายทะเบียนใช้ GET /reqshr/list/{rqRcode}?action=1&recordStatus=1
+        ในเมนู 104 ของหน้าจอศาลเจ้าเอง)`
+
+
+        **สิ่งที่ปรับปรุง:** ออกแบบใหม่ตามสัญญาของระบบพิจารณาคำร้องกลาง (web-approval-officer) · รหัสสำนักทะเบียนดึงจาก
+        token (client ส่งเองไม่ได้) · กรองสถานะ/ประเภท/ช่วงวันที่/คำค้น เรียงลำดับ และแบ่งหน้าที่ server ·
+        pagination.totalItems ใช้เป็นตัวเลขรอพิจารณาบนแท็บ (status=pending&pageSize=1)
+
+
+        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 ต้องเป็น 1 (อนุมัติได้) หรือ 2 (ดูอย่างเดียว) ไม่เช่นนั้น 403 · แสดงเฉพาะคำขอของ
+        สำนักทะเบียนผู้ใช้ที่ส่งพิจารณาแล้ว (REC_STATUS 2, 3, 9) และไม่ถูกจำหน่าย (CANCEL_CODE = 0) · ค่าเริ่มต้นเรียง
+        RQ_DATE DESC, RQ_ID DESC · ไม่พบข้อมูลคืน 200 พร้อม data = []
+
+
+        **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — ไม่มีหน้าจอ PS
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: pending = รอพิจารณา (REC_STATUS 2), approved = อนุญาต (3), rejected = ไม่อนุญาต (9) · ไม่ส่ง = ทั้ง 3 สถานะ
+        schema:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+      - name: requestType
+        in: query
+        required: false
+        description: 'เรื่องที่ยื่นคำร้อง 1: ขอตั้งศาลเจ้า, 2: ขออุทิศที่ดิน อาคาร, 3: ขอแต่งตั้งผู้จัดการ/ผู้ตรวจตราศาลเจ้า,
+          4: ขอถอดถอนผู้จัดการศาลเจ้า/ผู้ตรวจตราสอดส่องศาลเจ้า, 5: ขอทำสัญญาเช่า, 6: ขอเบิกจ่าย'
+        schema:
+          type: number
+      - name: requestDateFrom
+        in: query
+        required: false
+        description: วันที่ยื่นคำขอตั้งแต่ (ปีเดือนวัน พ.ศ.)
+        schema:
+          type: number
+      - name: requestDateTo
+        in: query
+        required: false
+        description: วันที่ยื่นคำขอถึง (ปีเดือนวัน พ.ศ.) ต้องไม่น้อยกว่า requestDateFrom
+        schema:
+          type: number
+      - name: keyword
+        in: query
+        required: false
+        description: คำค้นบางส่วนจากเลขที่ใบคำร้อง ชื่อ-สกุลผู้ยื่นคำขอ หรือชื่อศาลเจ้า (ไม่เกิน 100 ตัวอักษร)
+        schema:
+          type: string
+          maxLength: 100
+      - name: sortBy
+        in: query
+        required: false
+        description: ไม่ส่ง = requestDate
+        schema:
+          type: string
+          enum:
+          - requestId
+          - requestDate
+          - employeeName
+          - requestorName
+          - recordStatus
+      - name: sortOrder
+        in: query
+        required: false
+        description: ค่าเริ่มต้น desc
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+      - name: page
+        in: query
+        required: false
+        description: หน้าที่ต้องการ (เริ่ม 1)
+        schema:
+          type: number
+      - name: pageSize
+        in: query
+        required: false
+        description: จำนวนรายการต่อหน้า (ค่าเริ่มต้น 20 สูงสุด 100)
+        schema:
+          type: number
+          maximum: 100
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        requestRcode:
+                          type: string
+                          description: รหัสสำนักทะเบียน
+                        requestId:
+                          type: number
+                          description: เลขที่ใบคำร้อง
+                        requestDate:
+                          type: number
+                          description: ปีเดือนวันที่ยื่นคำขอ (พ.ศ.)
+                        requestType:
+                          type: number
+                          description: เรื่องที่ยื่นคำร้อง 1-6
+                        requestTypeDescription:
+                          type: string
+                          description: รายการที่ขอดำเนินการ
+                        requestorName:
+                          type: string
+                          description: ชื่อ-สกุลผู้ยื่นคำขอ
+                        shrineId:
+                          type: number
+                          description: เลขทะเบียนศาลเจ้า (0 = ยังไม่มี)
+                        shrineName:
+                          type: string
+                          description: ชื่อศาลเจ้า
+                        recordStatus:
+                          type: number
+                          description: 'สถานะ 2: รอพิจารณา, 3: ผ่านการพิจารณา (อนุญาต), 9: ไม่ผ่านการพิจารณา (ไม่อนุญาต)'
+                        dateStatus:
+                          type: number
+                          description: ปีเดือนวันที่ปรับสถานะล่าสุด (ส่งพิจารณา / บันทึกผล)
+                        employeeName:
+                          type: string
+                          description: ชื่อเจ้าหน้าที่ผู้รับคำขอ (EMP_NAME)
+                        officerName:
+                          type: string
+                          description: ชื่อนายทะเบียนผู้พิจารณา (OFFICER_NAME) — มีค่าเมื่อพิจารณาแล้ว
+                        officerPosition:
+                          type: string
+                          description: ตำแหน่งนายทะเบียนผู้พิจารณา (OFFICER_POS1)
+                        rejectReason:
+                          type: string
+                          description: เหตุผลที่ไม่อนุญาต (REJECT_REASON)
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /approvals/{requestRcode}/{requestId}:
+    get:
+      tags:
+      - การพิจารณาคำขอ (Approval)
+      operationId: api_3_4_2
+      summary: 3.4.2 รายละเอียดคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง)
+      description: '**API เดิม (MOI3):** `(ไม่มี — ระบบเดิมใช้ GET /reqshr/{rqRcode}/{rqId}?action=1 ที่คืนข้อมูลคำขอทั้งก้อนรวมข้อมูลส่วนบุคคล)`
+
+
+        **สิ่งที่ปรับปรุง:** คืนเฉพาะข้อมูลที่นายทะเบียนใช้พิจารณา ไม่มีเลขประจำตัวประชาชน/หนังสือเดินทาง · ตรวจสิทธิ์และสำนักทะเบียนก่อนคืนข้อมูล
+
+
+        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 = 1 หรือ 2 และ requestRcode ต้องตรงกับสำนักทะเบียนของผู้ใช้ ไม่เช่นนั้น 403 ·
+        404 เมื่อไม่พบ ยังไม่ส่งพิจารณา (REC_STATUS = 1) หรือถูกจำหน่าย
+
+
+        **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — ไม่มีหน้าจอ PS
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียน (ต้องตรงกับสำนักทะเบียนของผู้ใช้)
+        schema:
+          type: string
+      - name: requestId
+        in: path
+        required: true
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestRcode:
+                    type: string
+                    description: รหัสสำนักทะเบียน
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  requestDate:
+                    type: number
+                    description: ปีเดือนวันที่ยื่นคำขอ (พ.ศ.)
+                  requestType:
+                    type: number
+                    description: เรื่องที่ยื่นคำร้อง 1-6
+                  requestTypeDescription:
+                    type: string
+                    description: รายการที่ขอดำเนินการ
+                  requestorName:
+                    type: string
+                    description: ชื่อ-สกุลผู้ยื่นคำขอ
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้า (0 = ยังไม่มี)
+                  shrineName:
+                    type: string
+                    description: ชื่อศาลเจ้า
+                  recordStatus:
+                    type: number
+                    description: 'สถานะ 2: รอพิจารณา, 3: ผ่านการพิจารณา (อนุญาต), 9: ไม่ผ่านการพิจารณา (ไม่อนุญาต)'
+                  dateStatus:
+                    type: number
+                    description: ปีเดือนวันที่ปรับสถานะล่าสุด (ส่งพิจารณา / บันทึกผล)
+                  employeeName:
+                    type: string
+                    description: ชื่อเจ้าหน้าที่ผู้รับคำขอ (EMP_NAME)
+                  officerName:
+                    type: string
+                    description: ชื่อนายทะเบียนผู้พิจารณา (OFFICER_NAME) — มีค่าเมื่อพิจารณาแล้ว
+                  officerPosition:
+                    type: string
+                    description: ตำแหน่งนายทะเบียนผู้พิจารณา (OFFICER_POS1)
+                  rejectReason:
+                    type: string
+                    description: เหตุผลที่ไม่อนุญาต (REJECT_REASON)
+                  requestTypeDetail:
+                    type: string
+                    description: รายละเอียดเรื่องที่ขอ (RQ_TYPE_DETAIL)
+                  commentFromAA:
+                    type: string
+                    description: ความเห็นเจ้าหน้าที่เสนอนายทะเบียน (AA_COMMENT — บันทึกโดย 2.1.5)
+                  remark:
+                    type: string
+                    description: หมายเหตุของคำขอ (REMARK)
+                  grantFlag:
+                    type: number
+                    description: มีผู้รับมอบอำนาจ (GRANT_FLAG) 0 = ไม่มี
+                  grantFlname:
+                    type: string
+                    description: ชื่อ-สกุลผู้รับมอบอำนาจ (GRANT_FLNAME)
+                  approveReqDate:
+                    type: number
+                    description: ปีเดือนวันที่อนุญาต (APPROVE_REQ_DATE) — มีค่าเมื่ออนุญาตแล้ว
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+      - คำขอ (Request)
+      - การพิจารณาคำขอ (Approval)
+      operationId: api_2_1_6
+      summary: 2.1.6 บันทึกผลการพิจารณาคำขอ (ระบบพิจารณาคำร้องกลาง)
+      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)`
+
+
+        **สิ่งที่ปรับปรุง:** รวม 2 เส้นเดิมเป็นเส้นเดียว และใช้ field decision แทนตัวเลข status · (v1.2) ย้ายจาก
+        /requests/{requestRcode}/{requestId}/result มาไว้ใต้ /approvals ให้ระบบพิจารณาคำร้องกลางเรียกแทน PS-14 · body เหลือ
+        decision + remark ส่วนผู้พิจารณา/ตำแหน่ง/วันที่ server เติมจาก token · lock แถว (SELECT … FOR UPDATE) แล้วตรวจสถานะ
+        ก่อนบันทึก กันการพิจารณาซ้ำ
+
+
+        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 = 1 และ requestRcode ต้องตรงกับสำนักทะเบียนของผู้ใช้ ไม่เช่นนั้น 403 · บันทึกได้
+        เฉพาะคำขอ REC_STATUS = 2 และ CANCEL_CODE = 0 ไม่เช่นนั้น 409 errorCode ALREADY_DECIDED (รวมกรณีมีผู้อื่นกำลังบันทึก
+        รายการเดียวกัน) · server เติม REC_STATUS, DATE_STATUS, ADD_OFFICER, OFFICER_NAME, OFFICER_POS1, UPD_EMP/UPD_DATE/UPD_TIME
+        และกรณีอนุญาต APPROVE_REQ_DATE, APPROVE_FLNAME, APPROVE_POSITION · อนุญาตคำขอตั้งศาลเจ้า (RQ_TYPE = 1) ออกเลขทะเบียนและ
+        ย้ายข้อมูลในทรานแซกชันเดียวกัน · ไม่บันทึก APPROVE_NO / APPROVE_DATE แล้ว
+
+
+        **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — เดิม PS-14
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: requestRcode
+        in: path
+        required: true
+        description: รหัสสำนักทะเบียน (ต้องตรงกับสำนักทะเบียนของผู้ใช้)
+        schema:
+          type: string
+      - name: requestId
+        in: path
+        required: true
+        description: เลขที่ใบคำร้อง
+        schema:
+          type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - approved
+                  - rejected
+                  description: 'ผลพิจารณา: approved = อนุญาตตามคำร้อง (REC_STATUS = 3), rejected = ไม่อนุญาตตามคำร้อง (REC_STATUS = 9)'
+                remark:
+                  type: string
+                  maxLength: 1000
+                  description: เหตุผลที่ไม่อนุญาต (REJECT_REASON) — บังคับเมื่อ decision = rejected
+              required:
+              - decision
+            examples:
+              rejected:
+                value:
+                  decision: rejected
+                  remark: เอกสารสิทธิ์ที่ดินไม่ครบถ้วน
+              approved:
+                value:
+                  decision: approved
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  recordStatus:
+                    type: number
+                    description: สถานะหลังบันทึกผล (3 = อนุญาต, 9 = ไม่อนุญาต)
+                  shrineId:
+                    type: number
+                    description: เลขทะเบียนศาลเจ้าที่ออกให้ (กรณี approved และเป็นการขอตั้ง)
+        '400':
+          description: ข้อมูลไม่ถูกต้อง — กรณี rejected แต่ไม่ระบุ remark ตอบ failedField = remark, errorCode = REMARK_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorWithCode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: คำขอไม่อยู่ในสถานะรอพิจารณา / ถูกจำหน่าย / มีผู้อื่นกำลังบันทึก (errorCode = ALREADY_DECIDED) หรือออกเลขทะเบียนศาลเจ้าไม่ได้ (ไม่มี errorCode)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorWithCode'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     cookieAuth:
@@ -5145,6 +5446,25 @@ components:
           description: ชื่อ field ที่ทำให้พัง (ถ้าระบุได้)
           examples:
           - siteId
+    ErrorWithCode:
+      type: object
+      description: >-
+        Error ที่มีรหัสให้ระบบอื่นแปลผลได้ (ใช้กับ 2.1.6 ที่ระบบพิจารณาคำร้องกลางเรียก) —
+        errorCode ALREADY_DECIDED (409) / REMARK_REQUIRED (400)
+      properties:
+        errorMessage:
+          type: string
+          examples:
+          - คำขอนี้ได้รับการพิจารณาแล้ว หรือไม่อยู่ในสถานะรอพิจารณา
+        errorCode:
+          type: string
+          enum:
+          - ALREADY_DECIDED
+          - REMARK_REQUIRED
+        failedField:
+          type: string
+          examples:
+          - remark
     Pagination:
       type: object
       properties:

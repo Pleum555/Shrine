@@ -3,7 +3,7 @@
 > เอกสารเสริมของ `API-SPEC.md` กลุ่มที่ 1 (API ที่มีอยู่แล้ว) — รวบรวมตัวอย่างโค้ดจริงจาก
 > `web-request-family` (ต้นแบบ Nuxt ที่ implement เสร็จจริง) ให้ dev ฝั่ง frontend ของโปรเจกต์ศาลเจ้า
 > ศึกษา pattern การเรียก "ระบบร่วม" ได้เร็วขึ้น โดยไม่ต้องไปไล่โค้ดเอง
-> อัปเดตล่าสุด: 2026-11-06 (เพิ่ม §4 รูปภาพ → api-image / `@cdglib/lib-scanner`) · แหล่งอ้างอิง: `web-request-family` (branch `develop` — ไม่มีบรานช์ `sit`
+> อัปเดตล่าสุด: 2026-11-06 (เพิ่ม §4 รูปภาพ → api-image / `@cdtlib/vuetify-scanner`) · แหล่งอ้างอิง: `web-request-family` (branch `develop` — ไม่มีบรานช์ `sit`
 > ในรีโพนี้ ต่างจากที่เอกสารอื่นระบุไว้ ตรวจสอบกับทีมอีกครั้งว่าใช้บรานช์ไหนเป็นทางการ)
 
 ---
@@ -74,12 +74,12 @@ export const getDocId = async (docPlace: number, docReg = 1, docType = 0, docTyp
 
 ---
 
-## 4. รูปภาพศาลเจ้า/ทรัพย์สิน — ระบบจัดเก็บเอกสารกลาง api-image ผ่าน `@cdglib/lib-scanner`
+## 4. รูปภาพศาลเจ้า/ทรัพย์สิน — ระบบจัดเก็บเอกสารกลาง api-image ผ่าน `@cdtlib/vuetify-scanner`
 
 > เพิ่ม 2026-11-06 — แทนโมดูล `2.5.1`–`2.5.4` (`/shrines/{shrineId}/images`) ที่ถอดออกจาก api-shrine แล้ว
 
-**หน้าจอไม่ต้องเรียก API รูปภาพเอง** — ใช้ component จาก lib `@cdglib/lib-scanner` (ตัวเดียวกับที่
-`web-request-family` ใช้สแกนเอกสาร) ซึ่งเรียก **api-image** ให้เอง · ไม่ต้องสร้าง `app/api/image.ts` และ
+**หน้าจอไม่ต้องเรียก API รูปภาพเอง** — ใช้ component จากแพ็กเกจ `@cdtlib/vuetify-scanner` (แทน `@cdglib/lib-scanner` เดิม)
+ซึ่งเรียก **api-image** ให้เอง · ไม่ต้องสร้าง `app/api/image.ts` และ
 ไม่มีเส้นรูปภาพใน `api-shrine-app` แล้ว
 
 | หัวข้อ | ค่า |

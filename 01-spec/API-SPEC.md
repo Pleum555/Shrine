@@ -2,7 +2,9 @@
 
 > **เอกสารฉบับเต็มคือ `API-Spec_SHRINE_v1.xlsx`** — ไฟล์นี้เป็นสรุปสำหรับอ่านเร็วและ diff ใน git
 > `openapi.yaml` สร้างจากแหล่งเดียวกัน (import เข้า Swagger / Postman ได้)
-> อัปเดตล่าสุด: 2026-11-06 (ถอดโมดูล 2.5 รูปภาพ → ใช้ api-image) · เจ้าของเอกสาร: ทีม SA (Pleum)
+> อัปเดตล่าสุด: 2026-11-27 (ย้ายการพิจารณาคำขอไประบบพิจารณาคำร้องกลาง web-approval-officer — เพิ่ม `3.4.1`/`3.4.2`
+> และย้าย `2.1.6` เป็น `PATCH /approvals/{requestRcode}/{requestId}` ดู §6) · ก่อนหน้า 2026-11-06 (ถอดโมดูล 2.5 รูปภาพ → ใช้ api-image)
+> · เจ้าของเอกสาร: ทีม SA (Pleum)
 
 ---
 
@@ -10,10 +12,10 @@
 
 | หัวข้อ | ค่า |
 |---|---|
-| จำนวน API ทั้งหมด | 59 เส้น |
+| จำนวน API ทั้งหมด | 61 เส้น |
 | กลุ่มที่ 1 API ที่มีอยู่แล้ว | 8 เส้น |
 | กลุ่มที่ 2 API เดิมที่ปรับปรุง | 43 เส้น |
-| กลุ่มที่ 3 API พัฒนาใหม่ | 8 เส้น |
+| กลุ่มที่ 3 API พัฒนาใหม่ | 10 เส้น |
 | Base URL (ผ่าน gateway) | `https://{{URL}}/api/civil-relational/shrine/v1` (production: `https://e-service4.bora.dopa.go.th/api/civil-relational/shrine/v1`) |
 | Base URL เดิม (MOI3) | `https://iservices-ng.bora.dopa.go.th/api/gen/shrine/v1` |
 | LAYOUT DATABASE | `Database/shrinedb.xlsx` (18 ตาราง / 396 คอลัมน์) |
@@ -93,11 +95,11 @@
 | เส้นที่ | ชื่อ API | Method | URL | หน้าจอที่ใช้ |
 |---|---|:--:|---|---|
 | `2.1.1` | เพิ่มข้อมูลคำขอ | POST | `/requests` | PS-03 |
-| `2.1.2` | ค้นหารายละเอียดคำขอ | GET | `/requests/{requestRcode}/{requestId}` | PS-01, PS-02 |
+| `2.1.2` | ค้นหารายละเอียดคำขอ | GET | `/requests/{requestRcode}/{requestId}` | PS-01, PS-02, PS-14 |
 | `2.1.3` | ค้นหารายการคำขอ (ตามสถานะ) | GET | `/requests` | PS-02 |
 | `2.1.4` | ปรับปรุงข้อมูลคำขอ | PUT | `/requests/{requestRcode}/{requestId}` | PS-03 |
 | `2.1.5` | ส่งคำขอเพื่อพิจารณา | PATCH | `/requests/{requestRcode}/{requestId}/submission` | PS-03, PS-14 |
-| `2.1.6` | บันทึกผลการพิจารณาคำขอ | PATCH | `/requests/{requestRcode}/{requestId}/result` | PS-14 |
+| `2.1.6`⚖️ | บันทึกผลการพิจารณาคำขอ | PATCH | `/approvals/{requestRcode}/{requestId}` | web-approval-officer (เดิม PS-14) |
 | `2.1.7` | จำหน่าย/ยกเลิกคำขอ | PATCH | `/requests/{requestRcode}/{requestId}/cancellation` | PS-03 |
 | `2.2.1` | ค้นหารายการศาลเจ้า | GET | `/shrines` | PS-05, PS-16, PS-17, PS-39, PS-42 |
 | `2.2.2` | ค้นหารายละเอียดศาลเจ้า | GET | `/shrines/{shrineId}` | PS-05, PS-16, PS-17 |
@@ -115,7 +117,7 @@
 | `2.4.2` | ค้นหารายละเอียดทรัพย์สิน | GET | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
 | `2.4.3` | เพิ่มข้อมูลทรัพย์สิน | POST | `/shrines/{shrineId}/assets` | PS-28 |
 | `2.4.4` | ปรับปรุงข้อมูลทรัพย์สิน | PUT | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
-| ~~`2.5.x`~~ | ~~รูปภาพ~~ — **ถอดออก** ใช้ api-image ผ่าน `@cdglib/lib-scanner` (ดูหมายเหตุด้านล่าง) | | | PS-27, PS-33 |
+| ~~`2.5.x`~~ | ~~รูปภาพ~~ — **ถอดออก** ใช้ api-image ผ่าน `@cdtlib/vuetify-scanner` (ดูหมายเหตุด้านล่าง) | | | PS-27, PS-33 |
 | `2.6.1` | ค้นหารายการเช่าของทรัพย์สิน | GET | `/assets/{assetId}/rentals` | PS-30 |
 | `2.6.2` | ค้นหารายการเช่าทั้งหมดของศาลเจ้า | GET | `/shrines/{shrineId}/rentals` | PS-29, PS-30 |
 | `2.6.3` | เพิ่มข้อมูลการเช่า | POST | `/assets/{assetId}/rentals` | PS-31 |
@@ -139,7 +141,7 @@
 
 > 🖼️ **รูปภาพศาลเจ้า/ทรัพย์สิน (เดิม `2.5.1`–`2.5.4`) ถอดออกจาก api-shrine แล้ว** (06/11/2569) — ใช้ระบบจัดเก็บ
 > เอกสารกลาง **api-image** (`https://{{URL}}/api/civil-relational/image/v1/shrine`, ตาราง `SHRINEDB.V4_SHRINE_IMG`)
-> และฝั่ง web ใช้ component จาก **`@cdglib/lib-scanner`** ซึ่งเรียก api-image ให้เอง — FE ไม่ต้องเรียก API รูปภาพเอง
+> และฝั่ง web ใช้ component จาก **`@cdtlib/vuetify-scanner`** ซึ่งเรียก api-image ให้เอง — FE ไม่ต้องเรียก API รูปภาพเอง
 > (ดู `SHARED-APIS-REFERENCE.md` §4) · api-shrine ยังแตะ `V4_SHRINE_IMG` แค่ 2 จุด: `imageCount` (COUNT) ใน
 > `2.4.1`/`2.4.2` และการย้าย `SHRINE_ID` ของรูปตอนเปลี่ยนเลขทะเบียนใน `2.2.8`
 
@@ -165,6 +167,16 @@
 > - เอกสารหน้าจอที่เกี่ยวข้อง: `Program-Spec_SHRINE_v1.docx` PS-19 (ปุ่มบันทึกเดียวท้ายสุดแทนปุ่มแยกทีละแท็บ
 >   เฉพาะโหมดสร้างใหม่) และ `WORKFLOW.md` Flow 5
 
+> ⚖️ = **`2.1.6` แก้ไข 2026-11-27 — ย้ายไปให้ระบบพิจารณาคำร้องกลาง (web-approval-officer) เรียก** แทนหน้าจอ PS-14
+> (path เดิม `/requests/{requestRcode}/{requestId}/result` ถูกถอดออก) รายละเอียดทั้งหมดดู §6
+>
+> - body เหลือ `decision` (`approved`/`rejected`) + `remark` (≤ 1000 → `REJECT_REASON` บังคับเมื่อ `rejected`) ·
+>   ไม่รับ `approveNo`/`approveDate`/`approveReqDate`/`approveFlname`/`approvePosition` จาก client แล้ว
+> - lock แถว (`SELECT … FOR UPDATE WAIT 3`) แล้วตรวจ `REC_STATUS = 2` และ `CANCEL_CODE = 0` ก่อนบันทึก ไม่ผ่าน →
+>   `409 { errorMessage, errorCode: "ALREADY_DECIDED" }` (กันอนุมัติซ้ำ/ออกเลขทะเบียนซ้ำ)
+> - ที่เกี่ยวข้อง: `2.1.2` คืนเพิ่ม `officerName`, `officerPosition`, `commentFromAA`, `approveReqDate` (PS-14
+>   แสดงผลพิจารณาแบบอ่านอย่างเดียว) · `2.1.1` server เติม `EMP_NAME` (ชื่อเจ้าหน้าที่ผู้รับคำขอ) จาก token
+
 ### กลุ่มที่ 3 — API พัฒนาใหม่
 
 | เส้นที่ | ชื่อ API | Method | URL | หน้าจอที่ใช้ |
@@ -177,6 +189,8 @@
 | `3.2.3` | รายงานรายการส่งเก็บกรม | GET | `/reports/acc-submission` | PS-40 |
 | `3.2.4` | รายงานบัญชีรายรับ-รายจ่าย | GET | `/reports/acc-detail` | PS-41 |
 | `3.3.1` | ตรวจสอบสถานะระบบ (Health Check) | GET | `/health/live` | - |
+| `3.4.1` | รายการคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals` | web-approval-officer |
+| `3.4.2` | รายละเอียดคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals/{requestRcode}/{requestId}` | web-approval-officer |
 
 ---
 
@@ -186,12 +200,12 @@
 
 | เส้นที่ | API เดิม (MOI3) | API ใหม่ | สิ่งที่ปรับปรุง |
 |---|---|---|---|
-| `2.1.1` | `POST /reqshr/` | `POST /requests` | เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก body) |
-| `2.1.2` | `GET /reqshr/{rqRcode}/{rqId}?action=1` | `GET /requests/{requestRcode}/{requestId}` | ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action) |
+| `2.1.1` | `POST /reqshr/` | `POST /requests` | เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก body) · (v1.2) `EMP_NAME` ชื่อเจ้าหน้าที่ผู้รับคำขอเติมจาก token เช่นกัน |
+| `2.1.2` | `GET /reqshr/{rqRcode}/{rqId}?action=1` | `GET /requests/{requestRcode}/{requestId}` | ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action) · (v1.2) คืนเพิ่ม `officerName`, `officerPosition`, `commentFromAA`, `approveReqDate` ให้ PS-14 แสดงผลพิจารณา |
 | `2.1.3` | `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}` | `GET /requests` | รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/pageSize) ป้องกันดึงข้อมูลทั้งหมด |
 | `2.1.4` | `PUT /reqshr/{rqRcode}/{rqId}?action=1` | `PUT /requests/{requestRcode}/{requestId}` | ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว · รองรับแทนที่ลูกของคำขอ (ลบแล้ว insert ใหม่) เหมือนเช่า3 |
 | `2.1.5` | `PUT /reqshr/{rqRcode}/{rqId}?action=2` | `PATCH /requests/{requestRcode}/{requestId}/submission` | แยกเป็น sub-resource /submission แทน ?action=2 → อ่านโค้ดรู้เจตนาทันที และตรวจสิทธิ์แยกได้ |
-| `2.1.6` | `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)` | `PATCH /requests/{requestRcode}/{requestId}/result` | รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข status |
+| `2.1.6` | `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)` | `PATCH /approvals/{requestRcode}/{requestId}` | รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข status · (v1.2) ย้ายมาไว้ใต้ `/approvals` ให้ระบบพิจารณาคำร้องกลางเรียกแทน PS-14 · body เหลือ decision + remark ส่วนผู้พิจารณา/ตำแหน่ง/วันที่ server เติมจาก token · lock แถวแล้วตรวจสถานะก่อนบันทึก (ไม่ใช่ 2 หรือถูกจำหน่าย → 409 `ALREADY_DECIDED`) |
 | `2.1.7` | `PUT /reqshr/{rqRcode}/{rqId}?action=99 (สนท.) · ?action=90 (ส่วนกลาง)` | `PATCH /requests/{requestRcode}/{requestId}/cancellation` | รวม action=90/99 เป็นเส้นเดียว ใช้ field source แยกผู้จำหน่าย + ตรวจสิทธิ์ที่ middleware (source=center ต้องมีสิทธิ์ส่วนกลาง) |
 | `2.2.1` | `GET /list?action=1&shrineCC={cc}&shrineAA={aa} · GET /list?shrineName={name}` | `GET /shrines` | รวม 3 เส้นค้นหาเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) เป็นเส้นเดียวด้วย query filter + เพิ่ม paginate |
 | `2.2.2` | `GET /{shrineId}?action=1` | `GET /shrines/{shrineId}` | ตัด ?action=1 |
@@ -209,7 +223,7 @@
 | `2.4.2` | `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)` | `GET /shrines/{shrineId}/assets/{assetId}` | เส้นใหม่: ดึงทรัพย์สินรายการเดียว ลดการโหลด list ทั้งหมด · คืน `rentable`/`imageCount` เหมือน 2.4.1 · ไม่พ่วง `images[]` แล้ว (รูปภาพดึงผ่าน api-image) |
 | `2.4.3` | `POST /asset/{shrineId}` | `POST /shrines/{shrineId}/assets` | ASSET_ID ให้ระบบ gen (เดิม client ส่ง) + validate ประเภททรัพย์สิน |
 | `2.4.4` | `PUT /asset/{shrineId}/{assetId}` | `PUT /shrines/{shrineId}/assets/{assetId}` | - |
-| (api-image) | `GET /shrimg/list?action=1&shrineId={shrineId}` · `POST /shrimg` · `PUT /shrimg/{shrineId}/{fileId}` · `DELETE /shrimg/{shrineId}/{fileId}` | `GET\|POST\|PUT\|DELETE https://{{URL}}/api/civil-relational/image/v1/shrine` | ย้ายไประบบจัดเก็บเอกสารกลาง api-image (ตาราง `SHRINEDB.V4_SHRINE_IMG`, ไฟล์ `/ers/data/Gen/IMG_SHRN/`) — web เรียกผ่าน `@cdglib/lib-scanner` ไม่เรียกเอง · ไม่นับรวมใน 59 เส้นของศาลเจ้า |
+| (api-image) | `GET /shrimg/list?action=1&shrineId={shrineId}` · `POST /shrimg` · `PUT /shrimg/{shrineId}/{fileId}` · `DELETE /shrimg/{shrineId}/{fileId}` | `GET\|POST\|PUT\|DELETE https://{{URL}}/api/civil-relational/image/v1/shrine` | ย้ายไประบบจัดเก็บเอกสารกลาง api-image (ตาราง `SHRINEDB.V4_SHRINE_IMG`, ไฟล์ `/ers/data/Gen/IMG_SHRN/`) — web เรียกผ่าน `@cdtlib/vuetify-scanner` ไม่เรียกเอง · ไม่นับรวมใน 61 เส้นของศาลเจ้า |
 | `2.6.1` | `GET /rental/{assetId}` | `GET /assets/{assetId}/rentals` | - |
 | `2.6.2` | `GET /rental/{shrineId}?action=2` | `GET /shrines/{shrineId}/rentals` | แยก path ให้ชัดว่าค้นด้วย shrineId (เดิมใช้ path เดียวกับ assetId ต่างกันแค่ action=2 → สับสนและ error ง่าย) |
 | `2.6.3` | `POST /rental/{assetId}` | `POST /assets/{assetId}/rentals` | ★ เพิ่มการตรวจกฎธุรกิจ: ทรัพย์สินต้องมี PURPOSE_ID + RATE + SITE_ID ครบก่อน มิฉะนั้นตอบ 409 (ระบบเดิมไม่ตรวจ ทำให้มีสัญญาที่ข้อมูลไม่ครบ) |
@@ -238,12 +252,14 @@
 | `3.2.3` | `(หน้าจอเดิมมีแต่ไม่ทำงาน — getListsShrine() return ก่อนเรียก API)` | `GET /reports/acc-submission` | ★ พัฒนาใหม่ให้ใช้งานได้จริง (ระบบเดิมเป็นหน้าเปล่า ไม่มีการเรียก API และปุ่มพิมพ์เรียกฟังก์ชันที่ไม่มีอยู่) |
 | `3.2.4` | `(หน้าจอเดิมมีแต่ไม่ทำงาน)` | `GET /reports/acc-detail` | ★ พัฒนาใหม่ให้ใช้งานได้จริง + แยกยอดรับ/จ่ายตามหมวดที่แบบรายงานกำหนด |
 | `3.3.1` | `(ไม่มี)` | `GET https://{{URL}}/health/live` | เพิ่มตาม template api-app / api-internal 0.8.0 · api-app ใช้ APIBaseRepository.ready() ยิงเส้นนี้ตรวจ api-internal |
+| `3.4.1` | `(ไม่มี — ระบบเดิมนายทะเบียนใช้ GET /reqshr/list/{rqRcode}?action=1&recordStatus=1 ในเมนู 104 ของหน้าจอศาลเจ้าเอง)` | `GET /approvals` | ★ ออกแบบใหม่ตามสัญญาของระบบพิจารณาคำร้องกลาง · รหัสสำนักทะเบียนดึงจาก token (client ส่งเองไม่ได้) · กรองสถานะ/ประเภท/ช่วงวันที่/คำค้น เรียงลำดับ และแบ่งหน้าที่ server · ตรวจสิทธิ์ EMP_DB หลักที่ 33 · `totalItems` ใช้เป็นตัวเลขรอพิจารณาบนแท็บ |
+| `3.4.2` | `(ไม่มี — ระบบเดิมใช้ GET /reqshr/{rqRcode}/{rqId}?action=1 ที่คืนข้อมูลคำขอทั้งก้อนรวมข้อมูลส่วนบุคคล)` | `GET /approvals/{requestRcode}/{requestId}` | ★ คืนเฉพาะข้อมูลที่นายทะเบียนใช้พิจารณา ไม่มีเลขประจำตัวประชาชน/หนังสือเดินทาง · ตรวจสิทธิ์ EMP_DB หลักที่ 33 และสำนักทะเบียนก่อนคืนข้อมูล · 404 เมื่อยังไม่ส่งพิจารณาหรือถูกจำหน่าย |
 
 ---
 
 ## 5. สรุปสิ่งที่ปรับปรุงจากระบบเดิม
 
-1. **เลิกใช้ `?action=` ทั้งหมด** — ระบบเดิมใช้ `?action=1,2,3,4,90,99` อัดหลายการกระทำบน route เดียว · ระบบใหม่แยกเป็น sub-resource ที่สื่อความหมาย เช่น `/submission`, `/result`, `/cancellation`, `/status`, `/beginning-balance`, `/registration-number`
+1. **เลิกใช้ `?action=` ทั้งหมด** — ระบบเดิมใช้ `?action=1,2,3,4,90,99` อัดหลายการกระทำบน route เดียว · ระบบใหม่แยกเป็น sub-resource ที่สื่อความหมาย เช่น `/submission`, `/cancellation`, `/status`, `/beginning-balance`, `/registration-number` (ส่วนการบันทึกผลพิจารณาย้ายไปอยู่ใต้ `/approvals` — ดูข้อ 11)
 2. **เปลี่ยนชื่อกริยาเป็น resource** — `/insert_purpose`, `/update_rate/{id}`, `/insert_site` → `POST /rental-purposes`, `PUT /rental-rates/{id}`, `POST /rental-sites`
 3. **รวมเส้นค้นหาที่ทำงานเหมือนกัน** — ค้นหาศาลเจ้า 3 เส้นเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) → `2.2.1` เส้นเดียว + เพิ่ม paginate (page/pageSize)
 4. **nested resource ตามความเป็นเจ้าของ** — `/officer/{shrineId}` → `/shrines/{shrineId}/officers` (ส่วน `/shrimg` ย้ายไป api-image `/image/v1/shrine` แล้ว — ไม่อยู่ใน api-shrine)
@@ -253,10 +269,61 @@
 8. **แก้ชื่อ parameter ที่พิมพ์ผิดในระบบเดิม** — `groudType` → `groupType` (คงชื่อคอลัมน์ `GROUD_TYPE` ในฐานข้อมูลไว้)
 9. **ทำรายงานที่ระบบเดิมไม่เคยทำงานให้ใช้ได้จริง** — `3.2.3` รายการส่งเก็บกรม และ `3.2.4` บัญชีรายรับ-รายจ่าย (หน้าจอเดิมมีแต่ไม่มีการเรียก API)
 10. **ไม่รับข้อมูลผู้ทำรายการจาก client** — เดิมส่ง `employeePid` / `addEmp` มากับ body · ระบบใหม่เติมจาก JWT ที่ฝั่ง server
+11. **ย้ายการพิจารณาคำขอไประบบพิจารณาคำร้องกลาง** — นายทะเบียนอนุมัติ/ไม่อนุมัติคำขอศาลเจ้าที่ web-approval-officer
+    ร่วมกับทะเบียนอื่น (`3.4.1`, `3.4.2`, `2.1.6`) · ตรวจสิทธิ์ EMP_DB หลักที่ 33 และสำนักทะเบียนที่ server ·
+    กันการพิจารณาซ้ำด้วย row lock + `409 ALREADY_DECIDED` (ระบบเดิมไม่กัน)
 
 ---
 
-## 6. เอกสารอ้างอิง
+## 6. การเชื่อมต่อระบบพิจารณาคำร้องกลาง (web-approval-officer)
+
+ระบบพิจารณาคำร้องกลาง (`web-approval-officer`, base `/approval-officer/app/`) รวมการอนุมัติคำร้องของทุกทะเบียนไว้ที่เดียว ·
+ทะเบียนศาลเจ้าเป็นแท็บ **"ทะเบียนศาลเจ้า"** (`app/registries/shrine/`) เรียก API ของ api-shrine ผ่าน gateway โดเมนเดียวกัน
+(cookie `token` เดียวกับหน้าจอศาลเจ้า) · หน้าจอนี้ **ไม่นับเป็นหน้าจอ PS** (ยังคง 42 หน้าจอ) — รายละเอียดฝั่งหน้าจอดู
+`Program-Spec_SHRINE_v1.docx` ภาคผนวก ก และลำดับงานดู `WORKFLOW.md` Flow 1 ข้อ 1.3
+
+**สิทธิ์และขอบเขตข้อมูล**
+
+| เรื่อง | กติกา | ตรวจที่ |
+|---|---|---|
+| เห็นแท็บ / เรียก `3.4.1`, `3.4.2` | EMP_DB หลักที่ 33 (นับจาก 1) = `1` อนุมัติได้ หรือ `2` ดูอย่างเดียว · ค่าอื่น/สั้นกว่า 33 หลัก = ไม่มีสิทธิ์ → `403` | portal (ซ่อนแท็บ) + api-app `ApprovalController` |
+| บันทึกผล `2.1.6` | EMP_DB หลักที่ 33 = `1` เท่านั้น → ไม่เช่นนั้น `403` | portal (ซ่อนปุ่ม) + api-app |
+| สำนักทะเบียน | เห็น/บันทึกได้เฉพาะคำขอที่ `RQ_RCODE` = สำนักทะเบียนของผู้ใช้ (จาก token) · `3.4.1` ไม่รับ rcode จาก client · path rcode ไม่ตรง → `403` | api-app |
+| สถานะที่แสดง | เฉพาะคำขอที่ส่งพิจารณาแล้ว `REC_STATUS` 2/3/9 และ `CANCEL_CODE = 0` (สถานะ 1 = ยังไม่ส่ง ไม่แสดง) | api-internal |
+
+**การแปลงค่าระหว่าง portal กับ API**
+
+| portal (`ApprovalRecord` / `ListParams`) | API ศาลเจ้า |
+|---|---|
+| `status`: `pending` / `approved` / `rejected` | `REC_STATUS` 2 / 3 / 9 (query `status` ส่งค่าเดียวกัน) |
+| `program` | `requestType` (1–6) |
+| `dateFrom` / `dateTo` (ISO) | `requestDateFrom` / `requestDateTo` (Number(8) พ.ศ.) |
+| `keyword` | `keyword` (เลขที่ใบคำร้อง / ชื่อผู้ยื่น / ชื่อศาลเจ้า) |
+| `sortBy`: `requestNo` / `submittedDate` / `officerName` / `applicantName` / `status` | `sortBy`: `requestId` / `requestDate` / `employeeName` / `requestorName` / `recordStatus` |
+| `page` / `size` | `page` / `pageSize` (≤ 100) · `total` = `pagination.totalItems` (ตัวเลขบนแท็บใช้ `status=pending&pageSize=1`) |
+| `id` | `"{requestRcode}-{requestId}"` เช่น `7704-1200001` |
+| `officerName` (ผู้ปฏิบัติงาน) | `employeeName` (`EMP_NAME`) |
+| `decidedDate` | `dateStatus` เมื่อสถานะเป็น 3/9 |
+| decide `approve` / `reject` + `remark` | `2.1.6` body `{ "decision": "approved" \| "rejected", "remark" }` (ทีละรายการ) |
+
+**ผลลัพธ์ของการบันทึกผล (`2.1.6`) → `errorCode` ของ portal**
+
+| HTTP | body | portal แสดงเป็น |
+|---|---|---|
+| 200 | `{ requestId, recordStatus, shrineId? }` | สำเร็จ |
+| 409 | `{ errorMessage, errorCode: "ALREADY_DECIDED" }` — สถานะไม่ใช่ 2 / ถูกจำหน่าย / มีผู้อื่นกำลังบันทึก | `ALREADY_DECIDED` |
+| 400 | `{ errorMessage, failedField: "remark", errorCode: "REMARK_REQUIRED" }` | `REMARK_REQUIRED` |
+| 403 | `{ errorMessage }` | `NO_PERMISSION` |
+| 404 | `{ errorMessage }` | `NOT_FOUND` |
+| 409 อื่น (ไม่มี `errorCode` เช่น เลขทะเบียนศาลเจ้าเต็ม) / 500 | `{ errorMessage }` | ไม่สำเร็จ (กรุณาลองใหม่) |
+
+**config ของแท็บ (`app/registries/shrine/config.ts`)** — `code: "shrine"`, `name: "ทะเบียนศาลเจ้า"`, `empDbPosition: [33]`,
+`allowBulk: false` (อนุมัติทีละรายการจากหน้ารายละเอียด เพราะอนุมัติคำขอตั้งศาลเจ้าต้องออกเลขทะเบียนและย้ายข้อมูล),
+`remark: { approve: "none", reject: "required", maxLength: 1000 }`, ตัวกรองโปรแกรม = ประเภทคำขอ 1–6
+
+---
+
+## 7. เอกสารอ้างอิง
 
 | ไฟล์ | เนื้อหา |
 |---|---|

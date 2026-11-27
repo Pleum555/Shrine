@@ -5,6 +5,18 @@
 > เอกสารนี้สรุปส่วนที่เกี่ยวกับ backend ให้ครบแล้ว
 > ผู้จัดทำ: ทีม SA (Pleum) · อัปเดต: 2026-09-08
 
+> **อัปเดต 2026-11-27 — `BE-16` ระบบพิจารณาคำร้องกลาง (เสร็จแล้ว ยังไม่ commit):** นายทะเบียนอนุมัติ/ไม่อนุมัติคำขอศาลเจ้าที่
+> **web-approval-officer** (แท็บ "ทะเบียนศาลเจ้า", EMP_DB หลักที่ 33) แทนหน้าจอ PS-14 — ทั้ง 2 repo เพิ่มโมดูล `approval`
+> (router mount `/approvals`, controller เรียก `RequestService` เดิมเพื่อให้ lock/บันทึกผล/ออกเลขอยู่ในทรานแซกชันเดียว):
+> `3.4.1` `GET /approvals` (rcode จาก token, กรอง REC_STATUS 2/3/9 + CANCEL_CODE 0, filter/sort/paging ที่ server) ·
+> `3.4.2` `GET /approvals/{rcode}/{id}` (ไม่มี PID) · `2.1.6` ย้ายจาก `/requests/{rcode}/{id}/result` เป็น
+> `PATCH /approvals/{rcode}/{id}` — `SELECT … FOR UPDATE WAIT 3` แล้วตรวจ `REC_STATUS = 2` และ `CANCEL_CODE = 0` ไม่ผ่าน →
+> `409 { errorCode: "ALREADY_DECIDED" }`, ไม่อนุญาตไม่มีเหตุผล → `400 { failedField: "remark", errorCode: "REMARK_REQUIRED" }`,
+> ชื่อ/ตำแหน่งนายทะเบียนเติมจาก loginInfo (`util/login-info-util.ts`, ตำแหน่ง port จาก `getOfficerPosition` ของ MOI3),
+> ไม่เขียน `APPROVE_NO`/`APPROVE_DATE` แล้ว · ต้องยืนยันกับ DBA: `FOR UPDATE` บน view `V4_REQSHR` และ `NLS_LENGTH_SEMANTICS`
+> (ดู CLAUDE.md §8 ข้อ 16–19) · **บั๊กเดิมที่พบระหว่างทำ (ยังไม่แก้):** `api-shrine-app` `RequestService.updateItem` (2.1.4)
+> ส่งต่อแค่ `toFields(item)` ทำให้ข้อมูลลูก (`newShrineReg`/`reqOfficers`/`newAsset`/`reqRental`/`withdrawRequest`) หายเมื่อเรียกผ่าน gateway
+>
 > **สถานะปัจจุบัน (2026-09-11):** repo backend ทั้ง 2 ตัว **สร้างจริงแล้ว** ไม่ใช่แค่ template อีกต่อไป —
 > อยู่ที่ `SourceCode_MOI4/api-shrine-app` และ `SourceCode_MOI4/api-shrine-internal` (sibling ของ
 > `SourceCode_MOI3/`) บน branch `feature/moi4` ทั้งคู่ · package name ทั้งสอง repo คือ `api-shrine`
@@ -13,7 +25,7 @@
 > `BE-12`, `BE-13`, `BE-15` เสร็จแล้ว, `BE-14` เสร็จบางส่วน** (2.7.1–2.7.10 ตารางรหัสการเช่า · 2.2.1–2.2.9 ทะเบียนศาลเจ้า + บันทึกทีเดียว all-or-nothing ·
 > 2.3.1–2.3.3 ผู้จัดการปกครอง · 2.4.1–2.4.4 ทรัพย์สิน · 2.6.1–2.6.5 การเช่า · 3.1.2 ตรวจสอบความพร้อมให้เช่า ·
 > ~~2.5.1–2.5.4 รูปภาพศาลเจ้า/ทรัพย์สิน~~ (**`BE-10` ยกเลิก 2026-11-06** — ถอดโค้ดออกจากทั้ง 2 repo แล้ว ย้ายไปใช้
-> ระบบจัดเก็บเอกสารกลาง api-image `/image/v1/shrine` ที่ web เรียกผ่าน `@cdglib/lib-scanner` · เลิกใช้
+> ระบบจัดเก็บเอกสารกลาง api-image `/image/v1/shrine` ที่ web เรียกผ่าน `@cdtlib/vuetify-scanner` · เลิกใช้
 > `SHRINE_IMAGE_BASE_PATH` และ `APP_JSON_BODY_LIMIT` แล้ว — ลบออกจาก ConfigMap
 > `deployment/k8s/Internal/Env/shrine-config.yaml` ได้ · 2.4.2 ไม่พ่วง `images[]` แล้ว คงแค่ `imageCount`) · 2.8.1–2.8.3 บัญชีรายรับ-รายจ่าย
 > (`TAB_ACC_DETAIL`/`SHRINEDB.VACC_DETAIL` — กฎธุรกิจข้อ 8 เฉพาะสำนักทะเบียนส่วนกลาง 1099 บังคับที่
@@ -76,7 +88,7 @@
 | `web-request-family/` | **ตัวอย่าง web (Nuxt) ที่ implement เสร็จจริงแล้ว** (โมดูลคำขอ) — ★ ต้นแบบสำคัญที่สุดสำหรับทำความเข้าใจว่ากลุ่ม `1.1` ระบบร่วม (tabdb/docctl/ORS/marry/SSO) **web เรียกตรงเอง** ผ่าน relative path (ไม่ผ่าน backend โปรเจกต์) เพราะ web+API ทั้งหมดอยู่หลัง gateway โดเมนเดียวกัน (`e-service4.bora.dopa.go.th`) — ดู `app/api/tabdb.ts`, `app/api/docctl.ts`, `app/components/RegisterForm.vue` (`acquireDocId()`) |
 | `TEMPLATE/api-app/` | ต้นแบบ gateway repo (`0.8.0-template`) — ใช้ดู pattern เท่านั้น (ไม่ใช่ repo ที่ทำงานจริง) |
 | `TEMPLATE/api-internal/` | ต้นแบบ business-logic repo (`0.8.0-template`) — ใช้ดู pattern เท่านั้น |
-| `docs/01-spec/API-Spec_SHRINE_v1.xlsx` | สเปก API ทั้ง 59 เส้น (แหล่งความจริง) |
+| `docs/01-spec/API-Spec_SHRINE_v1.xlsx` | สเปก API ทั้ง 61 เส้น (แหล่งความจริง) |
 | `docs/01-spec/API-SPEC.md` | สรุป API อ่านเร็ว (sync กับ xlsx) |
 | `docs/01-spec/openapi.yaml` | OpenAPI 3.1 — import Postman/Swagger ได้ |
 | `docs/01-spec/WORKFLOW.md` | ลำดับการทำงาน + กฎธุรกิจ 11 ข้อ + business flow diagram |
@@ -95,8 +107,8 @@
 
 - **42 หน้าจอ** (PS-01…PS-42) ออกแบบครบ ไม่ลดจากระบบเดิม — เอกสาร `Program-Spec_SHRINE_v1.docx`
   (มีภาพหน้าจอแนบในเอกสาร + ต้นฉบับแก้ไขได้ใน Figma)
-- **59 เส้น API** (เดิม 63 — ถอด `2.5.x` รูปภาพออกไปใช้ api-image 2026-11-06) ออกแบบใหม่จาก 32 เส้นเดิม (โค้ดจริงมี 49 เส้น) — เอกสาร `API-Spec_SHRINE_v1.xlsx`
-- **Task Backlog 68 task** แบ่ง 10 sprint (~19 สัปดาห์) — งานฝั่ง Backend มี **15 task (BE-01…BE-15)**
+- **61 เส้น API** (เดิม 63 — ถอด `2.5.x` รูปภาพออกไปใช้ api-image 2026-11-06 · เพิ่ม `3.4.1`/`3.4.2` สำหรับระบบพิจารณาคำร้องกลาง 2026-11-27) ออกแบบใหม่จาก 32 เส้นเดิม (โค้ดจริงมี 49 เส้น) — เอกสาร `API-Spec_SHRINE_v1.xlsx`
+- **Task Backlog 70 task** แบ่ง 10 sprint (~19 สัปดาห์) — งานฝั่ง Backend มี **16 task (BE-01…BE-16)**
   รวม **~57 คน-วัน** (`BE-01` เดิมประเมินไว้ 0.5 คน-วัน — หลังตรวจสอบ `web-request-family` แล้วพบว่าเข้าใจ
   ผิดไปในรอบแก้ไขก่อนหน้า ขอบเขตจริงใกล้เคียงประมาณการเดิม เพราะงานส่วนใหญ่ที่คิดว่าต้อง build เพิ่มนั้น web
   เรียกตรงเอง ไม่ผ่าน backend — ดูหมายเหตุด้านล่าง · `BE-04` ปรับ 2026-09-10 จาก 6.0→9.0 คน-วัน สำหรับฟีเจอร์
@@ -237,11 +249,11 @@ body มาตรฐาน: `{ "errorMessage": "<ข้อความไทย>
 
 ---
 
-## 3. รายการ API ทั้ง 59 เส้น แบ่งตามโมดูล
+## 3. รายการ API ทั้ง 61 เส้น แบ่งตามโมดูล
 
 เลข API รูปแบบ `X.X.X` (กลุ่ม.โมดูล.ลำดับ) — กลุ่ม 1 = เรียกระบบภายนอก (8 เส้น) · กลุ่ม 2 = refactor
-จากของเดิม (43 เส้น) · กลุ่ม 3 = ออกแบบใหม่ (8 เส้น: summary, rental-eligibility, rental-config
-cascade, รายงาน 4 เส้น, health check)
+จากของเดิม (43 เส้น) · กลุ่ม 3 = ออกแบบใหม่ (10 เส้น: summary, rental-eligibility, rental-config
+cascade, รายงาน 4 เส้น, health check, approvals 2 เส้นสำหรับระบบพิจารณาคำร้องกลาง)
 
 | โมดูล | จำนวนเส้น | ชื่อโมดูล | ตัวอย่างเส้นแรก |
 |---|:--:|---|---|
@@ -250,7 +262,7 @@ cascade, รายงาน 4 เส้น, health check)
 | `2.2` | 9 | ทะเบียนศาลเจ้า | ค้นหารายการศาลเจ้า |
 | `2.3` | 3 | ผู้จัดการปกครอง | ค้นหารายชื่อผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง |
 | `2.4` | 4 | ทรัพย์สิน | ค้นหารายการทรัพย์สินของศาลเจ้า |
-| ~~`2.5`~~ | 0 | ~~รูปภาพ~~ — ถอดออก ใช้ api-image ผ่าน `@cdglib/lib-scanner` (ดู `SHARED-APIS-REFERENCE.md` §4) | — |
+| ~~`2.5`~~ | 0 | ~~รูปภาพ~~ — ถอดออก ใช้ api-image ผ่าน `@cdtlib/vuetify-scanner` (ดู `SHARED-APIS-REFERENCE.md` §4) | — |
 | `2.6` | 5 | การเช่า | ค้นหารายการเช่าของทรัพย์สิน |
 | `2.7` | 10 | ตารางรหัสการเช่า (วัตถุประสงค์/อัตรา/ทำเล/อายุสัญญา) | ค้นหาวัตถุประสงค์การเช่า |
 | `2.8` | 3 | บัญชีรายรับ-รายจ่าย | ค้นหารายการบัญชีรายรับ-รายจ่าย |
@@ -258,13 +270,14 @@ cascade, รายงาน 4 เส้น, health check)
 | `3.1` | 3 | เพิ่มประสิทธิภาพ (ใหม่) | ดึงข้อมูลศาลเจ้าแบบรวม (Summary) |
 | `3.2` | 4 | รายงาน (ใหม่) | รายงานสารบัญศาลเจ้า |
 | `3.3` | 1 | ระบบ | Health check |
+| `3.4` | 2 | การพิจารณาคำขอ — ระบบพิจารณาคำร้องกลาง web-approval-officer (ใหม่ 2026-11-27) | รายการคำขอสำหรับพิจารณา (`GET /approvals`) |
 
 รายละเอียด request/response/field DB ของทุกเส้น อยู่ใน `API-Spec_SHRINE_v1.xlsx` (คอลัมน์ FIELD DB
 อ้างจาก `Database/shrinedb.xlsx` โดยตรง — ถ้าพบฟิลด์ที่ไม่ตรง ให้ยึด shrinedb.xlsx เป็นหลักและแจ้ง SA)
 
 ---
 
-## 4. ลำดับการสร้าง — งาน Backend 15 task (BE-01…BE-15)
+## 4. ลำดับการสร้าง — งาน Backend 16 task (BE-01…BE-16)
 
 เรียงตาม dependency จริง (ทำตามลำดับนี้ได้เลย ไม่ต้องรอ Frontend):
 
@@ -285,9 +298,10 @@ cascade, รายงาน 4 เส้น, health check)
 | 13 | `BE-10` | 5 | ⛔ ~~API รูปภาพศาลเจ้า/ทรัพย์สิน~~ (**ยกเลิก 2026-11-06** — เคยทำเสร็จแล้วแต่ถอดออก ย้ายไป api-image) | BE-04, BE-07 | 0 | ~~`2.5.1`–`2.5.4`~~ |
 | 14 | `BE-11` | 5 | ✅ **API บัญชีรายรับ-รายจ่าย** (เสร็จแล้ว — กฎธุรกิจข้อ 8 เฉพาะ 1099 ตรวจที่ gateway) | BE-04 | 3.0 | `2.8.1`–`2.8.3` |
 | 15 | `BE-12` | 6 | ✅ **API คำขอ ส่วนบันทึกและค้นหา** (เสร็จแล้ว — เรียกยืนยัน/persist เลขที่ผ่าน gendocctl หลัง insert สำเร็จ) | BE-04, BE-06, BE-07 | 6.0 | `2.1.1`–`2.1.4` |
-| 16 | `BE-13` | 7 | ✅ **API คำขอ ส่วน workflow การพิจารณา** (เสร็จแล้ว — `2.1.6` ออกเลขทะเบียน/สร้างศาลเจ้าจริงเฉพาะ requestType=1 · `2.1.7` source=center ตรวจสิทธิ์ที่ gateway) | BE-12 | 5.0 | `2.1.5`–`2.1.7` |
+| 16 | `BE-13` | 7 | ✅ **API คำขอ ส่วน workflow การพิจารณา** (เสร็จแล้ว — `2.1.6` ออกเลขทะเบียน/สร้างศาลเจ้าจริงเฉพาะ requestType=1 · `2.1.7` source=center ตรวจสิทธิ์ที่ gateway · 2026-11-27 `2.1.6` ย้าย path ไป `/approvals` และเพิ่มการกันพิจารณาซ้ำใน `BE-16`) | BE-12 | 5.0 | `2.1.5`–`2.1.7` |
 | 17 | `BE-14` | 8 | 🟡 **API รายงาน 4 เส้น** (เสร็จ `3.2.1`-`3.2.2` — `3.2.3`/`3.2.4` รอแบบรายงานจริงจากลูกค้า, `format=pdf` ยังไม่ทำ) | BE-04, BE-07, BE-11 | 5.0 | `3.2.1`–`3.2.4` |
 | 18 | `BE-15` | 8 | ✅ **API ศาลเจ้าดีเด่น** (เสร็จแล้ว) | BE-04 | 2.0 | `2.9.1`–`2.9.2` |
+| 19 | `BE-16` | 7 | ✅ **API สำหรับระบบพิจารณาคำร้องกลาง (web-approval-officer)** (เสร็จแล้ว 2026-11-27 — unit test ผ่านทั้ง 2 repo · รอทดสอบกับ Oracle dev) — `3.4.1` รายการ / `3.4.2` รายละเอียด (ใหม่) + ย้าย `2.1.6` เป็น `PATCH /approvals/{rcode}/{id}` (lock แถว + `409 ALREADY_DECIDED`) · ตรวจ EMP_DB หลักที่ 33 ที่ `ApprovalController` ของ api-app · `2.1.2` คืนผลพิจารณาเพิ่ม · `2.1.1` เติม `EMP_NAME` | BE-13 | 3.0 | `3.4.1`, `3.4.2`, `2.1.6` |
 
 > **จุดสำคัญที่สุด:** `BE-08` + `BE-09` (Sprint 4) คือหัวใจของกฎธุรกิจ — ดูข้อ 5
 
@@ -400,7 +414,7 @@ cascade, รายงาน 4 เส้น, health check)
 ```
 อ่าน API-BUILD-HANDOFF.md ก่อน — repo api-shrine-app และ api-shrine-internal สร้างแล้วที่
 SourceCode_MOI4/ บน branch feature/moi4 · INF-01, BE-02, BE-03, BE-04★, BE-05, BE-06★, BE-07★, BE-08★,
-BE-09, BE-11, BE-12, BE-13, BE-15 เสร็จแล้ว (BE-10 ยกเลิก — ย้ายไป api-image), BE-14 เสร็จบางส่วน (2.7.x, 3.1.3, 2.2.x + บันทึกทีเดียว,
+BE-09, BE-11, BE-12, BE-13, BE-15, BE-16 เสร็จแล้ว (BE-10 ยกเลิก — ย้ายไป api-image), BE-14 เสร็จบางส่วน (2.7.x, 3.1.3, 2.2.x + บันทึกทีเดียว,
 3.1.1, 2.3.x, 2.4.x, 2.6.x, 3.1.2, 2.8.x, 2.1.1-2.1.7, 2.9.x, 3.2.1-3.2.2 ครบทั้ง 2 repo,
 unit test ผ่าน, commit แล้ว) ต่อด้วย:
 
@@ -423,7 +437,7 @@ message แบบกระชับ
 |---|---|
 | รายละเอียด request/response ทุกเส้น | `docs/01-spec/API-Spec_SHRINE_v1.xlsx`, `docs/01-spec/API-SPEC.md` |
 | Business flow แบบเต็ม (diagram) | `docs/01-spec/WORKFLOW.md` |
-| แผนงานเต็ม 68 task ทุก sprint | `docs/02-plan/TASK-PLAN.md`, `docs/02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` |
+| แผนงานเต็ม 70 task ทุก sprint | `docs/02-plan/TASK-PLAN.md`, `docs/02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` |
 | Convention ทีมแบบเต็ม (frontend + backend) | `CLAUDE.md` (root ของโปรเจกต์) |
 | โครงสร้างฐานข้อมูลจริง | `Database/shrinedb.xlsx` |
 | หน้าจอที่ API แต่ละเส้นถูกเรียกใช้ | `docs/01-spec/Program-Spec_SHRINE_v1.docx` (คอลัมน์ API ที่ใช้งาน) |
