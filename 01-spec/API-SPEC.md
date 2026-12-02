@@ -12,9 +12,9 @@
 
 | หัวข้อ | ค่า |
 |---|---|
-| จำนวน API ทั้งหมด | 61 เส้น |
+| จำนวน API ทั้งหมด | 62 เส้น |
 | กลุ่มที่ 1 API ที่มีอยู่แล้ว | 8 เส้น |
-| กลุ่มที่ 2 API เดิมที่ปรับปรุง | 43 เส้น |
+| กลุ่มที่ 2 API เดิมที่ปรับปรุง | 44 เส้น |
 | กลุ่มที่ 3 API พัฒนาใหม่ | 10 เส้น |
 | Base URL (ผ่าน gateway) | `https://{{URL}}/api/civil-relational/shrine/v1` (production: `https://e-service4.bora.dopa.go.th/api/civil-relational/shrine/v1`) |
 | Base URL เดิม (MOI3) | `https://iservices-ng.bora.dopa.go.th/api/gen/shrine/v1` |
@@ -117,7 +117,8 @@
 | `2.4.2` | ค้นหารายละเอียดทรัพย์สิน | GET | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
 | `2.4.3` | เพิ่มข้อมูลทรัพย์สิน | POST | `/shrines/{shrineId}/assets` | PS-28 |
 | `2.4.4` | ปรับปรุงข้อมูลทรัพย์สิน | PUT | `/shrines/{shrineId}/assets/{assetId}` | PS-28 |
-| ~~`2.5.x`~~ | ~~รูปภาพ~~ — **ถอดออก** ใช้ api-image ผ่าน `@cdtlib/vuetify-scanner` (ดูหมายเหตุด้านล่าง) | | | PS-27, PS-33 |
+| `2.5.1` | ค้นหารูปภาพของศาลเจ้า/ทรัพย์สิน (อ่านอย่างเดียว) — gateway เรียก **api-image-internal ตรง** `GET /shrine` (ดูหมายเหตุด้านล่าง) | GET | `/shrines/{shrineId}/images` | PS-27 |
+| ~~`2.5.2`–`2.5.4`~~ | ~~เพิ่ม/แก้ไข/ลบรูปภาพ~~ — **ถอดออก** ใช้ api-image ผ่าน `@cdtlib/vuetify-scanner` (ดูหมายเหตุด้านล่าง) | | | PS-27, PS-33 |
 | `2.6.1` | ค้นหารายการเช่าของทรัพย์สิน | GET | `/assets/{assetId}/rentals` | PS-30 |
 | `2.6.2` | ค้นหารายการเช่าทั้งหมดของศาลเจ้า | GET | `/shrines/{shrineId}/rentals` | PS-29, PS-30 |
 | `2.6.3` | เพิ่มข้อมูลการเช่า | POST | `/assets/{assetId}/rentals` | PS-31 |
@@ -141,9 +142,21 @@
 
 > 🖼️ **รูปภาพศาลเจ้า/ทรัพย์สิน (เดิม `2.5.1`–`2.5.4`) ถอดออกจาก api-shrine แล้ว** (06/11/2569) — ใช้ระบบจัดเก็บ
 > เอกสารกลาง **api-image** (`https://{{URL}}/api/civil-relational/image/v1/shrine`, ตาราง `SHRINEDB.V4_SHRINE_IMG`)
-> และฝั่ง web ใช้ component จาก **`@cdtlib/vuetify-scanner`** ซึ่งเรียก api-image ให้เอง — FE ไม่ต้องเรียก API รูปภาพเอง
+> และฝั่ง web ใช้ component จาก **`@cdtlib/vuetify-scanner`** ซึ่งเรียก api-image ให้เอง — เพิ่ม/แก้/ลบรูป FE ไม่ต้องเรียก API รูปภาพเอง
 > (ดู `SHARED-APIS-REFERENCE.md` §4) · api-shrine ยังแตะ `V4_SHRINE_IMG` แค่ 2 จุด: `imageCount` (COUNT) ใน
 > `2.4.1`/`2.4.2` และการย้าย `SHRINE_ID` ของรูปตอนเปลี่ยนเลขทะเบียนใน `2.2.8`
+>
+> 🖼️ **`2.5.1` คืนกลับมา (อ่านอย่างเดียว)** (02/12/2569) — ตารางทรัพย์สิน (PS-27) ยังต้องดึงข้อมูลรูปไปแสดง จึงให้
+> `api-shrine-app` เรียก **api-image-internal ตรง** (`GET {INTERNAL_API_IMAGE_URL}/shrine?shrineId=&assetId=&fileId=`
+> ข้าม api-image-app · ต้องมี `User-Agent: Project 4/...` ซึ่ง `AxiosUtil` ใส่ให้แล้ว · ไม่ต้องส่ง JWT/`addEmp` เพราะอ่านอย่างเดียว):
+> - Request: `GET /shrines/{shrineId}/images?assetId=&fileId=` (`assetId` 0–99999999, `fileId` 1–999 — ทั้งคู่ optional)
+> - Response `200`: `[ { shrineId, fileId, fileName, imgType, imgDesc, assetId, fileExtension, base64 } ]` เรียง `IMG_TYPE, FILE_ID`
+>   (`base64` เป็น `null` ถ้าไฟล์จริงหาย) · **ไม่มีรูป → `200 []`** (api-image ตอบ `404` แต่ gateway แปลงเป็น list ว่าง)
+> - api-image ไม่มี filter `imgType`/count — ให้กรองที่ web และใช้ `imageCount` ของ `2.4.1` ตัดสินว่าจะเรียกหรือไม่ · ส่ง `assetId` ทุกครั้ง
+>   เพราะ response แนบ base64 ของทุกรูปที่ตรงเงื่อนไข · timeout ของ instance นี้ `INTERNAL_API_IMAGE_TIMEOUT` (default 15000ms)
+> - `2.5.2`–`2.5.4` ยังถอดออกตามเดิม
+> - sync แล้ว: `API-Spec_SHRINE_v1.xlsx` v1.3 (ชีตใหม่ `2.5_รูปภาพ`, `API_List`, `Mapping_Old_New`, `Screen_API_Matrix`, Cover/Revision), `openapi.yaml` · ยอดรวม 61 → 62 เส้น
+> - ⚠️ ยังไม่ได้แก้: `Program-Spec_SHRINE_v1.docx` (PS-27 ให้อ้าง `2.5.1` ในแท็บ API ที่ใช้) และ `TASK-BACKLOG_SHRINE_v1.xlsx` (BE-10)
 
 > ★ = **`2.2.4` แก้ไข 2026-09-10 — รองรับ "สร้างศาลเจ้าใหม่แบบส่งทีเดียว"** ตามคำขอ SA เพื่อลดความเสี่ยง
 > ข้อมูลหายจากพฤติกรรมเดิม (ระบบเก่า GEN-CHECK-SHRINE ต้องกดบันทึกแยกทีละแท็บ — ศาลเจ้า/ผู้จัดการปกครอง/
@@ -223,7 +236,8 @@
 | `2.4.2` | `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)` | `GET /shrines/{shrineId}/assets/{assetId}` | เส้นใหม่: ดึงทรัพย์สินรายการเดียว ลดการโหลด list ทั้งหมด · คืน `rentable`/`imageCount` เหมือน 2.4.1 · ไม่พ่วง `images[]` แล้ว (รูปภาพดึงผ่าน api-image) |
 | `2.4.3` | `POST /asset/{shrineId}` | `POST /shrines/{shrineId}/assets` | ASSET_ID ให้ระบบ gen (เดิม client ส่ง) + validate ประเภททรัพย์สิน |
 | `2.4.4` | `PUT /asset/{shrineId}/{assetId}` | `PUT /shrines/{shrineId}/assets/{assetId}` | - |
-| (api-image) | `GET /shrimg/list?action=1&shrineId={shrineId}` · `POST /shrimg` · `PUT /shrimg/{shrineId}/{fileId}` · `DELETE /shrimg/{shrineId}/{fileId}` | `GET\|POST\|PUT\|DELETE https://{{URL}}/api/civil-relational/image/v1/shrine` | ย้ายไประบบจัดเก็บเอกสารกลาง api-image (ตาราง `SHRINEDB.V4_SHRINE_IMG`, ไฟล์ `/ers/data/Gen/IMG_SHRN/`) — web เรียกผ่าน `@cdtlib/vuetify-scanner` ไม่เรียกเอง · ไม่นับรวมใน 61 เส้นของศาลเจ้า |
+| `2.5.1` | `GET /shrimg/list?action=1&shrineId={shrineId}` | `GET /shrines/{shrineId}/images?assetId=&fileId=` | เส้นใหม่แบบ read-through: gateway เรียก api-image-internal ตรง `GET /shrine` (ข้าม api-image-app) เพื่อดึงรูปไปแสดงในตารางทรัพย์สิน PS-27 · ไม่มีรูป → `200 []` |
+| (api-image) | `POST /shrimg` · `PUT /shrimg/{shrineId}/{fileId}` · `DELETE /shrimg/{shrineId}/{fileId}` | `GET\|POST\|PUT\|DELETE https://{{URL}}/api/civil-relational/image/v1/shrine` | ย้ายไประบบจัดเก็บเอกสารกลาง api-image (ตาราง `SHRINEDB.V4_SHRINE_IMG`, ไฟล์ `/ers/data/Gen/IMG_SHRN/`) — web เรียกผ่าน `@cdtlib/vuetify-scanner` ไม่เรียกเอง · ไม่นับรวมใน 62 เส้นของศาลเจ้า |
 | `2.6.1` | `GET /rental/{assetId}` | `GET /assets/{assetId}/rentals` | - |
 | `2.6.2` | `GET /rental/{shrineId}?action=2` | `GET /shrines/{shrineId}/rentals` | แยก path ให้ชัดว่าค้นด้วย shrineId (เดิมใช้ path เดียวกับ assetId ต่างกันแค่ action=2 → สับสนและ error ง่าย) |
 | `2.6.3` | `POST /rental/{assetId}` | `POST /assets/{assetId}/rentals` | ★ เพิ่มการตรวจกฎธุรกิจ: ทรัพย์สินต้องมี PURPOSE_ID + RATE + SITE_ID ครบก่อน มิฉะนั้นตอบ 409 (ระบบเดิมไม่ตรวจ ทำให้มีสัญญาที่ข้อมูลไม่ครบ) |

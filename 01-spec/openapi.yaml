@@ -9,7 +9,7 @@ info:
   description: 'REST API สำหรับระบบทะเบียนศาลเจ้า (Shrine Registry System)
 
 
-    เอกสารนี้สร้างจากไฟล์ API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ — รวม 61 เส้น
+    เอกสารนี้สร้างจากไฟล์ API-Spec_SHRINE_v1.xlsx โดยอัตโนมัติ — รวม 62 เส้น
 
 
     - กลุ่มที่ 1 : API ที่มีอยู่แล้ว (ใช้งานต่อได้)
@@ -40,6 +40,8 @@ tags:
   description: API เดิมที่ปรับปรุงเป็น RESTful
 - name: ทรัพย์สิน
   description: API เดิมที่ปรับปรุงเป็น RESTful
+- name: รูปภาพ
+  description: API เดิมที่ปรับปรุงเป็น RESTful — อ่านอย่างเดียว (gateway เรียก api-image-internal ตรง)
 - name: การเช่า
   description: API เดิมที่ปรับปรุงเป็น RESTful
 - name: ตารางรหัสการเช่า
@@ -2442,7 +2444,7 @@ paths:
                     description: พร้อมให้เช่าหรือไม่ (มี purpose/rate/site ครบ) — ฟิลด์ใหม่
                   imageCount:
                     type: number
-                    description: จำนวนรูปภาพของทรัพย์สิน (COUNT จาก SHRINEDB.V4_SHRINE_IMG) — ฟิลด์ใหม่ · ตัวรูปดึงผ่าน api-image
+                    description: จำนวนรูปภาพของทรัพย์สิน (COUNT จาก SHRINEDB.V4_SHRINE_IMG) — ฟิลด์ใหม่ · ตัวรูปดึงผ่าน 2.5.1 (api-image-internal)
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2601,7 +2603,7 @@ paths:
       description: '**API เดิม (MOI3):** `(ไม่มี — เดิมต้องดึงทั้ง list แล้วหาใน client)`
 
 
-        **สิ่งที่ปรับปรุง:** เส้นใหม่: ดึงทรัพย์สินรายการเดียว ลดการโหลด list ทั้งหมด (รูปภาพดึงผ่าน api-image ไม่พ่วงมาในเส้นนี้)
+        **สิ่งที่ปรับปรุง:** เส้นใหม่: ดึงทรัพย์สินรายการเดียว ลดการโหลด list ทั้งหมด (รูปภาพดึงผ่าน 2.5.1 ไม่พ่วงมาในเส้นนี้)
 
 
         **หน้าจอที่ใช้:** PS-28
@@ -2722,7 +2724,7 @@ paths:
                     description: พร้อมให้เช่าหรือไม่ (ประเภททรัพย์สินนี้ตั้ง วัตถุประสงค์ + อัตรา + ทำเล ครบแล้ว) — ฟิลด์ใหม่
                   imageCount:
                     type: number
-                    description: จำนวนรูปภาพของทรัพย์สิน (COUNT จาก SHRINEDB.V4_SHRINE_IMG) — ฟิลด์ใหม่ · ตัวรูปดึงผ่าน api-image
+                    description: จำนวนรูปภาพของทรัพย์สิน (COUNT จาก SHRINEDB.V4_SHRINE_IMG) — ฟิลด์ใหม่ · ตัวรูปดึงผ่าน 2.5.1 (api-image-internal)
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2870,6 +2872,95 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /shrines/{shrineId}/images:
+    get:
+      tags:
+      - รูปภาพ
+      operationId: api_2_5_1
+      summary: 2.5.1 ค้นหารูปภาพของศาลเจ้า/ทรัพย์สิน (อ่านอย่างเดียว)
+      description: '**API เดิม (MOI3):** `GET /shrimg/list?action=1&shrineId={shrineId}`
+
+
+        **สิ่งที่ปรับปรุง:** read-through gateway — api-shrine-app เรียก **api-image-internal ตรง**
+        (`GET {INTERNAL_API_IMAGE_URL}/shrine?shrineId=&assetId=&fileId=`) ข้าม api-image-app และไม่ผ่าน api-shrine-internal
+        · ไม่ต้องส่ง JWT/addEmp เพราะอ่านอย่างเดียว (api-image-internal ตรวจแค่ User-Agent ขึ้นต้น `Project 4/`)
+
+
+        **หมายเหตุ:** คืนกลับมา 02/12/2569 เฉพาะการอ่าน เพื่อให้ตารางทรัพย์สิน (PS-27) ดึงรูปไปแสดง · 2.5.2–2.5.4
+        (เพิ่ม/แก้/ลบ) ยังถอดออก ใช้ api-image ผ่าน `@cdtlib/vuetify-scanner` · ไม่มีรูปตรงเงื่อนไข → `200 []` (api-image
+        ตอบ 404 แต่ gateway แปลงเป็น list ว่าง) · response แนบ base64 ของทุกรูปที่ตรงเงื่อนไข จึงควรส่ง assetId ทุกครั้งและใช้
+        imageCount ของ 2.4.1 ตัดสินว่าจะเรียกหรือไม่ · api-image ไม่มี filter imgType/count → กรองที่ web · timeout
+        ของ instance นี้ INTERNAL_API_IMAGE_TIMEOUT (default 15000 ms)
+
+
+        **หน้าจอที่ใช้:** PS-27
+
+
+        **ตารางที่เกี่ยวข้อง:** TAB_SHRINE_IMG (SHRINEDB.V4_SHRINE_IMG — อ่านผ่าน api-image-internal)'
+      parameters:
+      - name: shrineId
+        in: path
+        required: true
+        description: เลขทะเบียนศาลเจ้า
+        schema:
+          type: number
+      - name: assetId
+        in: query
+        required: false
+        description: ทรัพย์สินที่ผูกกับรูป (0–99999999) — ควรส่งทุกครั้งเมื่อเรียกจากตารางทรัพย์สิน
+        schema:
+          type: number
+      - name: fileId
+        in: query
+        required: false
+        description: ลำดับไฟล์ (1–999) — ระบุเมื่อต้องการรูปเดียว
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK (ไม่มีรูป → [])
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    shrineId:
+                      type: number
+                      description: เลขทะเบียนศาลเจ้า
+                    fileId:
+                      type: number
+                      description: ลำดับไฟล์ของศาลเจ้า (PK คู่กับ shrineId)
+                    fileName:
+                      type: string
+                      nullable: true
+                      description: ชื่อไฟล์เดิม (null ได้)
+                    imgType:
+                      type: number
+                      description: ลักษณะภาพ (TAB_SHRINE_IMG.IMG_TYPE)
+                    imgDesc:
+                      type: string
+                      nullable: true
+                      description: คำอธิบายภาพ (null ได้)
+                    assetId:
+                      type: number
+                      description: ทรัพย์สินที่ผูกกับรูป (0 = ไม่ผูกทรัพย์สิน)
+                    fileExtension:
+                      type: string
+                      description: 'นามสกุลไฟล์ — ใช้ประกอบ data URL: data:image/{fileExtension};base64,{base64}'
+                    base64:
+                      type: string
+                      nullable: true
+                      description: ข้อมูลรูป base64 ล้วน ไม่มี prefix data:image (null ถ้าไฟล์จริงหาย)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /assets/{assetId}/rentals:

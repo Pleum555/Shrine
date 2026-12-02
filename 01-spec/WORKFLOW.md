@@ -1,7 +1,7 @@
 # WORKFLOW — ระบบทะเบียนศาลเจ้า
 
 > เอกสารลำดับการทำงานของระบบ ทั้งมุมผู้ใช้งาน (Business Flow) และมุมการเรียก API (Technical Flow)
-> ใช้คู่กับ `Program-Spec_SHRINE_v1.docx` (42 หน้าจอ) และ `API-Spec_SHRINE_v1.xlsx` (61 เส้น API)
+> ใช้คู่กับ `Program-Spec_SHRINE_v1.docx` (42 หน้าจอ) และ `API-Spec_SHRINE_v1.xlsx` (62 เส้น API)
 > อัปเดตล่าสุด: 2026-11-27 (นายทะเบียนพิจารณาคำขอที่ระบบพิจารณาคำร้องกลาง web-approval-officer — ดู Flow 1 ข้อ 1.3)
 > · เจ้าของเอกสาร: ทีม SA (Pleum)
 
@@ -471,7 +471,7 @@ web-approval-officer                 api-shrine-app (gateway)                 ap
 | ③ | PS-29…PS-31 | จัดการสัญญาเช่า (editData) | ดู Flow 2 |
 | ③ | PS-29…PS-31 | จัดการสัญญาเช่า (createData) | `2.6.3` **ไม่ยิงทันที** — เก็บ state ที่ PS-19 (ข้ามการเช็ค `3.1.2` เพราะทรัพย์สินยังไม่มี ID จริง) แล้วรวมส่งใน `2.2.4` |
 | ③ | PS-32 | จัดการบัญชี | ดู Flow 3 |
-| ③ | PS-33 | จัดการรูปภาพ | ผ่าน component `@cdtlib/vuetify-scanner` → api-image `/image/v1/shrine` (เดิม `2.5.1`–`2.5.4` ถอดออก) |
+| ③ | PS-33 | จัดการรูปภาพ | ผ่าน component `@cdtlib/vuetify-scanner` → api-image `/image/v1/shrine` (เดิม `2.5.2`–`2.5.4` ถอดออก) · ตารางทรัพย์สิน PS-27 ดึงรูปแสดงผ่าน `2.5.1` `GET /shrines/{shrineId}/images?assetId=` (gateway → api-image-internal ตรง) |
 
 ---
 
@@ -613,7 +613,7 @@ TAB_SHRINE (ทะเบียนศาลเจ้า)                       PK
 | เอกสาร | เนื้อหา |
 |---|---|
 | `Program-Spec_SHRINE_v1.docx` | รายละเอียด 42 หน้าจอ (Element / Button / Exit criteria / ภาพหน้าจอ) |
-| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด 61 เส้น API พร้อมตัวอย่าง Request / Response |
+| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด 62 เส้น API พร้อมตัวอย่าง Request / Response |
 | `../02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` | รายการงานและลำดับการพัฒนา |
 | `../02-plan/TASK-PLAN.md` | สรุปแผนงานรายสปรินต์ |
 | `../03-analysis/comparison.html` | เปรียบเทียบระบบเดิมกับระบบใหม่ |

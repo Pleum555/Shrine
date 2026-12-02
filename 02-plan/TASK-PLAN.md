@@ -2,7 +2,7 @@
 
 > เอกสารสรุปลำดับการทำงานสำหรับส่ง TASK ให้ทีมพัฒนา
 > รายละเอียดรายการงานทั้งหมดอยู่ในไฟล์ **`TASK-BACKLOG_SHRINE_v1.xlsx`** (import เข้า Jira / GitLab ได้)
-> อัปเดตล่าสุด: 2026-11-06 (`BE-10` ยกเลิก — รูปภาพย้ายไป api-image) · เจ้าของเอกสาร: ทีม SA (Pleum)
+> อัปเดตล่าสุด: 2026-12-02 (คืน `2.5.1` อ่านรูปเป็น read-through ไป api-image-internal — ทำแล้วใน api-shrine-app) · 2026-11-06 (`BE-10` ยกเลิก — รูปภาพย้ายไป api-image) · เจ้าของเอกสาร: ทีม SA (Pleum)
 
 ---
 
@@ -15,7 +15,7 @@
 | จำนวน Sprint | 10 sprint (Sprint 0 = 1 สัปดาห์ · Sprint 1-9 = 2 สัปดาห์) |
 | ระยะเวลารวม | ประมาณ 19 สัปดาห์ (~4.5 เดือน) |
 | ทีม | FE1, FE2 (Frontend) · SA (Backend + รีวิวงาน) |
-| ขอบเขต | 42 หน้าจอ (PS-01 ถึง PS-42) · 61 เส้น API (รวม 3.4.1/3.4.2 สำหรับระบบพิจารณาคำร้องกลาง web-approval-officer) |
+| ขอบเขต | 42 หน้าจอ (PS-01 ถึง PS-42) · 62 เส้น API (รวม 2.5.1 อ่านรูป และ 3.4.1/3.4.2 สำหรับระบบพิจารณาคำร้องกลาง web-approval-officer) |
 
 **แบ่งตามประเภทงาน:** Infra 4 task · Frontend 44 task · Backend 15 task · QA 5 task
 
@@ -294,7 +294,7 @@
 
 - `TASK-BACKLOG_SHRINE_v1.xlsx` — รายการงานทั้งหมด พร้อม dependency และเกณฑ์ปิดงาน
 - `../01-spec/Program-Spec_SHRINE_v1.docx` — รายละเอียด 42 หน้าจอ (Element / Button / Exit criteria + ลิงก์เฟรม Figma)
-- `../01-spec/API-Spec_SHRINE_v1.xlsx` — รายละเอียด 61 เส้น API พร้อมตัวอย่าง Request / Response
+- `../01-spec/API-Spec_SHRINE_v1.xlsx` — รายละเอียด 62 เส้น API พร้อมตัวอย่าง Request / Response
 - `../01-spec/WORKFLOW.md` — ลำดับการทำงานของระบบ ทั้งมุมผู้ใช้และมุมการเรียก API
 - สิทธิ์เข้าถึงไฟล์ Figma (หน้า `Screens` — เฟรม PS-01…PS-42) และ `../01-spec/FIGMA-SCREENS.md`
 - สิทธิ์เข้าถึง repo template (web-example, api-app, api-internal tag 0.8.0-template) และฐานข้อมูลทดสอบ

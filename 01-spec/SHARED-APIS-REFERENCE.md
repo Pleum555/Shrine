@@ -78,9 +78,12 @@ export const getDocId = async (docPlace: number, docReg = 1, docType = 0, docTyp
 
 > เพิ่ม 2026-11-06 — แทนโมดูล `2.5.1`–`2.5.4` (`/shrines/{shrineId}/images`) ที่ถอดออกจาก api-shrine แล้ว
 
-**หน้าจอไม่ต้องเรียก API รูปภาพเอง** — ใช้ component จากแพ็กเกจ `@cdtlib/vuetify-scanner` (แทน `@cdglib/lib-scanner` เดิม)
-ซึ่งเรียก **api-image** ให้เอง · ไม่ต้องสร้าง `app/api/image.ts` และ
-ไม่มีเส้นรูปภาพใน `api-shrine-app` แล้ว
+**การเพิ่ม/แก้/ลบรูป หน้าจอไม่ต้องเรียก API รูปภาพเอง** — ใช้ component จากแพ็กเกจ `@cdtlib/vuetify-scanner` (แทน `@cdglib/lib-scanner` เดิม)
+ซึ่งเรียก **api-image** ให้เอง · `api-shrine-app` ไม่มีเส้นเพิ่ม/แก้/ลบรูป
+
+> **ยกเว้นการ "ดึงรูปไปแสดง" ในตารางทรัพย์สิน (PS-27)** — มีเส้น `2.5.1` `GET /shrines/{shrineId}/images?assetId=&fileId=`
+> ที่ `api-shrine-app` เรียก **api-image-internal ตรง** (ข้าม api-image-app) แล้วคืน array เดียวกับ `GET /shrine` ด้านล่าง
+> (ไม่มีรูป → `200 []` ไม่ใช่ `404`) · รายละเอียดดู `API-SPEC.md` หมายเหตุใต้ตารางโมดูล 2
 
 | หัวข้อ | ค่า |
 |---|---|

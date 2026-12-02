@@ -173,7 +173,7 @@ app/pages/
 | **PS-24** | รายชื่อผู้จัดการปกครองทั้งหมด | แท็บย่อยของ PS-23 | `SubTableOfficer.vue` |
 | **PS-25** | รายละเอียดผู้จัดการปกครอง/ผู้ตรวจตราสอดส่อง | แท็บย่อยของ PS-23 | `SubTabDataOfficer.vue` |
 | **PS-26** | ข้อมูลทรัพย์สิน (แท็บที่ 3) | แท็บของ PS-19 — หน้าจอแม่ของ PS-27, PS-28 | `TabAsset.vue` |
-| **PS-27** | รายการทรัพย์สินทั้งหมด | แท็บย่อยของ PS-26 — รวม dialog แสดงรูปภาพ | `SubTableAsset.vue + dialog แสดงรูปทรัพย์สิน` |
+| **PS-27** | รายการทรัพย์สินทั้งหมด | แท็บย่อยของ PS-26 — รวม dialog แสดงรูปภาพ (ดึงรูปผ่าน `2.5.1` `GET /shrines/{shrineId}/images?assetId=` ใช้ `imageCount` ของ `2.4.1` ตัดสินว่าจะเรียกหรือไม่) | `SubTableAsset.vue + dialog แสดงรูปทรัพย์สิน` |
 | **PS-28** | รายละเอียดทรัพย์สิน | แท็บย่อยของ PS-26 | `SubTabDataAsset.vue` |
 | **PS-29** | ข้อมูลการเช่าทรัพย์สิน (แท็บที่ 4) | แท็บของ PS-19 — หน้าจอแม่ของ PS-30, PS-31 | `TabRental.vue` |
 | **PS-30** | รายการเช่าทั้งหมด | แท็บย่อยของ PS-29 | `SubTableRental.vue` |
@@ -248,7 +248,7 @@ app/pages/
 | `Program-Spec_SHRINE_v1.docx` | รายละเอียด 42 หน้าจอ — Element / Button / Exit criteria + ลิงก์เฟรม Figma รายหน้าจอ |
 | ไฟล์ Figma (หน้า `Screens`) | ภาพหน้าจอทั้ง 42 เฟรม — แหล่งความจริงของภาพหน้าจอ |
 | `FIGMA-SCREENS.md` | สารบัญเฟรม Figma + ลิงก์รายหน้าจอ + กติกาการแก้ไข |
-| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด API 61 เส้น พร้อมตัวอย่าง Request / Response |
+| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด API 62 เส้น พร้อมตัวอย่าง Request / Response |
 | `WORKFLOW.md` | ลำดับการทำงานของระบบและลำดับการเรียก API |
 | `../02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` | ลำดับงานและผู้รับผิดชอบรายหน้าจอ |
 | `TEMPLATE/web-example` | โครงโปรเจกต์ต้นแบบ (clone ตาม README) |

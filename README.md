@@ -26,7 +26,7 @@ docs/
 │
 ├── 01-spec/                              ── เอกสารสเปก (ส่งมอบ developer)
 │   ├── Program-Spec_SHRINE_v1.docx         42 หน้าจอ · Element / Button / Exit criteria / ภาพหน้าจอ
-│   ├── API-Spec_SHRINE_v1.xlsx             61 เส้น API · Request / Response / ตัวอย่าง / FIELD DB
+│   ├── API-Spec_SHRINE_v1.xlsx             62 เส้น API · Request / Response / ตัวอย่าง / FIELD DB
 │   ├── API-SPEC.md                         สรุป API อ่านเร็ว (sync กับ xlsx)
 │   ├── openapi.yaml                        OpenAPI 3.1 · import เข้า Swagger / Postman ได้
 │   ├── Screen-API-Map_SHRINE_DRAFT.html    ★ ผังปุ่ม → API (DRAFT) · เปิดในเบราว์เซอร์ · ค้นหา/กรองได้
@@ -41,7 +41,7 @@ docs/
 ├── 02-plan/                              ── แผนงาน
 │   ├── TASK-BACKLOG_SHRINE_v1.xlsx         70 task · import เข้า Jira / GitLab ได้
 │   ├── TASK-PLAN.md                        สรุปแผน 10 sprint + ลำดับการทำหน้าจอ
-│   └── API-BUILD-HANDOFF.md                สรุป + แผนสร้าง Backend API 61 เส้น ส่งต่อให้ Claude Code
+│   └── API-BUILD-HANDOFF.md                สรุป + แผนสร้าง Backend API 62 เส้น ส่งต่อให้ Claude Code
 │
 └── 03-analysis/                          ── วิเคราะห์ระบบเดิม / ผลตรวจ
     ├── REPO-MAP.md                         source code แต่ละ repo เป็นระบบอะไร (เก่า 5 → ใหม่ 3)
@@ -78,7 +78,7 @@ docs/
 | รายการ | จำนวน |
 |---|---|
 | หน้าจอ | **42** (PS-01 … PS-42) |
-| API | **61** เส้น (กลุ่ม 1 = 8 · กลุ่ม 2 = 43 · กลุ่ม 3 = 10) · การพิจารณาคำขอ (`3.4.x` + `2.1.6`) ใช้ที่ระบบพิจารณาคำร้องกลาง web-approval-officer · รูปภาพ (เดิม `2.5.x`) ย้ายไป api-image ผ่าน `@cdtlib/vuetify-scanner` |
+| API | **62** เส้น (กลุ่ม 1 = 8 · กลุ่ม 2 = 44 · กลุ่ม 3 = 10) · การพิจารณาคำขอ (`3.4.x` + `2.1.6`) ใช้ที่ระบบพิจารณาคำร้องกลาง web-approval-officer · รูปภาพ: เพิ่ม/แก้/ลบ (เดิม `2.5.2`–`2.5.4`) ย้ายไป api-image ผ่าน `@cdtlib/vuetify-scanner` · อ่านรูป `2.5.1` คืนกลับมา (gateway เรียก api-image-internal ตรง) |
 | Task | **68** task · 172.5 คน-วัน · 10 sprint (~19 สัปดาห์) |
 | ตารางฐานข้อมูล | 18 ตาราง · 396 คอลัมน์ |
 | repo เดิม → repo ใหม่ | 5 → 3 |
