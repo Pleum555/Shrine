@@ -156,7 +156,7 @@
 >   เพราะ response แนบ base64 ของทุกรูปที่ตรงเงื่อนไข · timeout ของ instance นี้ `INTERNAL_API_IMAGE_TIMEOUT` (default 15000ms)
 > - `2.5.2`–`2.5.4` ยังถอดออกตามเดิม
 > - sync แล้ว: `API-Spec_SHRINE_v1.xlsx` v1.3 (ชีตใหม่ `2.5_รูปภาพ`, `API_List`, `Mapping_Old_New`, `Screen_API_Matrix`, Cover/Revision), `openapi.yaml` · ยอดรวม 61 → 62 เส้น
-> - ⚠️ ยังไม่ได้แก้: `Program-Spec_SHRINE_v1.docx` (PS-27 ให้อ้าง `2.5.1` ในแท็บ API ที่ใช้) และ `TASK-BACKLOG_SHRINE_v1.xlsx` (BE-10)
+> - ปรับแล้วเช่นกัน: `Program-Spec_SHRINE_v1.docx` v1.3 (PS-27 อ้าง `2.5.1`), `TASK-BACKLOG_SHRINE_v1.xlsx` (BE-10), `Screen-API-Map_SHRINE_DRAFT.html` (generate ใหม่), Postman collection
 
 > ★ = **`2.2.4` แก้ไข 2026-09-10 — รองรับ "สร้างศาลเจ้าใหม่แบบส่งทีเดียว"** ตามคำขอ SA เพื่อลดความเสี่ยง
 > ข้อมูลหายจากพฤติกรรมเดิม (ระบบเก่า GEN-CHECK-SHRINE ต้องกดบันทึกแยกทีละแท็บ — ศาลเจ้า/ผู้จัดการปกครอง/

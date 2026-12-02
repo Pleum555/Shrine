@@ -90,7 +90,7 @@ export const getDocId = async (docPlace: number, docReg = 1, docType = 0, docTyp
 | Base URL (ผ่าน gateway) | `https://{{URL}}/api/civil-relational/image/v1` · ระบบศาลเจ้าใช้ `/:system` = **`shrine`** |
 | ตาราง / ที่เก็บไฟล์ | `SHRINEDB.V4_SHRINE_IMG` · `/ers/data/Gen/IMG_SHRN/{shrineId}{fileId:03}.{ext}` (path เดิมของ MOI3) |
 | ส่ง/รับไฟล์ | base64 เท่านั้น (ไม่ส่ง path ไฟล์ให้ client) · ผู้บันทึก (`ADD_EMP`) เติมจาก JWT ที่ api-image |
-| หน้าจอที่ใช้ | PS-27 (dialog แสดงรูปทรัพย์สิน — ส่ง `assetId`), PS-33 (แท็บรูปภาพศาลเจ้า) |
+| หน้าจอที่ใช้ | PS-27 (dialog แสดงรูปทรัพย์สิน — **ดึงผ่าน `2.5.1` ของ api-shrine-app** ส่ง `assetId`), PS-33 (แท็บรูปภาพศาลเจ้า — `@cdtlib/vuetify-scanner` เรียก api-image เอง) |
 
 | Method | Path | Input หลัก | ผลลัพธ์ |
 |:--:|---|---|---|

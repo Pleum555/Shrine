@@ -5,7 +5,7 @@
     python3 docs/01-spec/generate-screen-api-map.py        # รันจาก root ของโปรเจกต์
 
 อ่าน  : docs/01-spec/Program-Spec_SHRINE_v1.docx  (หน้าจอ / ปุ่ม / Exit criteria)
-        docs/01-spec/API-Spec_SHRINE_v1.xlsx      (ชีต API_List — ชื่อ/method/URL ของ API 61 เส้น)
+        docs/01-spec/API-Spec_SHRINE_v1.xlsx      (ชีต API_List — ชื่อ/method/URL ของ API 62 เส้น)
 เขียน : docs/01-spec/Screen-API-Map_SHRINE_DRAFT.html
 
 เอกสารผลลัพธ์เป็น "เอกสารอนุพันธ์" — แก้ที่ต้นทางแล้วรันสคริปต์นี้ใหม่เสมอ ห้ามแก้ HTML ตรง ๆ

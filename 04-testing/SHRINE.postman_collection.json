@@ -1107,6 +1107,48 @@
 					]
 				},
 				{
+					"name": "2.5.1 Shrine Images (รูปภาพ — อ่านอย่างเดียว)",
+					"item": [
+						{
+							"name": "List Images (2.5.1)",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Cookie",
+										"value": "token={{Token}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{API-SHRINE-APP-HOST}}/shrines/7704001/images?assetId=1",
+									"host": [
+										"{{API-SHRINE-APP-HOST}}"
+									],
+									"path": [
+										"shrines",
+										"7704001",
+										"images"
+									],
+									"query": [
+										{
+											"key": "assetId",
+											"value": "1"
+										},
+										{
+											"key": "fileId",
+											"value": "",
+											"disabled": true
+										}
+									]
+								},
+								"description": "คืนกลับมา 2/12/2569 (อ่านอย่างเดียว) — api-shrine-app เรียก api-image-internal ตรง (GET /shrine) ไม่ผ่าน api-shrine-internal จึงไม่มี request คู่ในโฟลเดอร์ api-shrine-internal · ส่ง assetId ทุกครั้งเพราะ response แนบ base64 ของทุกรูป · ไม่มีรูป → 200 [] · เพิ่ม/แก้/ลบรูปใช้ api-image ผ่าน @cdtlib/vuetify-scanner"
+							},
+							"response": []
+						}
+					]
+				},
+				{
 					"name": "2.6.1-2.6.5 Rentals (การเช่า)",
 					"item": [
 						{
