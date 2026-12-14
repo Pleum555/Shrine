@@ -5145,16 +5145,31 @@ paths:
         pagination.totalItems ใช้เป็นตัวเลขรอพิจารณาบนแท็บ (status=pending&pageSize=1)
 
 
-        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 ต้องเป็น 1 (อนุมัติได้) หรือ 2 (ดูอย่างเดียว) ไม่เช่นนั้น 403 · แสดงเฉพาะคำขอของ
-        สำนักทะเบียนผู้ใช้ที่ส่งพิจารณาแล้ว (REC_STATUS 2, 3, 9) และไม่ถูกจำหน่าย (CANCEL_CODE = 0) · ค่าเริ่มต้นเรียง
-        RQ_DATE DESC, RQ_ID DESC · ไม่พบข้อมูลคืน 200 พร้อม data = []
+        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 = 1 (อนุมัติได้) หรือ 2 (ดูอย่างเดียว) เห็นคำขอทั้งสำนักทะเบียน (ใช้ officerPid/employeePid
+        กรองเพิ่มได้) · (v1.4) **ผู้ไม่มีสิทธิ์หลักที่ 33 ไม่ถูก 403 อีกต่อไป — เห็นเฉพาะคำขอที่ตนบันทึกเอง** (server บังคับ
+        employeePid = personalID ใน token ค่าที่ client ส่งมาถูกเพิกเฉย) ใช้กับ PS-02 โหมด "สถานะการอนุมัติ / วันที่ยื่น" ·
+        ทุกแถวมี isOwner (ผู้ใช้เป็นผู้บันทึกคำขอเองหรือไม่ — server เทียบ ADD_EMP กับ token) โดย **ไม่คืนเลขประจำตัวประชาชนของผู้บันทึก** ·
+        ไม่มีสำนักทะเบียนใน token → 403 · แสดงเฉพาะคำขอของสำนักทะเบียนผู้ใช้ที่ส่งพิจารณาแล้ว (REC_STATUS 2, 3, 9) และไม่ถูกจำหน่าย
+        (CANCEL_CODE = 0) · ค่าเริ่มต้นเรียง RQ_DATE DESC, RQ_ID DESC · ไม่พบข้อมูลคืน 200 พร้อม data = []
 
 
-        **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — ไม่มีหน้าจอ PS
+        **หน้าจอที่ใช้:** PS-02 (โหมดค้นหา "สถานะการอนุมัติ / วันที่ยื่น"), web-approval-officer (ระบบพิจารณาคำร้องกลาง)
 
 
         **ตารางที่เกี่ยวข้อง:** REQSHR'
       parameters:
+      - name: officerPid
+        in: query
+        required: false
+        description: เลขประจำตัวประชาชน 13 หลักของนายทะเบียนผู้พิจารณา (ADD_OFFICER) — มีค่าเมื่อพิจารณาแล้ว (approved/rejected) · client ส่งเอง ไม่ใช้ค่าจาก token
+        schema:
+          type: number
+      - name: employeePid
+        in: query
+        required: false
+        description: เลขประจำตัวประชาชน 13 หลักของเจ้าหน้าที่ผู้บันทึกคำขอ (ADD_EMP) — ใช้ดูคำร้องที่ค้างอยู่ของ employee (ร่วมกับ status=pending) · client ส่งเอง · ผู้ไม่มีสิทธิ์ EMP_DB หลักที่ 33 ถูกบังคับเป็น personalID ของตนเองเสมอ (ค่าที่ส่งมาถูกเพิกเฉย)
+        schema:
+          type: number
       - name: status
         in: query
         required: false
@@ -5280,8 +5295,242 @@ paths:
                         rejectReason:
                           type: string
                           description: เหตุผลที่ไม่อนุญาต (REJECT_REASON)
+                        isOwner:
+                          type: boolean
+                          description: ผู้ใช้ที่ล็อกอินเป็นผู้บันทึกคำขอเองหรือไม่ (ADD_EMP = personalID ใน token) — true = PS-02 กดปุ่ม ดูรายละเอียด ได้, false = ปุ่มเทา กดไม่ได้ · ไม่คืนเลขประจำตัวประชาชนของผู้บันทึก
                   pagination:
                     $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+      - คำขอ (Request)
+      - การพิจารณาคำขอ (Approval)
+      operationId: api_2_1_6
+      summary: 2.1.6 บันทึกผลการพิจารณาคำขอ (ระบบพิจารณาคำร้องกลาง) — หลายคำขอในครั้งเดียว
+      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)`
+
+
+        **สิ่งที่ปรับปรุง:** รวม 2 เส้นเดิมเป็นเส้นเดียว และใช้ field decision แทนตัวเลข status · (v1.2) ย้ายจาก
+        /requests/{requestRcode}/{requestId}/result มาไว้ใต้ /approvals ให้ระบบพิจารณาคำร้องกลางเรียกแทน PS-14 · (v1.3)
+        body เป็น **array** (1–20 รายการ — แต่ละรายการมี requestRcode + requestId ของตัวเอง) เรียกครั้งเดียวแทนการยิงทีละคำขอ ·
+        body ต่อรายการเหลือ decision + remark ส่วนผู้พิจารณา/ตำแหน่ง/วันที่ server เติมจาก token · lock แถว
+        (SELECT … FOR UPDATE) แล้วตรวจสถานะก่อนบันทึก กันการพิจารณาซ้ำ
+
+
+        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 = 1 และ requestRcode **ทุกรายการ**ต้องตรงกับสำนักทะเบียนของผู้ใช้ ไม่เช่นนั้น 403
+        ทั้งชุด (ไม่บันทึกบางส่วน) · ระบบทำทีละรายการตามลำดับ **แต่ละรายการ commit แยกกัน** (ไม่ใช่ all-or-nothing) —
+        รายการที่พิจารณาไม่ได้ (404 / 409 ALREADY_DECIDED / 500) ไม่ทำให้รายการอื่นล้ม ผลแต่ละรายการอยู่ใน results[] และตอบ 200
+        เสมอเมื่อ body ถูกต้อง · คำขอเดียวกันซ้ำในชุดเดียว → 400 · บันทึกได้เฉพาะคำขอ REC_STATUS = 2 และ CANCEL_CODE = 0 ·
+        server เติม REC_STATUS, DATE_STATUS, ADD_OFFICER, OFFICER_NAME, OFFICER_POS1, UPD_EMP/UPD_DATE/UPD_TIME และกรณีอนุญาต
+        APPROVE_REQ_DATE, APPROVE_FLNAME, APPROVE_POSITION · อนุญาตคำขอตั้งศาลเจ้า (RQ_TYPE = 1) ออกเลขทะเบียนและย้ายข้อมูลในทรานแซกชันของรายการนั้น ·
+        ไม่บันทึก APPROVE_NO / APPROVE_DATE แล้ว
+
+
+        **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — เดิม PS-14
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 20
+              items:
+                type: object
+                properties:
+                  requestRcode:
+                    type: string
+                    description: รหัสสำนักทะเบียน 4 หลัก (ต้องตรงกับสำนักทะเบียนของผู้ใช้)
+                  requestId:
+                    type: number
+                    description: เลขที่ใบคำร้อง
+                  decision:
+                    type: string
+                    enum:
+                    - approved
+                    - rejected
+                    description: 'ผลพิจารณา: approved = อนุญาตตามคำร้อง (REC_STATUS = 3), rejected = ไม่อนุญาตตามคำร้อง (REC_STATUS = 9)'
+                  remark:
+                    type: string
+                    maxLength: 1000
+                    description: เหตุผลที่ไม่อนุญาต (REJECT_REASON) — บังคับเมื่อ decision = rejected
+                required:
+                - requestRcode
+                - requestId
+                - decision
+            examples:
+              mixed:
+                value:
+                - requestRcode: '7704'
+                  requestId: 1200001
+                  decision: approved
+                - requestRcode: '7704'
+                  requestId: 1200002
+                  decision: rejected
+                  remark: เอกสารสิทธิ์ที่ดินไม่ครบถ้วน
+      responses:
+        '200':
+          description: ประมวลผลครบทุกรายการแล้ว — ดูผลแต่ละรายการใน results[] (รายการที่ไม่สำเร็จไม่ทำให้ทั้งชุดเป็น error)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: number
+                    description: จำนวนรายการที่ส่งมา
+                  succeeded:
+                    type: number
+                    description: จำนวนรายการที่บันทึกผลสำเร็จ
+                  failed:
+                    type: number
+                    description: จำนวนรายการที่บันทึกไม่ได้
+                  results:
+                    type: array
+                    description: ผลรายรายการ เรียงตามลำดับที่ส่งมา
+                    items:
+                      type: object
+                      properties:
+                        requestRcode:
+                          type: string
+                        requestId:
+                          type: number
+                        success:
+                          type: boolean
+                        recordStatus:
+                          type: number
+                          description: สถานะหลังบันทึกผล (3 = อนุญาต, 9 = ไม่อนุญาต) — เมื่อ success = true
+                        shrineId:
+                          type: number
+                          description: เลขทะเบียนศาลเจ้าที่ออกให้ (กรณี approved และเป็นการขอตั้ง) — เมื่อ success = true
+                        status:
+                          type: number
+                          description: HTTP status ของรายการนั้น (404 ไม่พบ, 409 ไม่อยู่ในสถานะรอพิจารณา/ออกเลขไม่ได้, 500 ข้อผิดพลาดภายใน) — เมื่อ success = false
+                        errorCode:
+                          type: string
+                          description: ALREADY_DECIDED เมื่อคำขอพิจารณาไปแล้ว/ถูกจำหน่าย/มีผู้อื่นกำลังบันทึก — เมื่อ success = false
+                        errorMessage:
+                          type: string
+                          description: ข้อความผิดพลาด (ไทย) — เมื่อ success = false
+              examples:
+                partial:
+                  value:
+                    total: 2
+                    succeeded: 1
+                    failed: 1
+                    results:
+                    - requestRcode: '7704'
+                      requestId: 1200001
+                      success: true
+                      recordStatus: 3
+                      shrineId: 7704001
+                    - requestRcode: '7704'
+                      requestId: 1200002
+                      success: false
+                      status: 409
+                      errorCode: ALREADY_DECIDED
+                      errorMessage: คำขอนี้ได้รับการพิจารณาแล้ว หรือไม่อยู่ในสถานะรอพิจารณา
+        '400':
+          description: ข้อมูลไม่ถูกต้อง (body ไม่ใช่ array / ว่าง / เกิน 20 / มีคำขอซ้ำ / key ผิดรูปแบบ) — กรณี rejected แต่ไม่ระบุ remark ตอบ failedField = remark, errorCode = REMARK_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorWithCode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /approvals/count:
+    get:
+      tags:
+      - การพิจารณาคำขอ (Approval)
+      operationId: api_3_4_3
+      summary: 3.4.3 จำนวนคำขอสำหรับพิจารณาแยกตามสถานะ (ระบบพิจารณาคำร้องกลาง)
+      description: '**API เดิม (MOI3):** `(ไม่มี)`
+
+
+        **สิ่งที่ปรับปรุง:** ออกแบบใหม่ — นับที่ฐานข้อมูล (GROUP BY REC_STATUS) ไม่ต้องดึงรายการมานับ · ใช้เป็นตัวเลขบนแท็บ/ตัวนับ
+        และเตรียมไว้สำหรับมุมมอง "คำร้องที่ค้างอยู่" ของ employee (ส่ง employeePid) · รหัสสำนักทะเบียนดึงจาก token (client ส่งเองไม่ได้)
+
+
+        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 ต้องเป็น 1 หรือ 2 ไม่เช่นนั้น 403 · นับเฉพาะคำขอของสำนักทะเบียนผู้ใช้ที่ส่งพิจารณาแล้ว
+        (REC_STATUS 2, 3, 9) และไม่ถูกจำหน่าย (CANCEL_CODE = 0) เงื่อนไขชุดเดียวกับ 3.4.1 · ไม่มีรายการ = 0 ทุกช่อง
+
+
+        **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — ไม่มีหน้าจอ PS
+
+
+        **ตารางที่เกี่ยวข้อง:** REQSHR'
+      parameters:
+      - name: officerPid
+        in: query
+        required: false
+        description: เลขประจำตัวประชาชน 13 หลักของนายทะเบียนผู้พิจารณา (ADD_OFFICER)
+        schema:
+          type: number
+      - name: employeePid
+        in: query
+        required: false
+        description: เลขประจำตัวประชาชน 13 หลักของเจ้าหน้าที่ผู้บันทึกคำขอ (ADD_EMP)
+        schema:
+          type: number
+      - name: requestType
+        in: query
+        required: false
+        description: 'เรื่องที่ยื่นคำร้อง 1–6 (เหมือน 3.4.1)'
+        schema:
+          type: number
+      - name: requestDateFrom
+        in: query
+        required: false
+        description: วันที่ยื่นคำขอตั้งแต่ (ปีเดือนวัน พ.ศ.)
+        schema:
+          type: number
+      - name: requestDateTo
+        in: query
+        required: false
+        description: วันที่ยื่นคำขอถึง (ปีเดือนวัน พ.ศ.) ต้องไม่น้อยกว่า requestDateFrom
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 200 OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pending:
+                    type: number
+                    description: รอพิจารณา (REC_STATUS 2)
+                  approved:
+                    type: number
+                    description: อนุญาต (REC_STATUS 3)
+                  rejected:
+                    type: number
+                    description: ไม่อนุญาต (REC_STATUS 9)
+                  total:
+                    type: number
+                    description: ผลรวม pending + approved + rejected
+              examples:
+                counts:
+                  value:
+                    pending: 3
+                    approved: 5
+                    rejected: 1
+                    total: 9
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -5397,109 +5646,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    patch:
-      tags:
-      - คำขอ (Request)
-      - การพิจารณาคำขอ (Approval)
-      operationId: api_2_1_6
-      summary: 2.1.6 บันทึกผลการพิจารณาคำขอ (ระบบพิจารณาคำร้องกลาง)
-      description: '**API เดิม (MOI3):** `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)`
-
-
-        **สิ่งที่ปรับปรุง:** รวม 2 เส้นเดิมเป็นเส้นเดียว และใช้ field decision แทนตัวเลข status · (v1.2) ย้ายจาก
-        /requests/{requestRcode}/{requestId}/result มาไว้ใต้ /approvals ให้ระบบพิจารณาคำร้องกลางเรียกแทน PS-14 · body เหลือ
-        decision + remark ส่วนผู้พิจารณา/ตำแหน่ง/วันที่ server เติมจาก token · lock แถว (SELECT … FOR UPDATE) แล้วตรวจสถานะ
-        ก่อนบันทึก กันการพิจารณาซ้ำ
-
-
-        **หมายเหตุ:** สิทธิ์ EMP_DB หลักที่ 33 = 1 และ requestRcode ต้องตรงกับสำนักทะเบียนของผู้ใช้ ไม่เช่นนั้น 403 · บันทึกได้
-        เฉพาะคำขอ REC_STATUS = 2 และ CANCEL_CODE = 0 ไม่เช่นนั้น 409 errorCode ALREADY_DECIDED (รวมกรณีมีผู้อื่นกำลังบันทึก
-        รายการเดียวกัน) · server เติม REC_STATUS, DATE_STATUS, ADD_OFFICER, OFFICER_NAME, OFFICER_POS1, UPD_EMP/UPD_DATE/UPD_TIME
-        และกรณีอนุญาต APPROVE_REQ_DATE, APPROVE_FLNAME, APPROVE_POSITION · อนุญาตคำขอตั้งศาลเจ้า (RQ_TYPE = 1) ออกเลขทะเบียนและ
-        ย้ายข้อมูลในทรานแซกชันเดียวกัน · ไม่บันทึก APPROVE_NO / APPROVE_DATE แล้ว
-
-
-        **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — เดิม PS-14
-
-
-        **ตารางที่เกี่ยวข้อง:** REQSHR'
-      parameters:
-      - name: requestRcode
-        in: path
-        required: true
-        description: รหัสสำนักทะเบียน (ต้องตรงกับสำนักทะเบียนของผู้ใช้)
-        schema:
-          type: string
-      - name: requestId
-        in: path
-        required: true
-        description: เลขที่ใบคำร้อง
-        schema:
-          type: number
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                decision:
-                  type: string
-                  enum:
-                  - approved
-                  - rejected
-                  description: 'ผลพิจารณา: approved = อนุญาตตามคำร้อง (REC_STATUS = 3), rejected = ไม่อนุญาตตามคำร้อง (REC_STATUS = 9)'
-                remark:
-                  type: string
-                  maxLength: 1000
-                  description: เหตุผลที่ไม่อนุญาต (REJECT_REASON) — บังคับเมื่อ decision = rejected
-              required:
-              - decision
-            examples:
-              rejected:
-                value:
-                  decision: rejected
-                  remark: เอกสารสิทธิ์ที่ดินไม่ครบถ้วน
-              approved:
-                value:
-                  decision: approved
-      responses:
-        '200':
-          description: 200 OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  requestId:
-                    type: number
-                    description: เลขที่ใบคำร้อง
-                  recordStatus:
-                    type: number
-                    description: สถานะหลังบันทึกผล (3 = อนุญาต, 9 = ไม่อนุญาต)
-                  shrineId:
-                    type: number
-                    description: เลขทะเบียนศาลเจ้าที่ออกให้ (กรณี approved และเป็นการขอตั้ง)
-        '400':
-          description: ข้อมูลไม่ถูกต้อง — กรณี rejected แต่ไม่ระบุ remark ตอบ failedField = remark, errorCode = REMARK_REQUIRED
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorWithCode'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: คำขอไม่อยู่ในสถานะรอพิจารณา / ถูกจำหน่าย / มีผู้อื่นกำลังบันทึก (errorCode = ALREADY_DECIDED) หรือออกเลขทะเบียนศาลเจ้าไม่ได้ (ไม่มี errorCode)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorWithCode'
         '500':
           $ref: '#/components/responses/InternalError'
 components:

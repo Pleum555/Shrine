@@ -2,8 +2,11 @@
 
 > **เอกสารฉบับเต็มคือ `API-Spec_SHRINE_v1.xlsx`** — ไฟล์นี้เป็นสรุปสำหรับอ่านเร็วและ diff ใน git
 > `openapi.yaml` สร้างจากแหล่งเดียวกัน (import เข้า Swagger / Postman ได้)
-> อัปเดตล่าสุด: 2026-11-27 (ย้ายการพิจารณาคำขอไประบบพิจารณาคำร้องกลาง web-approval-officer — เพิ่ม `3.4.1`/`3.4.2`
-> และย้าย `2.1.6` เป็น `PATCH /approvals/{requestRcode}/{requestId}` ดู §6) · ก่อนหน้า 2026-11-06 (ถอดโมดูล 2.5 รูปภาพ → ใช้ api-image)
+> อัปเดตล่าสุด: 2026-12-14 (PS-02 โหมดค้นหา "สถานะการอนุมัติ / วันที่ยื่น" เรียก `3.4.1` — ผู้ไม่มีสิทธิ์ EMP_DB หลักที่ 33 เห็นเฉพาะคำขอของตนเอง ·
+> แถวมี `isOwner` ไม่คืน PID ดู §6) · 2026-12-14 (การพิจารณาคำขอ: `3.4.1` รับตัวกรอง `officerPid`/`employeePid` จาก client แทนผูกกับ token ·
+> เพิ่ม `3.4.3` นับจำนวนแยกสถานะ · `2.1.6` เปลี่ยนเป็น `PATCH /approvals` รับ **array** หลายคำขอในครั้งเดียว ดู §6) ·
+> ก่อนหน้า 2026-11-27 (ย้ายการพิจารณาคำขอไประบบพิจารณาคำร้องกลาง web-approval-officer — เพิ่ม `3.4.1`/`3.4.2`
+> และย้าย `2.1.6` ไป `/approvals`) · 2026-11-06 (ถอดโมดูล 2.5 รูปภาพ → ใช้ api-image)
 > · เจ้าของเอกสาร: ทีม SA (Pleum)
 
 ---
@@ -99,7 +102,7 @@
 | `2.1.3` | ค้นหารายการคำขอ (ตามสถานะ) | GET | `/requests` | PS-02 |
 | `2.1.4` | ปรับปรุงข้อมูลคำขอ | PUT | `/requests/{requestRcode}/{requestId}` | PS-03 |
 | `2.1.5` | ส่งคำขอเพื่อพิจารณา | PATCH | `/requests/{requestRcode}/{requestId}/submission` | PS-03, PS-14 |
-| `2.1.6`⚖️ | บันทึกผลการพิจารณาคำขอ | PATCH | `/approvals/{requestRcode}/{requestId}` | web-approval-officer (เดิม PS-14) |
+| `2.1.6`⚖️ | บันทึกผลการพิจารณาคำขอ (array — หลายคำขอในครั้งเดียว) | PATCH | `/approvals` | web-approval-officer (เดิม PS-14) |
 | `2.1.7` | จำหน่าย/ยกเลิกคำขอ | PATCH | `/requests/{requestRcode}/{requestId}/cancellation` | PS-03 |
 | `2.2.1` | ค้นหารายการศาลเจ้า | GET | `/shrines` | PS-05, PS-16, PS-17, PS-39, PS-42 |
 | `2.2.2` | ค้นหารายละเอียดศาลเจ้า | GET | `/shrines/{shrineId}` | PS-05, PS-16, PS-17 |
@@ -181,7 +184,15 @@
 >   เฉพาะโหมดสร้างใหม่) และ `WORKFLOW.md` Flow 5
 
 > ⚖️ = **`2.1.6` แก้ไข 2026-11-27 — ย้ายไปให้ระบบพิจารณาคำร้องกลาง (web-approval-officer) เรียก** แทนหน้าจอ PS-14
-> (path เดิม `/requests/{requestRcode}/{requestId}/result` ถูกถอดออก) รายละเอียดทั้งหมดดู §6
+> (path เดิม `/requests/{requestRcode}/{requestId}/result` ถูกถอดออก) · **2026-12-14 เปลี่ยนเป็น `PATCH /approvals` body เป็น array**
+> (เดิม `PATCH /approvals/{requestRcode}/{requestId}` ทีละรายการ — ถอดออกแล้ว) รายละเอียดทั้งหมดดู §6
+>
+> - **body = array 1–20 รายการ** `[{ "requestRcode", "requestId", "decision", "remark"? }, …]` — คำขอเดียวกันซ้ำในชุด → `400`
+> - ทำทีละรายการตามลำดับ **แต่ละรายการ commit แยกกัน** (ไม่ใช่ all-or-nothing) ตอบ `200`
+>   `{ total, succeeded, failed, results[] }` — รายการที่ไม่สำเร็จมี `status` (404/409/500) + `errorCode` (`ALREADY_DECIDED`) +
+>   `errorMessage` โดยไม่ทำให้รายการอื่นล้ม · `rejected` ไม่มี `remark` → `400` ทั้งชุด (`REMARK_REQUIRED`)
+> - `requestRcode` ทุกรายการต้องเป็นสำนักทะเบียนของผู้ใช้ — ผิดแม้รายการเดียว → `403` ทั้งชุด (ไม่บันทึกบางส่วน)
+> - ผู้พิจารณา (`ADD_OFFICER`/ชื่อ/ตำแหน่ง) เป็นคนเดียวกันทุกรายการ มาจาก token เหมือนเดิม
 >
 > - body เหลือ `decision` (`approved`/`rejected`) + `remark` (≤ 1000 → `REJECT_REASON` บังคับเมื่อ `rejected`) ·
 >   ไม่รับ `approveNo`/`approveDate`/`approveReqDate`/`approveFlname`/`approvePosition` จาก client แล้ว
@@ -202,8 +213,9 @@
 | `3.2.3` | รายงานรายการส่งเก็บกรม | GET | `/reports/acc-submission` | PS-40 |
 | `3.2.4` | รายงานบัญชีรายรับ-รายจ่าย | GET | `/reports/acc-detail` | PS-41 |
 | `3.3.1` | ตรวจสอบสถานะระบบ (Health Check) | GET | `/health/live` | - |
-| `3.4.1` | รายการคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals` | web-approval-officer |
+| `3.4.1` | รายการคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals` | web-approval-officer, PS-02 (โหมดสถานะการอนุมัติ / วันที่ยื่น) |
 | `3.4.2` | รายละเอียดคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals/{requestRcode}/{requestId}` | web-approval-officer |
+| `3.4.3` | จำนวนคำขอสำหรับพิจารณาแยกตามสถานะ (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals/count` | web-approval-officer |
 
 ---
 
@@ -218,7 +230,7 @@
 | `2.1.3` | `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}` | `GET /requests` | รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/pageSize) ป้องกันดึงข้อมูลทั้งหมด |
 | `2.1.4` | `PUT /reqshr/{rqRcode}/{rqId}?action=1` | `PUT /requests/{requestRcode}/{requestId}` | ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว · รองรับแทนที่ลูกของคำขอ (ลบแล้ว insert ใหม่) เหมือนเช่า3 |
 | `2.1.5` | `PUT /reqshr/{rqRcode}/{rqId}?action=2` | `PATCH /requests/{requestRcode}/{requestId}/submission` | แยกเป็น sub-resource /submission แทน ?action=2 → อ่านโค้ดรู้เจตนาทันที และตรวจสิทธิ์แยกได้ |
-| `2.1.6` | `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)` | `PATCH /approvals/{requestRcode}/{requestId}` | รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข status · (v1.2) ย้ายมาไว้ใต้ `/approvals` ให้ระบบพิจารณาคำร้องกลางเรียกแทน PS-14 · body เหลือ decision + remark ส่วนผู้พิจารณา/ตำแหน่ง/วันที่ server เติมจาก token · lock แถวแล้วตรวจสถานะก่อนบันทึก (ไม่ใช่ 2 หรือถูกจำหน่าย → 409 `ALREADY_DECIDED`) |
+| `2.1.6` | `PUT /reqshr/{rqRcode}/{rqId}?action=3 · PUT /{rqRcode}/{rqId}?action=3 (shrine)` | `PATCH /approvals` (body เป็น array) | รวม 2 เส้นเดิม (reqshr action=3 + shrine action=3) เป็นเส้นเดียว และใช้ field decision แทนตัวเลข status · (v1.2) ย้ายมาไว้ใต้ `/approvals` ให้ระบบพิจารณาคำร้องกลางเรียกแทน PS-14 · (v1.3 — 2026-12-14) รับ **array 1–20 รายการ** (แต่ละรายการมี requestRcode+requestId) ไม่ต้องวนยิงทีละคำขอ · ต่อรายการเหลือ decision + remark ส่วนผู้พิจารณา/ตำแหน่ง/วันที่ server เติมจาก token · lock แถวแล้วตรวจสถานะก่อนบันทึก (ไม่ใช่ 2 หรือถูกจำหน่าย → ผลรายรายการ `409 ALREADY_DECIDED`) · แต่ละรายการ commit แยก ตอบผลรายรายการ |
 | `2.1.7` | `PUT /reqshr/{rqRcode}/{rqId}?action=99 (สนท.) · ?action=90 (ส่วนกลาง)` | `PATCH /requests/{requestRcode}/{requestId}/cancellation` | รวม action=90/99 เป็นเส้นเดียว ใช้ field source แยกผู้จำหน่าย + ตรวจสิทธิ์ที่ middleware (source=center ต้องมีสิทธิ์ส่วนกลาง) |
 | `2.2.1` | `GET /list?action=1&shrineCC={cc}&shrineAA={aa} · GET /list?shrineName={name}` | `GET /shrines` | รวม 3 เส้นค้นหาเดิม (ตามจังหวัด/อำเภอ, ตามชื่อ, list ทั้งหมด) เป็นเส้นเดียวด้วย query filter + เพิ่ม paginate |
 | `2.2.2` | `GET /{shrineId}?action=1` | `GET /shrines/{shrineId}` | ตัด ?action=1 |
@@ -266,8 +278,9 @@
 | `3.2.3` | `(หน้าจอเดิมมีแต่ไม่ทำงาน — getListsShrine() return ก่อนเรียก API)` | `GET /reports/acc-submission` | ★ พัฒนาใหม่ให้ใช้งานได้จริง (ระบบเดิมเป็นหน้าเปล่า ไม่มีการเรียก API และปุ่มพิมพ์เรียกฟังก์ชันที่ไม่มีอยู่) |
 | `3.2.4` | `(หน้าจอเดิมมีแต่ไม่ทำงาน)` | `GET /reports/acc-detail` | ★ พัฒนาใหม่ให้ใช้งานได้จริง + แยกยอดรับ/จ่ายตามหมวดที่แบบรายงานกำหนด |
 | `3.3.1` | `(ไม่มี)` | `GET https://{{URL}}/health/live` | เพิ่มตาม template api-app / api-internal 0.8.0 · api-app ใช้ APIBaseRepository.ready() ยิงเส้นนี้ตรวจ api-internal |
-| `3.4.1` | `(ไม่มี — ระบบเดิมนายทะเบียนใช้ GET /reqshr/list/{rqRcode}?action=1&recordStatus=1 ในเมนู 104 ของหน้าจอศาลเจ้าเอง)` | `GET /approvals` | ★ ออกแบบใหม่ตามสัญญาของระบบพิจารณาคำร้องกลาง · รหัสสำนักทะเบียนดึงจาก token (client ส่งเองไม่ได้) · กรองสถานะ/ประเภท/ช่วงวันที่/คำค้น เรียงลำดับ และแบ่งหน้าที่ server · ตรวจสิทธิ์ EMP_DB หลักที่ 33 · `totalItems` ใช้เป็นตัวเลขรอพิจารณาบนแท็บ |
+| `3.4.1` | `(ไม่มี — ระบบเดิมนายทะเบียนใช้ GET /reqshr/list/{rqRcode}?action=1&recordStatus=1 ในเมนู 104 ของหน้าจอศาลเจ้าเอง)` | `GET /approvals` | ★ ออกแบบใหม่ตามสัญญาของระบบพิจารณาคำร้องกลาง · รหัสสำนักทะเบียนดึงจาก token (client ส่งเองไม่ได้) · กรองสถานะ/ประเภท/ช่วงวันที่/คำค้น เรียงลำดับ และแบ่งหน้าที่ server · (v1.3) รับตัวกรอง `officerPid` (→ `ADD_OFFICER` ผู้พิจารณา) และ `employeePid` (→ `ADD_EMP` ผู้บันทึกคำขอ) จาก client แทนผูกกับ JWT — เตรียมมุมมอง "คำร้องที่ค้างอยู่" ของ employee (ใช้ `employeePid` + `status=pending`; `officerPid` มีค่าเมื่อพิจารณาแล้วเท่านั้น) แต่ `requestRcode` ยังบังคับจาก token · ตรวจสิทธิ์ EMP_DB หลักที่ 33 (v1.4: ผู้ไม่มีสิทธิ์ไม่ถูก 403 — เห็นเฉพาะที่ตนบันทึก + ทุกแถวมี `isOwner` ให้ PS-02 โหมดสถานะการอนุมัติ/วันที่ยื่น) · `totalItems` ใช้เป็นตัวเลขรอพิจารณาบนแท็บ |
 | `3.4.2` | `(ไม่มี — ระบบเดิมใช้ GET /reqshr/{rqRcode}/{rqId}?action=1 ที่คืนข้อมูลคำขอทั้งก้อนรวมข้อมูลส่วนบุคคล)` | `GET /approvals/{requestRcode}/{requestId}` | ★ คืนเฉพาะข้อมูลที่นายทะเบียนใช้พิจารณา ไม่มีเลขประจำตัวประชาชน/หนังสือเดินทาง · ตรวจสิทธิ์ EMP_DB หลักที่ 33 และสำนักทะเบียนก่อนคืนข้อมูล · 404 เมื่อยังไม่ส่งพิจารณาหรือถูกจำหน่าย |
+| `3.4.3` | `(ไม่มี)` | `GET /approvals/count` | ★ ออกแบบใหม่ — นับที่ฐานข้อมูล (GROUP BY `REC_STATUS`) คืน `{ pending, approved, rejected, total }` ไม่ต้องดึงรายการมานับ · เงื่อนไขชุดเดียวกับ `3.4.1` (สำนักทะเบียนจาก token, ไม่ถูกจำหน่าย, สถานะ 2/3/9) · รับตัวกรอง `officerPid`/`employeePid`/`requestType`/`requestDateFrom`/`requestDateTo` · ตรวจสิทธิ์ EMP_DB หลักที่ 33 |
 
 ---
 
@@ -284,8 +297,8 @@
 9. **ทำรายงานที่ระบบเดิมไม่เคยทำงานให้ใช้ได้จริง** — `3.2.3` รายการส่งเก็บกรม และ `3.2.4` บัญชีรายรับ-รายจ่าย (หน้าจอเดิมมีแต่ไม่มีการเรียก API)
 10. **ไม่รับข้อมูลผู้ทำรายการจาก client** — เดิมส่ง `employeePid` / `addEmp` มากับ body · ระบบใหม่เติมจาก JWT ที่ฝั่ง server
 11. **ย้ายการพิจารณาคำขอไประบบพิจารณาคำร้องกลาง** — นายทะเบียนอนุมัติ/ไม่อนุมัติคำขอศาลเจ้าที่ web-approval-officer
-    ร่วมกับทะเบียนอื่น (`3.4.1`, `3.4.2`, `2.1.6`) · ตรวจสิทธิ์ EMP_DB หลักที่ 33 และสำนักทะเบียนที่ server ·
-    กันการพิจารณาซ้ำด้วย row lock + `409 ALREADY_DECIDED` (ระบบเดิมไม่กัน)
+    ร่วมกับทะเบียนอื่น (`3.4.1`, `3.4.2`, `3.4.3`, `2.1.6`) · ตรวจสิทธิ์ EMP_DB หลักที่ 33 และสำนักทะเบียนที่ server ·
+    กันการพิจารณาซ้ำด้วย row lock + `409 ALREADY_DECIDED` (ระบบเดิมไม่กัน) · `2.1.6` รับหลายคำขอในครั้งเดียว (array)
 
 ---
 
@@ -300,9 +313,12 @@
 
 | เรื่อง | กติกา | ตรวจที่ |
 |---|---|---|
-| เห็นแท็บ / เรียก `3.4.1`, `3.4.2` | EMP_DB หลักที่ 33 (นับจาก 1) = `1` อนุมัติได้ หรือ `2` ดูอย่างเดียว · ค่าอื่น/สั้นกว่า 33 หลัก = ไม่มีสิทธิ์ → `403` | portal (ซ่อนแท็บ) + api-app `ApprovalController` |
-| บันทึกผล `2.1.6` | EMP_DB หลักที่ 33 = `1` เท่านั้น → ไม่เช่นนั้น `403` | portal (ซ่อนปุ่ม) + api-app |
-| สำนักทะเบียน | เห็น/บันทึกได้เฉพาะคำขอที่ `RQ_RCODE` = สำนักทะเบียนของผู้ใช้ (จาก token) · `3.4.1` ไม่รับ rcode จาก client · path rcode ไม่ตรง → `403` | api-app |
+| เห็นแท็บ / เรียก `3.4.2`, `3.4.3` | EMP_DB หลักที่ 33 (นับจาก 1) = `1` อนุมัติได้ หรือ `2` ดูอย่างเดียว · ค่าอื่น/สั้นกว่า 33 หลัก = ไม่มีสิทธิ์ → `403` | portal (ซ่อนแท็บ) + api-app `ApprovalController` |
+| เรียก `3.4.1` | สิทธิ์ `1`/`2` = เห็นคำขอทั้งสำนักทะเบียน · **ไม่มีสิทธิ์ (เจ้าหน้าที่ผู้บันทึกคำขอที่ใช้ PS-02) = ไม่ 403 แต่เห็นเฉพาะคำขอที่ตนบันทึก** — server บังคับ `employeePid` = `personalID` ใน token (ค่าที่ client ส่งถูกเพิกเฉย) · ไม่มีรหัสสำนักทะเบียนใน token → `403` | api-app `ApprovalController.findAll` |
+| `isOwner` (แถวของ `3.4.1`) | `true` เมื่อผู้บันทึกคำขอ (`ADD_EMP`) = `personalID` ใน token — PS-02 ใช้เปิด/ปิดปุ่ม "ดูรายละเอียด" · **ไม่คืนเลขประจำตัวประชาชนของผู้บันทึก** (internal ส่ง `employeePid` ให้ gateway คำนวณแล้วตัดทิ้ง) · เป็นการควบคุมที่หน้าจอ — `2.1.2` ยังไม่ตรวจเจ้าของที่ server | api-app `RequestService.findApprovals` |
+| บันทึกผล `2.1.6` | EMP_DB หลักที่ 33 = `1` เท่านั้น → ไม่เช่นนั้น `403` (ทั้งชุด) | portal (ซ่อนปุ่ม) + api-app |
+| สำนักทะเบียน | เห็น/บันทึกได้เฉพาะคำขอที่ `RQ_RCODE` = สำนักทะเบียนของผู้ใช้ (จาก token) · `3.4.1`/`3.4.3` ไม่รับ rcode จาก client · `3.4.2` path rcode ไม่ตรง → `403` · `2.1.6` มีรายการใดที่ rcode ไม่ตรง → `403` ทั้งชุด | api-app |
+| ตัวกรองผู้ปฏิบัติงาน | `officerPid` (ผู้พิจารณา `ADD_OFFICER`) / `employeePid` (ผู้บันทึกคำขอ `ADD_EMP`) ส่งจาก client ใน `3.4.1`/`3.4.3` — **ไม่ใช้ `personalID` จาก token** (เตรียมไว้ใช้ดูคำร้องค้างของ employee) แต่ขอบเขตสำนักทะเบียนยังบังคับจาก token · ข้อยกเว้น: `3.4.1` ของผู้ไม่มีสิทธิ์หลักที่ 33 บังคับ `employeePid` = ตนเอง | api-app |
 | สถานะที่แสดง | เฉพาะคำขอที่ส่งพิจารณาแล้ว `REC_STATUS` 2/3/9 และ `CANCEL_CODE = 0` (สถานะ 1 = ยังไม่ส่ง ไม่แสดง) | api-internal |
 
 **การแปลงค่าระหว่าง portal กับ API**
@@ -314,25 +330,35 @@
 | `dateFrom` / `dateTo` (ISO) | `requestDateFrom` / `requestDateTo` (Number(8) พ.ศ.) |
 | `keyword` | `keyword` (เลขที่ใบคำร้อง / ชื่อผู้ยื่น / ชื่อศาลเจ้า) |
 | `sortBy`: `requestNo` / `submittedDate` / `officerName` / `applicantName` / `status` | `sortBy`: `requestId` / `requestDate` / `employeeName` / `requestorName` / `recordStatus` |
-| `page` / `size` | `page` / `pageSize` (≤ 100) · `total` = `pagination.totalItems` (ตัวเลขบนแท็บใช้ `status=pending&pageSize=1`) |
+| `page` / `size` | `page` / `pageSize` (≤ 100) · `total` = `pagination.totalItems` |
+| ตัวเลขบนแท็บ (นับตามสถานะ) | `3.4.3` `GET /approvals/count` → `{ pending, approved, rejected, total }` (แทนการเรียก `3.4.1` ด้วย `pageSize=1`) |
 | `id` | `"{requestRcode}-{requestId}"` เช่น `7704-1200001` |
 | `officerName` (ผู้ปฏิบัติงาน) | `employeeName` (`EMP_NAME`) |
 | `decidedDate` | `dateStatus` เมื่อสถานะเป็น 3/9 |
-| decide `approve` / `reject` + `remark` | `2.1.6` body `{ "decision": "approved" \| "rejected", "remark" }` (ทีละรายการ) |
+| decide `approve` / `reject` + `remark` (เลือกหลายรายการได้) | `2.1.6` `PATCH /approvals` body **array** `[{ "requestRcode", "requestId", "decision": "approved" \| "rejected", "remark" }, …]` ≤ 20 รายการ · อ่านผลจาก `results[]` |
 
 **ผลลัพธ์ของการบันทึกผล (`2.1.6`) → `errorCode` ของ portal**
 
+ตอบ `200 { total, succeeded, failed, results[] }` เมื่อ body ถูกต้องและมีสิทธิ์ — portal อ่านผล**รายรายการ**จาก `results[]`
+(แต่ละรายการ commit แยกกัน รายการที่พิจารณาไม่ได้ไม่ทำให้รายการอื่นล้ม):
+
+| ผลรายรายการใน `results[]` | portal แสดงเป็น |
+|---|---|
+| `success: true` — `{ requestRcode, requestId, recordStatus, shrineId? }` | สำเร็จ |
+| `success: false`, `status: 409`, `errorCode: "ALREADY_DECIDED"` — สถานะไม่ใช่ 2 / ถูกจำหน่าย / มีผู้อื่นกำลังบันทึก | `ALREADY_DECIDED` |
+| `success: false`, `status: 404` | `NOT_FOUND` |
+| `success: false`, `status: 409` (ไม่มี `errorCode` เช่น เลขทะเบียนศาลเจ้าเต็ม) / `status: 500` | ไม่สำเร็จ (กรุณาลองใหม่) |
+
+ความผิดพลาดที่ทำให้**ทั้งชุด**ไม่ถูกประมวลผล (ตอบ HTTP error ปกติ ไม่มี `results[]`):
+
 | HTTP | body | portal แสดงเป็น |
 |---|---|---|
-| 200 | `{ requestId, recordStatus, shrineId? }` | สำเร็จ |
-| 409 | `{ errorMessage, errorCode: "ALREADY_DECIDED" }` — สถานะไม่ใช่ 2 / ถูกจำหน่าย / มีผู้อื่นกำลังบันทึก | `ALREADY_DECIDED` |
-| 400 | `{ errorMessage, failedField: "remark", errorCode: "REMARK_REQUIRED" }` | `REMARK_REQUIRED` |
-| 403 | `{ errorMessage }` | `NO_PERMISSION` |
-| 404 | `{ errorMessage }` | `NOT_FOUND` |
-| 409 อื่น (ไม่มี `errorCode` เช่น เลขทะเบียนศาลเจ้าเต็ม) / 500 | `{ errorMessage }` | ไม่สำเร็จ (กรุณาลองใหม่) |
+| 400 | `{ errorMessage, failedField: "remark", errorCode: "REMARK_REQUIRED" }` — มีรายการ `rejected` ที่ไม่ระบุเหตุผล | `REMARK_REQUIRED` |
+| 400 | `{ errorMessage }` — body ไม่ใช่ array / ว่าง / เกิน 20 / มีคำขอซ้ำ / key ผิดรูปแบบ | ข้อมูลไม่ถูกต้อง |
+| 403 | `{ errorMessage }` — ไม่มีสิทธิ์อนุมัติ หรือมีรายการที่ไม่ใช่สำนักทะเบียนของผู้ใช้ | `NO_PERMISSION` |
 
 **config ของแท็บ (`app/registries/shrine/config.ts`)** — `code: "shrine"`, `name: "ทะเบียนศาลเจ้า"`, `empDbPosition: [33]`,
-`allowBulk: false` (อนุมัติทีละรายการจากหน้ารายละเอียด เพราะอนุมัติคำขอตั้งศาลเจ้าต้องออกเลขทะเบียนและย้ายข้อมูล),
+`allowBulk` เปิดได้แล้ว (`2.1.6` รับ array ≤ 20 รายการ ทำทีละรายการตามลำดับและ commit แยก — การอนุมัติคำขอตั้งศาลเจ้าที่ต้องออกเลขทะเบียนและย้ายข้อมูลจึงไม่กระทบรายการอื่น),
 `remark: { approve: "none", reject: "required", maxLength: 1000 }`, ตัวกรองโปรแกรม = ประเภทคำขอ 1–6
 
 ---
