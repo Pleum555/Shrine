@@ -200,6 +200,13 @@
 >   `409 { errorMessage, errorCode: "ALREADY_DECIDED" }` (กันอนุมัติซ้ำ/ออกเลขทะเบียนซ้ำ)
 > - ที่เกี่ยวข้อง: `2.1.2` คืนเพิ่ม `officerName`, `officerPosition`, `commentFromAA`, `approveReqDate` (PS-14
 >   แสดงผลพิจารณาแบบอ่านอย่างเดียว) · `2.1.1` server เติม `EMP_NAME` (ชื่อเจ้าหน้าที่ผู้รับคำขอ) จาก token
+> - **ใบเสร็จค่าธรรมเนียม (2026-12-16 — GEN_RECEIPT):** `2.1.1` เมื่อ `newShrineReg.feeCase = 1` (เก็บค่าธรรมเนียม) ต้องส่ง `receipt`
+>   (`receiptFee` > 0 และไม่เกิน 9,999.99 · `receiptDetail`/`remark`/`rqName`/`receiptPosition` ไม่บังคับ) · `feeCase` อื่น (0/2) **ห้ามส่ง `receipt`** → `400`
+>   server insert `WFAMLY.V4_GEN_RECEIPT` ในทรานแซกชันเดียวกับคำขอ (ล้มเหลว rollback ทั้งหมด): `DOC_REG=5`, `RECEIPT_TYPE=1`,
+>   `RCODE_BRANCH="0001"`, `RQ_RCODE`=requestRcode, `RQ_ID`=requestId, เลขใบเสร็จ = MAX(`RECEIPT_DOCID`)+1 ต่อปีงบประมาณ (เริ่มปีใหม่ 1 ต.ค.),
+>   ผู้รับเงิน = `empPersonalId`/`empName` จาก token, `RQ_NAME` ไม่ส่ง = ชื่อ-สกุลผู้ยื่นคำขอ · ค่าตอนสร้าง `REC_STATUS=1`, `SEND_FLAG=0` (รอพิจารณา), `CANCEL_CODE=0`
+>   · `2.1.6` (บันทึกผล): ตั้ง `SEND_FLAG=1` (ผ่านการพิจารณาแล้ว) และถ้า **ไม่อนุมัติ** ตั้ง `CANCEL_CODE=98` (ปรับคำขอเป็นไม่อนุมัติ → ใบเสร็จถูกยกเลิก) · `2.1.7` (จำหน่าย): ตั้ง `CANCEL_CODE` ตามคำขอ
+>   — ทั้งสองแก้เฉพาะใบเสร็จที่ `SEND_FLAG` เป็น 0/1 (ตรง api-request-family) · ต้องขอสิทธิ์ DBA: `INSERT/SELECT/UPDATE` บน `WFAMLY.V4_GEN_RECEIPT`
 
 ### กลุ่มที่ 3 — API พัฒนาใหม่
 
@@ -225,7 +232,7 @@
 
 | เส้นที่ | API เดิม (MOI3) | API ใหม่ | สิ่งที่ปรับปรุง |
 |---|---|---|---|
-| `2.1.1` | `POST /reqshr/` | `POST /requests` | เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก body) · (v1.2) `EMP_NAME` ชื่อเจ้าหน้าที่ผู้รับคำขอเติมจาก token เช่นกัน |
+| `2.1.1` | `POST /reqshr/` | `POST /requests` | เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก body) · (v1.2) `EMP_NAME` ชื่อเจ้าหน้าที่ผู้รับคำขอเติมจาก token เช่นกัน · (2026-12-16) `feeCase=1` → รับ `receipt` และ insert ใบเสร็จ GEN_RECEIPT (DOC_REG=5) |
 | `2.1.2` | `GET /reqshr/{rqRcode}/{rqId}?action=1` | `GET /requests/{requestRcode}/{requestId}` | ตัด ?action=1 ออก (GET รายการเดียวไม่ต้องมี action) · (v1.2) คืนเพิ่ม `officerName`, `officerPosition`, `commentFromAA`, `approveReqDate` ให้ PS-14 แสดงผลพิจารณา |
 | `2.1.3` | `GET /reqshr/list/{rqRcode}?action=1&recordStatus={recordStatus}` | `GET /requests` | รวม list + filter เป็นเส้นเดียว, เพิ่ม paginate (page/pageSize) ป้องกันดึงข้อมูลทั้งหมด |
 | `2.1.4` | `PUT /reqshr/{rqRcode}/{rqId}?action=1` | `PUT /requests/{requestRcode}/{requestId}` | ตัด ?action=1 — PUT = ปรับปรุงข้อมูลทั้งก้อนอยู่แล้ว · รองรับแทนที่ลูกของคำขอ (ลบแล้ว insert ใหม่) เหมือนเช่า3 |

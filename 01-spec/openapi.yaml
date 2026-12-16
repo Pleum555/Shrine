@@ -496,7 +496,7 @@ paths:
 
 
         **สิ่งที่ปรับปรุง:** เดิมไม่มี validate ฝั่ง service → ใหม่ validate ด้วย Zod schema, employeePid เติมจาก JWT (ไม่รับจาก
-        body)
+        body) · (v1.4 — 2026-12-16) feeCase = 1 → รับ receipt และ insert ใบเสร็จ GEN_RECEIPT (DOC_REG = 5) ในทรานแซกชันเดียวกัน
 
 
         **หมายเหตุ:** บันทึกคำขอพร้อมข้อมูลลูก (newShrineReg / reqOfficers[] / newAsset[] / reqRental[] / withdrawRequest)
@@ -504,10 +504,19 @@ paths:
         (ใช้แสดงคอลัมน์ผู้ปฏิบัติงานใน 3.4.1)
 
 
+        **ใบเสร็จค่าธรรมเนียม (v1.4):** เมื่อ newShrineReg.feeCase = 1 (0: ไม่ระบุ, 1: เก็บ, 2: ไม่เก็บ) ต้องส่ง receipt มาด้วย และ server
+        insert WFAMLY.V4_GEN_RECEIPT (GEN_RECEIPT) ในทรานแซกชันเดียวกับคำขอ — ล้มเหลวจุดใด rollback ทั้งหมด · feeCase = 0/2 แต่ส่ง
+        receipt มา → 400 · server เติมเอง: DOC_REG = 5 (ศาลเจ้า), RQ_RCODE = requestRcode, RQ_ID = requestId, RCODE_BRANCH = 0001,
+        RECEIPT_TYPE = 1, RECEIPT_DOCID = MAX(RECEIPT_DOCID) + 1 ต่อ (DOC_REG, RQ_RCODE, RCODE_BRANCH, RECEIPT_YEAR) (เริ่มที่ 1
+        ทุกปีงบประมาณ — ตั้งแต่ 1 ต.ค. นับเป็นปีถัดไป), RECEIPT_EMPPID/RECEIPT_EMPNAME = ผู้รับคำขอจาก token, REC_STATUS = 1,
+        SEND_FLAG = 0 (รอพิจารณา), CANCEL_CODE = 0 · PK (DOC_REG, RQ_RCODE, RCODE_BRANCH, RECEIPT_DOCID, RECEIPT_YEAR) เลขชน → 409
+        · ต้องขอสิทธิ์ DBA INSERT/SELECT/UPDATE บน WFAMLY.V4_GEN_RECEIPT
+
+
         **หน้าจอที่ใช้:** PS-03
 
 
-        **ตารางที่เกี่ยวข้อง:** REQSHR, TAB_REQ_NEW, TAB_SHRINE_OFFICER, TAB_REQ_ASSET, TAB_REQ_RENTDETAIL, TAB_REQ_WITHDRAW'
+        **ตารางที่เกี่ยวข้อง:** REQSHR, TAB_REQ_NEW, TAB_SHRINE_OFFICER, TAB_REQ_ASSET, TAB_REQ_RENTDETAIL, TAB_REQ_WITHDRAW, GEN_RECEIPT (WFAMLY.V4_GEN_RECEIPT)'
       requestBody:
         required: true
         content:
@@ -592,6 +601,35 @@ paths:
                 remark:
                   type: string
                   description: หมายเหตุ
+                receipt:
+                  type: object
+                  description: ใบเสร็จค่าธรรมเนียม — ต้องส่งเมื่อ newShrineReg.feeCase = 1 และห้ามส่งเมื่อ feeCase เป็น 0/2 (บันทึกลง
+                    WFAMLY.V4_GEN_RECEIPT)
+                  properties:
+                    receiptFee:
+                      type: number
+                      description: จำนวนเงิน (บาท) มากกว่า 0 และไม่เกิน 9,999.99 → RECEIPT_FEE num(6.2)
+                      exclusiveMinimum: 0
+                      maximum: 9999.99
+                      example: 500
+                    receiptDetail:
+                      type: string
+                      maxLength: 255
+                      description: รายละเอียดใบเสร็จ → RECEIPT_DETAIL
+                    remark:
+                      type: string
+                      maxLength: 200
+                      description: หมายเหตุ → REMARK
+                    rqName:
+                      type: string
+                      maxLength: 160
+                      description: ชื่อ-สกุลผู้ชำระเงิน → RQ_NAME (ไม่ส่ง = ชื่อ-สกุลผู้ยื่นคำขอ)
+                    receiptPosition:
+                      type: string
+                      maxLength: 255
+                      description: ตำแหน่งเจ้าหน้าที่ผู้รับเงิน → RECEIPT_POSITION
+                  required:
+                  - receiptFee
               required:
               - firstName
               - lastName
@@ -1031,10 +1069,15 @@ paths:
         ต้องมีสิทธิ์ส่วนกลาง)
 
 
+        **หมายเหตุ:** (v1.4) ใบเสร็จค่าธรรมเนียม (GEN_RECEIPT, DOC_REG = 5) ของคำขอนี้ ถ้ามีและ SEND_FLAG เป็น 0 หรือ 1 จะถูกยกเลิกพร้อมกัน —
+        ตั้ง CANCEL_CODE = cancelCode ของคำขอ (default 9), CANCEL_CAUSE = cancelCause, CANCEL_DATE = วันที่ DB, CANCEL_EMP = ผู้จำหน่าย
+        ในทรานแซกชันเดียวกัน · SEND_FLAG ตั้งแต่ 2 ขึ้นไป (ระบบรับเงินรับไปแล้ว) ไม่แก้
+
+
         **หน้าจอที่ใช้:** PS-03
 
 
-        **ตารางที่เกี่ยวข้อง:** REQSHR'
+        **ตารางที่เกี่ยวข้อง:** REQSHR, GEN_RECEIPT (WFAMLY.V4_GEN_RECEIPT)'
       parameters:
       - name: requestRcode
         in: path
@@ -5330,13 +5373,15 @@ paths:
         เสมอเมื่อ body ถูกต้อง · คำขอเดียวกันซ้ำในชุดเดียว → 400 · บันทึกได้เฉพาะคำขอ REC_STATUS = 2 และ CANCEL_CODE = 0 ·
         server เติม REC_STATUS, DATE_STATUS, ADD_OFFICER, OFFICER_NAME, OFFICER_POS1, UPD_EMP/UPD_DATE/UPD_TIME และกรณีอนุญาต
         APPROVE_REQ_DATE, APPROVE_FLNAME, APPROVE_POSITION · อนุญาตคำขอตั้งศาลเจ้า (RQ_TYPE = 1) ออกเลขทะเบียนและย้ายข้อมูลในทรานแซกชันของรายการนั้น ·
-        ไม่บันทึก APPROVE_NO / APPROVE_DATE แล้ว
+        ไม่บันทึก APPROVE_NO / APPROVE_DATE แล้ว · (v1.4) ใบเสร็จค่าธรรมเนียม (GEN_RECEIPT, DOC_REG = 5) ของคำขอ ถ้ามีและ SEND_FLAG
+        เป็น 0 หรือ 1: ตั้ง SEND_FLAG = 1 (ผ่านการพิจารณาแล้ว) ทุกกรณี และถ้า decision = rejected และ CANCEL_CODE เดิม = 0 ตั้ง
+        CANCEL_CODE = 98 (ปรับคำขอเป็นไม่อนุมัติ → ใบเสร็จถูกยกเลิก) ต่อ ในทรานแซกชันเดียวกับการบันทึกผลของรายการนั้น
 
 
         **หน้าจอที่ใช้:** web-approval-officer (ระบบพิจารณาคำร้องกลาง) — เดิม PS-14
 
 
-        **ตารางที่เกี่ยวข้อง:** REQSHR'
+        **ตารางที่เกี่ยวข้อง:** REQSHR, GEN_RECEIPT (WFAMLY.V4_GEN_RECEIPT)'
       requestBody:
         required: true
         content:
