@@ -248,7 +248,7 @@ app/pages/
 | `Program-Spec_SHRINE_v1.docx` | รายละเอียด 42 หน้าจอ — Element / Button / Exit criteria + ลิงก์เฟรม Figma รายหน้าจอ |
 | ไฟล์ Figma (หน้า `Screens`) | ภาพหน้าจอทั้ง 42 เฟรม — แหล่งความจริงของภาพหน้าจอ |
 | `FIGMA-SCREENS.md` | สารบัญเฟรม Figma + ลิงก์รายหน้าจอ + กติกาการแก้ไข |
-| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด API 62 เส้น พร้อมตัวอย่าง Request / Response |
+| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด API 63 เส้น พร้อมตัวอย่าง Request / Response |
 | `WORKFLOW.md` | ลำดับการทำงานของระบบและลำดับการเรียก API |
 | `../02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` | ลำดับงานและผู้รับผิดชอบรายหน้าจอ |
 | `TEMPLATE/web-example` | โครงโปรเจกต์ต้นแบบ (clone ตาม README) |

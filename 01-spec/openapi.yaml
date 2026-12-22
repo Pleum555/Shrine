@@ -5519,6 +5519,12 @@ paths:
 
         **ตารางที่เกี่ยวข้อง:** REQSHR'
       parameters:
+      - name: requestPlace
+        in: query
+        required: false
+        description: รหัสสำนักทะเบียน 4 หลัก — ไม่ส่งใช้ของผู้ใช้จาก token · ส่งมาใช้ค่านั้น (ไม่ตรวจเทียบกับสำนักทะเบียนของผู้ใช้ เหมือน api-request-family)
+        schema:
+          type: string
       - name: officerPid
         in: query
         required: false

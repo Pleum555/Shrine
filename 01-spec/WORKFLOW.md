@@ -1,7 +1,7 @@
 # WORKFLOW — ระบบทะเบียนศาลเจ้า
 
 > เอกสารลำดับการทำงานของระบบ ทั้งมุมผู้ใช้งาน (Business Flow) และมุมการเรียก API (Technical Flow)
-> ใช้คู่กับ `Program-Spec_SHRINE_v1.docx` (42 หน้าจอ) และ `API-Spec_SHRINE_v1.xlsx` (62 เส้น API)
+> ใช้คู่กับ `Program-Spec_SHRINE_v1.docx` (42 หน้าจอ) และ `API-Spec_SHRINE_v1.xlsx` (63 เส้น API)
 > อัปเดตล่าสุด: 2026-12-16 (ใบเสร็จค่าธรรมเนียม GEN_RECEIPT ตอน 2.1.1/2.1.6/2.1.7) · 2026-11-27 (นายทะเบียนพิจารณาคำขอที่ระบบพิจารณาคำร้องกลาง web-approval-officer — ดู Flow 1 ข้อ 1.3)
 > · เจ้าของเอกสาร: ทีม SA (Pleum)
 
@@ -613,7 +613,7 @@ TAB_SHRINE (ทะเบียนศาลเจ้า)                       PK
 | เอกสาร | เนื้อหา |
 |---|---|
 | `Program-Spec_SHRINE_v1.docx` | รายละเอียด 42 หน้าจอ (Element / Button / Exit criteria / ภาพหน้าจอ) |
-| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด 62 เส้น API พร้อมตัวอย่าง Request / Response |
+| `API-Spec_SHRINE_v1.xlsx` | รายละเอียด 63 เส้น API พร้อมตัวอย่าง Request / Response |
 | `../02-plan/TASK-BACKLOG_SHRINE_v1.xlsx` | รายการงานและลำดับการพัฒนา |
 | `../02-plan/TASK-PLAN.md` | สรุปแผนงานรายสปรินต์ |
 | `../03-analysis/comparison.html` | เปรียบเทียบระบบเดิมกับระบบใหม่ |

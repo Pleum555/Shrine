@@ -15,10 +15,10 @@
 
 | หัวข้อ | ค่า |
 |---|---|
-| จำนวน API ทั้งหมด | 62 เส้น |
+| จำนวน API ทั้งหมด | 63 เส้น |
 | กลุ่มที่ 1 API ที่มีอยู่แล้ว | 8 เส้น |
 | กลุ่มที่ 2 API เดิมที่ปรับปรุง | 44 เส้น |
-| กลุ่มที่ 3 API พัฒนาใหม่ | 10 เส้น |
+| กลุ่มที่ 3 API พัฒนาใหม่ | 11 เส้น |
 | Base URL (ผ่าน gateway) | `https://{{URL}}/api/civil-relational/shrine/v1` (production: `https://e-service4.bora.dopa.go.th/api/civil-relational/shrine/v1`) |
 | Base URL เดิม (MOI3) | `https://iservices-ng.bora.dopa.go.th/api/gen/shrine/v1` |
 | LAYOUT DATABASE | `Database/shrinedb.xlsx` (18 ตาราง / 396 คอลัมน์) |
@@ -287,7 +287,7 @@
 | `3.3.1` | `(ไม่มี)` | `GET https://{{URL}}/health/live` | เพิ่มตาม template api-app / api-internal 0.8.0 · api-app ใช้ APIBaseRepository.ready() ยิงเส้นนี้ตรวจ api-internal |
 | `3.4.1` | `(ไม่มี — ระบบเดิมนายทะเบียนใช้ GET /reqshr/list/{rqRcode}?action=1&recordStatus=1 ในเมนู 104 ของหน้าจอศาลเจ้าเอง)` | `GET /approvals` | ★ ออกแบบใหม่ตามสัญญาของระบบพิจารณาคำร้องกลาง · รหัสสำนักทะเบียนดึงจาก token (client ส่งเองไม่ได้) · กรองสถานะ/ประเภท/ช่วงวันที่/คำค้น เรียงลำดับ และแบ่งหน้าที่ server · (v1.3) รับตัวกรอง `officerPid` (→ `ADD_OFFICER` ผู้พิจารณา) และ `employeePid` (→ `ADD_EMP` ผู้บันทึกคำขอ) จาก client แทนผูกกับ JWT — เตรียมมุมมอง "คำร้องที่ค้างอยู่" ของ employee (ใช้ `employeePid` + `status=pending`; `officerPid` มีค่าเมื่อพิจารณาแล้วเท่านั้น) แต่ `requestRcode` ยังบังคับจาก token · ตรวจสิทธิ์ EMP_DB หลักที่ 33 (v1.4: ผู้ไม่มีสิทธิ์ไม่ถูก 403 — เห็นเฉพาะที่ตนบันทึก + ทุกแถวมี `isOwner` ให้ PS-02 โหมดสถานะการอนุมัติ/วันที่ยื่น) · `totalItems` ใช้เป็นตัวเลขรอพิจารณาบนแท็บ |
 | `3.4.2` | `(ไม่มี — ระบบเดิมใช้ GET /reqshr/{rqRcode}/{rqId}?action=1 ที่คืนข้อมูลคำขอทั้งก้อนรวมข้อมูลส่วนบุคคล)` | `GET /approvals/{requestRcode}/{requestId}` | ★ คืนเฉพาะข้อมูลที่นายทะเบียนใช้พิจารณา ไม่มีเลขประจำตัวประชาชน/หนังสือเดินทาง · ตรวจสิทธิ์ EMP_DB หลักที่ 33 และสำนักทะเบียนก่อนคืนข้อมูล · 404 เมื่อยังไม่ส่งพิจารณาหรือถูกจำหน่าย |
-| `3.4.3` | `(ไม่มี)` | `GET /approvals/count` | ★ ออกแบบใหม่ — นับที่ฐานข้อมูล (GROUP BY `REC_STATUS`) คืน `{ pending, approved, rejected, total }` ไม่ต้องดึงรายการมานับ · เงื่อนไขชุดเดียวกับ `3.4.1` (สำนักทะเบียนจาก token, ไม่ถูกจำหน่าย, สถานะ 2/3/9) · รับตัวกรอง `officerPid`/`employeePid`/`requestType`/`requestDateFrom`/`requestDateTo` · ตรวจสิทธิ์ EMP_DB หลักที่ 33 |
+| `3.4.3` | `(ไม่มี)` | `GET /approvals/count` | ★ ออกแบบใหม่ — นับที่ฐานข้อมูล (GROUP BY `REC_STATUS`) คืน `{ pending, approved, rejected, total }` ไม่ต้องดึงรายการมานับ · เงื่อนไขชุดเดียวกับ `3.4.1` (สำนักทะเบียนจาก token, ไม่ถูกจำหน่าย, สถานะ 2/3/9) · รับตัวกรอง `requestPlace` (optional — รหัสสำนักทะเบียน 4 หลัก ไม่ส่ง = ใช้จาก token · ส่งมาใช้ค่านั้น ไม่ตรวจเทียบกับของผู้ใช้ เหมือน api-request-family)/`officerPid`/`employeePid`/`requestType`/`requestDateFrom`/`requestDateTo` · ตรวจสิทธิ์ EMP_DB หลักที่ 33 |
 
 ---
 
