@@ -4,7 +4,7 @@
 > `openapi.yaml` สร้างจากแหล่งเดียวกัน (import เข้า Swagger / Postman ได้)
 > อัปเดตล่าสุด: 2026-12-14 (PS-02 โหมดค้นหา "สถานะการอนุมัติ / วันที่ยื่น" เรียก `3.4.1` — ผู้ไม่มีสิทธิ์ EMP_DB หลักที่ 33 เห็นเฉพาะคำขอของตนเอง ·
 > แถวมี `isOwner` ไม่คืน PID ดู §6) · 2026-12-14 (การพิจารณาคำขอ: `3.4.1` รับตัวกรอง `officerPid`/`employeePid` จาก client แทนผูกกับ token ·
-> เพิ่ม `3.4.3` นับจำนวนแยกสถานะ · `2.1.6` เปลี่ยนเป็น `PATCH /approvals` รับ **array** หลายคำขอในครั้งเดียว ดู §6) ·
+> เพิ่ม `3.4.3` นับจำนวนที่ค้างพิจารณา · `2.1.6` เปลี่ยนเป็น `PATCH /approvals` รับ **array** หลายคำขอในครั้งเดียว ดู §6) ·
 > ก่อนหน้า 2026-11-27 (ย้ายการพิจารณาคำขอไประบบพิจารณาคำร้องกลาง web-approval-officer — เพิ่ม `3.4.1`/`3.4.2`
 > และย้าย `2.1.6` ไป `/approvals`) · 2026-11-06 (ถอดโมดูล 2.5 รูปภาพ → ใช้ api-image)
 > · เจ้าของเอกสาร: ทีม SA (Pleum)
@@ -222,7 +222,7 @@
 | `3.3.1` | ตรวจสอบสถานะระบบ (Health Check) | GET | `/health/live` | - |
 | `3.4.1` | รายการคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals` | web-approval-officer, PS-02 (โหมดสถานะการอนุมัติ / วันที่ยื่น) |
 | `3.4.2` | รายละเอียดคำขอสำหรับพิจารณา (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals/{requestRcode}/{requestId}` | web-approval-officer |
-| `3.4.3` | จำนวนคำขอสำหรับพิจารณาแยกตามสถานะ (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals/count` | web-approval-officer |
+| `3.4.3` | จำนวนคำขอสำหรับพิจารณาที่ค้างอยู่ (ระบบพิจารณาคำร้องกลาง) | GET | `/approvals/count` | web-approval-officer |
 
 ---
 
@@ -287,7 +287,7 @@
 | `3.3.1` | `(ไม่มี)` | `GET https://{{URL}}/health/live` | เพิ่มตาม template api-app / api-internal 0.8.0 · api-app ใช้ APIBaseRepository.ready() ยิงเส้นนี้ตรวจ api-internal |
 | `3.4.1` | `(ไม่มี — ระบบเดิมนายทะเบียนใช้ GET /reqshr/list/{rqRcode}?action=1&recordStatus=1 ในเมนู 104 ของหน้าจอศาลเจ้าเอง)` | `GET /approvals` | ★ ออกแบบใหม่ตามสัญญาของระบบพิจารณาคำร้องกลาง · รหัสสำนักทะเบียนดึงจาก token (client ส่งเองไม่ได้) · กรองสถานะ/ประเภท/ช่วงวันที่/คำค้น เรียงลำดับ และแบ่งหน้าที่ server · (v1.3) รับตัวกรอง `officerPid` (→ `ADD_OFFICER` ผู้พิจารณา) และ `employeePid` (→ `ADD_EMP` ผู้บันทึกคำขอ) จาก client แทนผูกกับ JWT — เตรียมมุมมอง "คำร้องที่ค้างอยู่" ของ employee (ใช้ `employeePid` + `status=pending`; `officerPid` มีค่าเมื่อพิจารณาแล้วเท่านั้น) แต่ `requestRcode` ยังบังคับจาก token · ตรวจสิทธิ์ EMP_DB หลักที่ 33 (v1.4: ผู้ไม่มีสิทธิ์ไม่ถูก 403 — เห็นเฉพาะที่ตนบันทึก + ทุกแถวมี `isOwner` ให้ PS-02 โหมดสถานะการอนุมัติ/วันที่ยื่น) · `totalItems` ใช้เป็นตัวเลขรอพิจารณาบนแท็บ |
 | `3.4.2` | `(ไม่มี — ระบบเดิมใช้ GET /reqshr/{rqRcode}/{rqId}?action=1 ที่คืนข้อมูลคำขอทั้งก้อนรวมข้อมูลส่วนบุคคล)` | `GET /approvals/{requestRcode}/{requestId}` | ★ คืนเฉพาะข้อมูลที่นายทะเบียนใช้พิจารณา ไม่มีเลขประจำตัวประชาชน/หนังสือเดินทาง · ตรวจสิทธิ์ EMP_DB หลักที่ 33 และสำนักทะเบียนก่อนคืนข้อมูล · 404 เมื่อยังไม่ส่งพิจารณาหรือถูกจำหน่าย |
-| `3.4.3` | `(ไม่มี)` | `GET /approvals/count` | ★ ออกแบบใหม่ — นับที่ฐานข้อมูล (GROUP BY `REC_STATUS`) คืน `{ pending, approved, rejected, total }` ไม่ต้องดึงรายการมานับ · เงื่อนไขชุดเดียวกับ `3.4.1` (สำนักทะเบียนจาก token, ไม่ถูกจำหน่าย, สถานะ 2/3/9) · รับตัวกรอง `requestPlace` (optional — รหัสสำนักทะเบียน 4 หลัก ไม่ส่ง = ใช้จาก token · ส่งมาใช้ค่านั้น ไม่ตรวจเทียบกับของผู้ใช้ เหมือน api-request-family)/`officerPid`/`employeePid`/`requestType`/`requestDateFrom`/`requestDateTo` · ตรวจสิทธิ์ EMP_DB หลักที่ 33 |
+| `3.4.3` | `(ไม่มี)` | `GET /approvals/count` | ★ ออกแบบใหม่ — นับที่ฐานข้อมูล (GROUP BY `REC_STATUS`) คืน `{ pending, expire }` (รูปแบบเดียวกับ api-request-family — `expire` คืน 0 เสมอ เพราะยังไม่มีเกณฑ์เกินกำหนด) ไม่ต้องดึงรายการมานับ · เงื่อนไขชุดเดียวกับ `3.4.1` (สำนักทะเบียนจาก token, ไม่ถูกจำหน่าย, สถานะ 2/3/9) · รับตัวกรอง `requestPlace` (optional — รหัสสำนักทะเบียน 4 หลัก ไม่ส่ง = ใช้จาก token · ส่งมาใช้ค่านั้น ไม่ตรวจเทียบกับของผู้ใช้ เหมือน api-request-family)/`officerPid`/`employeePid`/`requestType`/`requestDateFrom`/`requestDateTo` · ตรวจสิทธิ์ EMP_DB หลักที่ 33 |
 
 ---
 
@@ -338,7 +338,7 @@
 | `keyword` | `keyword` (เลขที่ใบคำร้อง / ชื่อผู้ยื่น / ชื่อศาลเจ้า) |
 | `sortBy`: `requestNo` / `submittedDate` / `officerName` / `applicantName` / `status` | `sortBy`: `requestId` / `requestDate` / `employeeName` / `requestorName` / `recordStatus` |
 | `page` / `size` | `page` / `pageSize` (≤ 100) · `total` = `pagination.totalItems` |
-| ตัวเลขบนแท็บ (นับตามสถานะ) | `3.4.3` `GET /approvals/count` → `{ pending, approved, rejected, total }` (แทนการเรียก `3.4.1` ด้วย `pageSize=1`) |
+| ตัวเลขบนแท็บ (จำนวนที่ค้างพิจารณา) | `3.4.3` `GET /approvals/count` → `{ pending, expire }` (แทนการเรียก `3.4.1` ด้วย `pageSize=1`) |
 | `id` | `"{requestRcode}-{requestId}"` เช่น `7704-1200001` |
 | `officerName` (ผู้ปฏิบัติงาน) | `employeeName` (`EMP_NAME`) |
 | `decidedDate` | `dateStatus` เมื่อสถานะเป็น 3/9 |

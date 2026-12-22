@@ -5502,7 +5502,7 @@ paths:
       tags:
       - การพิจารณาคำขอ (Approval)
       operationId: api_3_4_3
-      summary: 3.4.3 จำนวนคำขอสำหรับพิจารณาแยกตามสถานะ (ระบบพิจารณาคำร้องกลาง)
+      summary: 3.4.3 จำนวนคำขอสำหรับพิจารณาที่ค้างอยู่ (ระบบพิจารณาคำร้องกลาง)
       description: '**API เดิม (MOI3):** `(ไม่มี)`
 
 
@@ -5565,23 +5565,15 @@ paths:
                 properties:
                   pending:
                     type: number
-                    description: รอพิจารณา (REC_STATUS 2)
-                  approved:
+                    description: รอพิจารณา (REC_STATUS 2 ที่ไม่ถูกจำหน่าย)
+                  expire:
                     type: number
-                    description: อนุญาต (REC_STATUS 3)
-                  rejected:
-                    type: number
-                    description: ไม่อนุญาต (REC_STATUS 9)
-                  total:
-                    type: number
-                    description: ผลรวม pending + approved + rejected
+                    description: จำนวนที่เกินกำหนด — ยังไม่มีเกณฑ์ใน shrine จึงคืน 0 เสมอ (เหมือน api-request-family)
               examples:
                 counts:
                   value:
                     pending: 3
-                    approved: 5
-                    rejected: 1
-                    total: 9
+                    expire: 0
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
