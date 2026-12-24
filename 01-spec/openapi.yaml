@@ -2050,6 +2050,9 @@ paths:
                   soiDesc:
                     type: string
                     description: 'ชื่อซอย — hrcode ครบ 4 หลักใช้ TABDB.V4_SOI.SOI_DESC1 (ว่างใช้ SOI_DESC2) ไม่งั้นใช้ข้อความเดิมในฟิลด์ soi'
+                  moo:
+                    type: string
+                    description: 'หมู่ที่จาก 2 หลักท้ายของ catm (ตัดเลข 0 นำหน้า เช่น "3" · หมู่ 00 / ไม่มี catm → "")'
                   tambolDesc:
                     type: string
                     description: 'ชื่อตำบล (join TABDB.V4_CCAATTMM ด้วย catm)'
@@ -2445,6 +2448,9 @@ paths:
                   assetCatm:
                     type: number
                     description: รหัส CCAATTMM ที่ตั้งทรัพย์สิน
+                  moo:
+                    type: string
+                    description: 'หมู่ที่จาก 2 หลักท้ายของ assetCatm (ตัดเลข 0 นำหน้า · หมู่ 00 / ไม่มี → "")'
                   createYear:
                     type: number
                     description: ปี พ.ศ. ที่สร้าง
@@ -2725,6 +2731,9 @@ paths:
                   assetCatm:
                     type: number
                     description: รหัส CCAATTMM ที่ตั้งทรัพย์สิน
+                  moo:
+                    type: string
+                    description: 'หมู่ที่จาก 2 หลักท้ายของ assetCatm (ตัดเลข 0 นำหน้า · หมู่ 00 / ไม่มี → "")'
                   createYear:
                     type: number
                     description: ปี พ.ศ. ที่สร้าง
@@ -4674,7 +4683,7 @@ paths:
                     description: ชื่อศาลเจ้า (join TAB_SHRINE)
                   address:
                     type: string
-                    description: ที่ตั้งศาลเจ้า
+                    description: 'ที่ตั้งศาลเจ้าแบบย่อ "หมู่ที่ N ต.… อ.… จ.…" (หมู่จาก 2 หลักท้ายของ SHRINE_CATM · หมู่ 00 หรือส่วนที่ไม่มีชื่อจะไม่แสดง)'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
